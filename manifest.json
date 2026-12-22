@@ -1,30 +1,48 @@
 {
   "manifest_version": 3,
-  "name": "SPIDAR - Cyber-Arachnid Web Analyzer & Second Brain",
+  "name": "SPIDAR - reading companion and memory",
   "short_name": "SPIDAR",
-  "version": "2.7.0",
-  "description": "Biomimetic web-crawler companion that walks downward in 1:1 scroll lockstep, highlights key phrases with its legs, builds a persistent Second Brain Neural Graph, and supports multi-provider AI configuration.",
+  "version": "3.0.0",
+  "description": "A spider that reads pages with you: summaries, explanations, sourced memory, research, and optional on-device attention tracking.",
+  "minimum_chrome_version": "116",
   "permissions": [
     "storage",
+    "unlimitedStorage",
     "activeTab",
     "scripting",
-    "tabs"
+    "tabs",
+    "offscreen",
+    "alarms"
   ],
   "host_permissions": [
     "<all_urls>"
   ],
-  "options_page": "options.html",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "SPIDAR",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "32": "icons/32.png"
+    }
+  },
+  "icons": {
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
   "options_ui": {
     "page": "options.html",
     "open_in_tab": true
   },
-  "background": {
-    "service_worker": "background.js",
-    "type": "module"
-  },
-  "action": {
-    "default_title": "SPIDAR — Cyber-Arachnid Web Analyzer & Second Brain",
-    "default_popup": "popup.html"
+  "commands": {
+    "toggle": {
+      "suggested_key": {
+        "default": "Alt+S"
+      },
+      "description": "Open or close the SPIDAR panel"
+    }
   },
   "content_scripts": [
     {
@@ -37,18 +55,7 @@
       "run_at": "document_idle"
     }
   ],
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "index.html",
-        "popup.html",
-        "options.html",
-        "assets/*",
-        "styles.css"
-      ],
-      "matches": [
-        "<all_urls>"
-      ]
-    }
-  ]
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'"
+  }
 }
