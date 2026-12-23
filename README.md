@@ -10,8 +10,6 @@ A Chrome extension: a spider that reads pages with you. It summarizes and explai
 
 Updating: pull or replace the folder, press **Reload** on the extension card, then reload open pages. Settings, keys and memory are kept.
 
-The first time, a 96-second film shows what SPIDAR does. You can skip it, and watch it again from **Settings → Introduction**. How it was made is in [video/README.md](video/README.md).
-
 ## Set up AI
 
 Without AI, SPIDAR quotes the page's key sentences, says so, and still shows what you may have missed. For summaries in simple words, explanations and answers there are three ways:

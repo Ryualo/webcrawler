@@ -4,29 +4,8 @@ const { app, rpc, id } = x;
 const go = async (v) => { await app.goto(`chrome-extension://${id}/index.html#${v}`); await wait(350); };
 try {
   await go('welcome');
-  // The introduction: opens by itself once, plays, can be left, and comes back from Settings.
-  const film = app.getByRole('dialog', { name: 'Introduction to SPIDAR' }), vid = film.locator('video');
-  await film.waitFor(); check('the introduction opens on the first visit', true);
-  await vid.evaluate((v) => v.readyState >= 1 || new Promise((ok) => (v.onloadedmetadata = v.onerror = ok)));
-  const info = await vid.evaluate((v) => ({ s: v.duration, w: v.videoWidth, h: v.videoHeight, error: v.error?.message, h264: v.canPlayType('video/mp4; codecs="avc1.640028, mp4a.40.2"') }));
-  if (info.h264) {
-    check('the film is 60 to 120 seconds in full HD', info.s >= 60 && info.s <= 120 && info.w === 1920 && info.h === 1080, info);
-    if (await vid.evaluate((v) => v.paused)) await film.getByRole('button', { name: 'Play the introduction' }).click();
-    await until('it plays', () => vid.evaluate((v) => v.currentTime > 1)); await wait(300); await shot(app, 'intro');
-    check('it plays, with controls and captions', await vid.evaluate((v) => v.controls && !v.paused && v.textTracks.length === 1));
-    await vid.evaluate((v) => (v.currentTime = v.duration - 0.4)); await film.getByRole('button', { name: 'Get started' }).waitFor(); await wait(700);
-    check('at the end it offers to begin', true); await shot(app, 'intro-end');
-    await film.getByRole('button', { name: 'Watch again' }).click(); await until('it starts over', () => vid.evaluate((v) => !v.paused && v.currentTime < 5));
-  } else { await film.getByText('could not be played').waitFor(); check('a browser without H.264 says so and lets you go on', true, 'this Chromium cannot decode MP4; run with a full Chrome to test playback'); }
-  await film.getByRole('button', { name: /^(Skip|Close)$/ }).click();
-  check('it can be skipped', !(await film.count())); await shot(app, 'app-welcome');
-  await app.reload(); await wait(500); check('it does not open a second time', !(await film.count()));
-  await app.evaluate(() => { const p = HTMLMediaElement.prototype, real = p.play; let n = 0; p.play = function () { return n++ ? real.call(this) : Promise.reject(new DOMException('', 'NotAllowedError')); }; });
-  await app.getByRole('button', { name: 'Watch the introduction' }).click(); await wait(400); await shot(app, 'intro-ready');
-  await film.getByRole('button', { name: 'Play the introduction' }).click(); await until('the play button starts it', () => vid.evaluate((v) => v.currentTime > 0.3 || !!v.error));
-  check('when the browser holds back sound, a play button starts it', true); await app.keyboard.press('Escape'); await film.waitFor({ state: 'detached' });
-  await go('settings'); await app.getByRole('button', { name: 'Watch the introduction' }).click(); await film.waitFor(); await app.keyboard.press('Escape'); await wait(200);
-  check('Settings shows it again, and Esc closes it', !(await film.count()));
+  await app.getByRole('heading', { name: 'SPIDAR is installed' }).waitFor(); await wait(400);
+  check('the first visit goes straight to the welcome page', !(await app.locator('video, dialog').count())); await shot(app, 'app-welcome');
   // Reading a page opened by address.
   await go('read');
   await app.getByLabel('Page address').fill(`${web.url}/a`);
