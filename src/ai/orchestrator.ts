@@ -3,9 +3,10 @@
  * retries with backoff, timeouts, context budgeting, usage accounting.
  */
 import type { ModelInfo, ModelRef, Secrets, Settings, TaskKind } from '../core/settings';
+import { DEVICE_PROVIDER } from '../device/models';
 import { SpidarError } from '../core/rpc';
 import { sleep } from '../core/util';
-import { complete, embed, estimateTokens, listModels, ProviderError, type FetchLike, type ImagePart, type Turn, type Usage } from './providers';
+import { complete, embed, estimateTokens, listModels, ProviderError, type DeviceRunner, type FetchLike, type ImagePart, type Turn, type Usage } from './providers';
 
 export interface UsageRow {
   day: string;
@@ -27,8 +28,9 @@ export interface UsageSink {
 export interface AiRequest {
   task: TaskKind;
   /** Built per candidate so each model gets as much context as it can hold. */
-  build: (budgetTokens: number) => { system: string; turns: Turn[] };
+  build: (budgetTokens: number, small?: boolean) => { system: string; turns: Turn[] };
   json?: boolean;
+  schema?: object;
   maxTokens?: number;
   signal?: AbortSignal;
   onDelta?: (t: string, reset?: boolean) => void;
@@ -55,6 +57,11 @@ const STAND_INS: Record<TaskKind, TaskKind[]> = {
   embed: []
 };
 
+/** Work a model of this size does badly. It is only given these when the reader chose it for them. */
+const TOO_HARD_ON_DEVICE: TaskKind[] = ['reason', 'research', 'classify', 'vision'];
+/** Reading the prompt is the slow part on a processor, so on-device prompts stay short. */
+const DEVICE_PROMPT = 1500, DEVICE_REPLY = 700, DEVICE_TIMEOUT = 300_000;
+
 const DEFAULT_CONTEXT = 32_000;
 const LOCAL_CONTEXT = 8_000;
 
@@ -63,13 +70,14 @@ export class Orchestrator {
     private load: () => Promise<{ settings: Settings; secrets: Secrets }>,
     private usage: UsageSink,
     private fetchImpl?: FetchLike,
-    private pause: typeof sleep = sleep
+    private pause: typeof sleep = sleep,
+    private device?: DeviceRunner
   ) {}
 
   static candidates(s: Settings, task: TaskKind, needsVision = false): ModelRef[] {
     const out: ModelRef[] = [];
     for (const t of [task, ...STAND_INS[task]])
-      for (const r of s.routes[t]) if (!out.some((o) => o.model === r.model && o.providerId === r.providerId)) out.push(r);
+      for (const r of s.routes[t]) if (!(t !== task && r.providerId === DEVICE_PROVIDER && TOO_HARD_ON_DEVICE.includes(task)) && !out.some((o) => o.model === r.model && o.providerId === r.providerId)) out.push(r);
     if (!needsVision) return out;
     // An explicit vision route is the user's own claim; anything else must be reported as image-capable.
     const known = [...s.routes.vision, ...out];
@@ -91,12 +99,17 @@ export class Orchestrator {
     return Orchestrator.candidates((await this.load()).settings, task, task === 'vision').length > 0;
   }
 
+  /** Whether this task would be answered on this computer. */
+  async onDevice(task: TaskKind): Promise<boolean> {
+    return Orchestrator.candidates((await this.load()).settings, task)[0]?.providerId === DEVICE_PROVIDER;
+  }
+
   private env(s: Settings, secrets: Secrets, ref: ModelRef, signal: AbortSignal) {
     const provider = s.providers.find((p) => p.id === ref.providerId);
     if (!provider) throw new ProviderError('model', 'That provider was removed from Settings.', false);
     const apiKey = secrets[provider.id] || '';
     if (!apiKey && !provider.keyOptional) throw new ProviderError('auth', `${provider.label} has no API key. Add one in Settings.`, false);
-    return { provider, apiKey, signal, fetch: this.fetchImpl };
+    return { provider, apiKey, signal, fetch: this.fetchImpl, device: this.device };
   }
 
   /** Runs `fn` with a timeout that restarts whenever `touch` is called. */
@@ -141,26 +154,27 @@ export class Orchestrator {
     const vision = req.task === 'vision' || probe.turns.some((t) => t.images?.length);
     const candidates = Orchestrator.candidates(s, req.task, vision);
     if (!candidates.length)
-      throw new SpidarError('unconfigured', vision ? 'No image-capable model is set. Choose one under Settings, Models.' : 'No AI model is set up yet. Add a provider under Settings, Models.');
-    if (s.ai.dailyTokenLimit > 0 && (await this.usage.tokensToday()) >= s.ai.dailyTokenLimit)
+      throw new SpidarError('unconfigured', vision ? 'No image-capable model is set. Choose one under Settings, Models.' : s.routes.chat.length ? 'This needs a larger model than the one on this device. Add a provider under Settings, Models.' : 'No AI model is set up yet. Add one under Settings, Models.');
+    if (candidates.some((c) => c.providerId !== DEVICE_PROVIDER) && s.ai.dailyTokenLimit > 0 && (await this.usage.tokensToday()) >= s.ai.dailyTokenLimit)
       throw new SpidarError('budget', 'Your daily token limit is reached. Raise it in Settings or wait until tomorrow.');
 
     const failed: { model: string; reason: string }[] = [];
     let last: any;
     for (const ref of candidates) {
       const info = Orchestrator.info(s, ref);
-      const maxTokens = Math.min(req.maxTokens ?? s.ai.maxOutputTokens, info?.maxOutput ?? Infinity);
+      const small = ref.providerId === DEVICE_PROVIDER;
+      const maxTokens = Math.min(req.maxTokens ?? s.ai.maxOutputTokens, info?.maxOutput ?? Infinity, small ? DEVICE_REPLY : Infinity);
       const window = Orchestrator.contextWindow(s, ref);
-      let budget = Math.max(1000, Math.floor((window - maxTokens) * 0.9));
+      let budget = small ? DEVICE_PROMPT : Math.max(1000, Math.floor((window - maxTokens) * 0.9));
       let emitted = false;
       try {
         for (let shrink = 0; ; shrink++) {
-          const { system, turns } = req.build(budget);
+          const { system, turns } = req.build(budget, small);
           try {
             const out = await this.attempt(
               s,
               () =>
-                this.withTimeout(s.ai.timeoutMs, req.signal, async (signal, touch) => {
+                this.withTimeout(small ? Math.max(DEVICE_TIMEOUT, s.ai.timeoutMs) : s.ai.timeoutMs, req.signal, async (signal, touch) => {
                   if (emitted) {
                     req.onDelta?.('', true);
                     emitted = false;
@@ -168,6 +182,7 @@ export class Orchestrator {
                   return complete(
                     {
                       ...this.env(s, secrets, ref, signal),
+                      onActivity: touch,
                       onDelta: (t) => {
                         touch();
                         emitted = true;
@@ -182,6 +197,7 @@ export class Orchestrator {
                       temperature: s.ai.temperature,
                       effort: info?.effort === false || (info?.effort === undefined && s.providers.find((p) => p.id === ref.providerId)?.kind === 'anthropic') ? null : s.ai.effort,
                       json: Boolean(req.json),
+                      schema: req.schema,
                       stream: s.ai.streaming && Boolean(req.onDelta)
                     }
                   );
@@ -218,8 +234,8 @@ export class Orchestrator {
         ...req,
         json: true,
         onDelta: undefined,
-        build: (b) => {
-          const r = req.build(b);
+        build: (b, small) => {
+          const r = req.build(b, small);
           return note ? { ...r, system: `${r.system}\n\n${note}` } : r;
         }
       });
@@ -253,7 +269,7 @@ export class Orchestrator {
   async test(ref: ModelRef): Promise<{ latencyMs: number; reply: string }> {
     const { settings: s, secrets } = await this.load();
     const t0 = Date.now();
-    const r = await this.withTimeout(30_000, undefined, (signal) =>
+    const r = await this.withTimeout(ref.providerId === DEVICE_PROVIDER ? DEVICE_TIMEOUT : 30_000, undefined, (signal) =>
       complete(this.env(s, secrets, ref, signal), {
         model: ref.model,
         system: '',

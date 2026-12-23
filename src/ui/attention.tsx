@@ -24,7 +24,7 @@ export function Stats({ s }: { s: ReadingSession }) {
     <div className="num" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 14 }}>
       <div className="stat"><b>{dur(s.endedAt - s.startedAt)}</b><span className="hint">Session</span></div>
       <div className="stat"><b>{Math.round(a.coverage * 100)}%</b><span className="hint">Estimated reading</span></div>
-      <div className="stat"><b>{s.trackedMs < 15_000 ? '–' : a.limited.length}</b><span className="hint">Limited attention</span></div>
+      <div className="stat"><b>{s.rough || s.trackedMs < 15_000 ? '–' : a.limited.length}</b><span className="hint">Limited attention</span></div>
       <div className="stat"><b>{a.revisited.length}</b><span className="hint">Revisited</span></div>
     </div>
   );

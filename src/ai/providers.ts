@@ -25,6 +25,8 @@ export interface CompletionRequest {
   effort: 'low' | 'medium' | 'high' | null;
   json: boolean;
   stream: boolean;
+  /** Exact shape of the reply, for models that can be held to one. */
+  schema?: object;
 }
 
 export interface Usage {
@@ -48,7 +50,13 @@ export interface CallEnv {
   signal: AbortSignal;
   onDelta?: (t: string) => void;
   fetch?: FetchLike;
+  /** Runs models on this computer. */
+  device?: DeviceRunner;
+  /** Called whenever the model shows progress. */
+  onActivity?: () => void;
 }
+
+export type DeviceRunner = (r: CompletionRequest, onDelta: (t: string) => void, signal: AbortSignal) => Promise<Completion>;
 
 export class ProviderError extends SpidarError {
   constructor(
@@ -307,6 +315,17 @@ async function gemini(env: CallEnv, r: CompletionRequest): Promise<Completion> {
   return { text, usage: usage || estimateUsage(r, text), truncated: stop === 'MAX_TOKENS' };
 }
 
+async function onDevice(env: CallEnv, r: CompletionRequest): Promise<Completion> {
+  if (!env.device) throw new ProviderError('model', 'Models on this device need the installed extension.', false);
+  try {
+    return await env.device(r, (t) => (env.onActivity?.(), r.stream && env.onDelta?.(t)), env.signal);
+  } catch (e: any) {
+    if (env.signal.aborted) throw env.signal.reason;
+    const m = String(e?.message || e);
+    throw new ProviderError(/context|n_ctx|too (long|large)/i.test(m) ? 'context' : 'model', `The on-device model stopped: ${m}`, false);
+  }
+}
+
 const estimateUsage = (r: CompletionRequest, text: string): Usage => ({
   input: estimateTokens(r.system + r.turns.map((t) => t.text).join('')),
   output: estimateTokens(text),
@@ -314,7 +333,7 @@ const estimateUsage = (r: CompletionRequest, text: string): Usage => ({
 });
 
 export async function complete(env: CallEnv, r: CompletionRequest): Promise<Completion> {
-  const out = await { anthropic, openai, gemini }[env.provider.kind](env, r);
+  const out = await { anthropic, openai, gemini, device: onDevice }[env.provider.kind](env, r);
   if (!out.text.trim())
     throw new ProviderError('empty', out.truncated ? `${r.model} used its whole output limit before answering. Raise "Max output tokens".` : `${r.model} returned an empty answer.`, !out.truncated);
   return out;

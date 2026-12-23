@@ -22,5 +22,8 @@ export const manifest = (version) => ({
   options_ui: { page: 'options.html', open_in_tab: true },
   commands: { toggle: { suggested_key: { default: 'Alt+S' }, description: 'Open or close the SPIDAR panel' } },
   content_scripts: [{ matches: ['<all_urls>'], js: ['content.js'], run_at: 'document_idle' }],
-  content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'" }
+  content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'" },
+  // Lets the on-device model use several processor cores.
+  cross_origin_embedder_policy: { value: 'require-corp' },
+  cross_origin_opener_policy: { value: 'same-origin' }
 });

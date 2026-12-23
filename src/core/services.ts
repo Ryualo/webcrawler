@@ -11,7 +11,8 @@ import { findSources, Researcher } from '../research/crawler';
 import { diff, record, type PageRecord } from '../research/changes';
 import type { GazeStatus } from '../gaze/types';
 import type { CalibrationReport } from '../gaze/types';
-import type { ImagePart } from '../ai/providers';
+import type { DeviceRunner, ImagePart } from '../ai/providers';
+import { BUILT_IN, DEVICE_PROVIDER, modelName, type DeviceModelState, type DeviceStatus } from '../device/models';
 
 export interface SettingsStore {
   load(): Promise<{ settings: Settings; secrets: Secrets }>;
@@ -24,7 +25,16 @@ export interface GazeHost {
   start(tabId?: number): Promise<GazeStatus>;
   stop(): Promise<GazeStatus>;
   calibrate(p: any): Promise<CalibrationReport | null>;
+  hint(p: any): Promise<void>;
   forget(): Promise<void>;
+}
+
+export interface DeviceHost {
+  status(): Promise<DeviceStatus>;
+  download(id: string): Promise<void>;
+  cancel(id: string): Promise<void>;
+  remove(id: string): Promise<void>;
+  complete: DeviceRunner;
 }
 
 export interface Platform {
@@ -33,6 +43,8 @@ export interface Platform {
   onDeviceEmbedder: Embedder;
   emit(event: string, data?: any): void;
   gaze: GazeHost;
+  /** Absent where nothing can host a model, such as the web preview. */
+  device?: DeviceHost;
   open(view: string): Promise<void>;
   /** Keeps the host process alive while work is pending. */
   hold<T>(p: Promise<T>): Promise<T>;
@@ -59,14 +71,14 @@ export function createServices(p: Platform) {
       }),
     async tokensToday() {
       const day = localDay();
-      return (await db.all<any>('meta')).filter((r) => r.type === 'usage' && r.day === day).reduce((n, r) => n + r.input + r.output, 0);
+      return (await db.all<any>('meta')).filter((r) => r.type === 'usage' && r.day === day && r.providerId !== DEVICE_PROVIDER).reduce((n, r) => n + r.input + r.output, 0);
     }
   };
 
-  const ai = new Orchestrator(() => p.settings.load(), usage);
+  const ai = new Orchestrator(() => p.settings.load(), usage, undefined, undefined, p.device?.complete);
   const embedder: Embedder = { embed: async (texts) => (await ai.embed(texts)) ?? p.onDeviceEmbedder.embed(texts) };
   const memory = new MemoryService(db, embedder, () => p.emit('memory'));
-  const tasks = new Tasks(ai, memory, (q) => findSources(q));
+  const tasks = new Tasks(ai, memory, (q) => findSources(q), p.onDeviceEmbedder);
   const research = new Researcher(db, ai, memory, (id) => p.emit('research', { id }));
 
   const forUi = async () => {
@@ -77,6 +89,42 @@ export function createServices(p: Platform) {
     await p.settings.saveSettings(normalizeSettings(s));
     p.emit('settings', toPublicSettings((await p.settings.load()).settings));
   };
+
+  // ── Models on this computer ──────────────────────────────────────────────
+
+  const settingsLock = new Mutex();
+  /** Lists exactly the models that are ready, and answers with `prefer` wherever the reader has no other choice set. */
+  const syncDevice = (st: DeviceStatus, prefer?: string) =>
+    settingsLock.run(async () => {
+      const { settings: s } = await p.settings.load();
+      const old = s.providers.find((x) => x.id === DEVICE_PROVIDER);
+      const ids = st.models.filter((m) => m.phase === 'ready').map((m) => m.id);
+      if (st.builtIn === 'ready' && (prefer === BUILT_IN || old?.models.some((m) => m.id === BUILT_IN))) ids.push(BUILT_IN);
+      const had = old?.models.map((m) => m.id) || [];
+      if (!prefer && ids.length === had.length && ids.every((i) => had.includes(i))) return;
+      const next = structuredClone(s);
+      next.providers = next.providers.filter((x) => x.id !== DEVICE_PROVIDER);
+      if (ids.length) next.providers.push({ id: DEVICE_PROVIDER, kind: 'device', label: 'On this device', baseUrl: '', headers: [], keyOptional: true, models: ids.map((id) => ({ id, name: modelName(id), contextWindow: 6144, vision: false, embedding: false })) });
+      const pick = prefer && ids.includes(prefer) ? prefer : ids.find((i) => !had.includes(i)) || ids[0];
+      for (const t of ['summarize', 'explain', 'chat'] as const) {
+        const others = next.routes[t].filter((r) => r.providerId !== DEVICE_PROVIDER);
+        const mine = next.routes[t].filter((r) => r.providerId === DEVICE_PROVIDER && ids.includes(r.model));
+        next.routes[t] = others.length ? [...next.routes[t].filter((r) => others.includes(r) || mine.includes(r))] : prefer || !mine.length ? (pick ? [{ providerId: DEVICE_PROVIDER, model: pick }] : []) : mine;
+      }
+      await commit(next);
+    });
+  const noDevice: DeviceStatus = { models: [], builtIn: 'none', supported: false };
+  const deviceStatus = async () => {
+    if (!p.device) return noDevice;
+    const st = await p.device.status();
+    await syncDevice(st);
+    return st;
+  };
+  const deviceChanged = async (m: DeviceModelState) => {
+    if (m.phase === 'ready') await syncDevice(await p.device!.status(), m.id);
+    p.emit('device', m);
+  };
+
   const newest = <T extends Record<string, any>>(rows: T[], key: keyof T) => rows.sort((a, b) => b[key] - a[key]);
 
   const h: Handlers = {
@@ -109,6 +157,18 @@ export function createServices(p: Platform) {
     },
     'models.list': async ({ providerId }) => ai.listModels(providerId),
     'models.test': async (ref) => ai.test(ref),
+    'device.status': deviceStatus,
+    'device.download': async ({ id }) => {
+      if (!p.device) throw new SpidarError('preview', 'Downloading a model needs the installed extension.');
+      await p.device.download(id);
+      return p.device.status();
+    },
+    'device.cancel': async ({ id }) => (await p.device?.cancel(id), p.device?.status() ?? noDevice),
+    'device.use': async ({ id }) => {
+      if (p.device) await syncDevice(await p.device.status(), id);
+      return deviceStatus();
+    },
+    'device.remove': async ({ id }) => (await p.device?.remove(id), deviceStatus()),
     'usage.get': async () => (await db.all<any>('meta')).filter((r) => r.type === 'usage').sort((a, b) => b.day.localeCompare(a.day)) as UsageRow[],
     'usage.reset': async () => {
       const ids = (await db.all<any>('meta')).filter((r) => r.type === 'usage').map((r) => r.id);
@@ -200,12 +260,13 @@ export function createServices(p: Platform) {
     'gaze.start': (_, c) => p.gaze.start(c.fromPage ? c.tabId : undefined),
     'gaze.stop': () => p.gaze.stop(),
     'gaze.calibrate': (a) => p.gaze.calibrate(a),
+    'gaze.hint': async (a) => (await p.gaze.hint(a), null),
     'gaze.forget': async () => (await p.gaze.forget(), null),
     'app.open': async ({ view }) => (await p.open(view), null)
   };
 
   const s: StreamHandlers = { 'chat.ask': (a, c) => p.hold(tasks.chat(a, c)) };
-  return { handlers: h, streams: s, memory, research, ai };
+  return { handlers: h, streams: s, memory, research, ai, deviceChanged };
 }
 
 /** For images a page may not read itself (cross-origin canvas). */
@@ -229,7 +290,7 @@ async function fetchImage(src?: string): Promise<ImagePart | null> {
 export const PAGE_METHODS = new Set<string>([
   'settings.public', 'settings.speed', 'page.summarize', 'page.explain', 'page.explainImage', 'page.suggest', 'page.overlooked', 'page.visit', 'page.handoff',
   'memory.count', 'memory.recall', 'memory.add', 'memory.update', 'memory.delete', 'sessions.save', 'notes.save', 'chats.save',
-  'gaze.status', 'gaze.start', 'gaze.stop', 'app.open', 'chat.ask'
+  'gaze.status', 'gaze.start', 'gaze.stop', 'gaze.hint', 'device.status', 'device.download', 'device.cancel', 'device.use', 'app.open', 'chat.ask'
 ]);
 
 export { defaultSettings };

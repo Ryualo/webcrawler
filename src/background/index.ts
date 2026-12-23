@@ -1,7 +1,8 @@
 /** Service worker: owns data, settings, provider calls and long jobs. */
 import { IndexedDb } from '../core/db';
 import { serveExtension, SpidarError } from '../core/rpc';
-import { createServices, PAGE_METHODS, type GazeHost } from '../core/services';
+import type { CompletionRequest, Completion } from '../ai/providers';
+import { createServices, PAGE_METHODS, type DeviceHost, type GazeHost } from '../core/services';
 import { defaultSettings, LEGACY_CONFIG_KEYS, migrateLegacyConfig, normalizeSettings, type Secrets, type Settings } from '../core/settings';
 import type { GazeSample, GazeStatus } from '../gaze/types';
 
@@ -33,7 +34,7 @@ const load = () => {
 /** Tells extension pages and, for page-facing events, the tabs too. */
 function emit(event: string, data?: any) {
   chrome.runtime.sendMessage({ spidarEvent: event, data }).catch(() => undefined);
-  if (event === 'settings' || event === 'gaze')
+  if (event === 'settings' || event === 'gaze' || event === 'device')
     chrome.tabs.query({}).then((tabs: any[]) => tabs.forEach((t) => t.id && chrome.tabs.sendMessage(t.id, { spidarEvent: event, data }).catch(() => undefined)));
 }
 
@@ -47,25 +48,23 @@ async function hold<T>(p: Promise<T>): Promise<T> {
   }
 }
 
-// ── Offscreen document: camera tracking and on-device embeddings ───────────
+// ── Offscreen document: camera tracking and on-device models ───────────────
 
 const OFFSCREEN = 'offscreen.html';
 let opening: Promise<void> | null = null;
-let idleTimer: any = 0;
 
 const hasOffscreen = async () => (await chrome.runtime.getContexts({ contextTypes: ['OFFSCREEN_DOCUMENT'] })).length > 0;
 
 async function ensureOffscreen() {
   if (await hasOffscreen()) return;
   opening ||= chrome.offscreen
-    .createDocument({ url: OFFSCREEN, reasons: ['USER_MEDIA', 'WORKERS'], justification: 'Runs the on-device text model and, only after you turn on Camera Mode, on-device gaze estimation.' })
+    .createDocument({ url: OFFSCREEN, reasons: ['USER_MEDIA', 'WORKERS'], justification: 'Runs on-device language models and, only after you turn on Camera Mode, on-device gaze estimation.' })
     .finally(() => (opening = null));
   await opening;
 }
 
 async function offscreen(cmd: string, params?: any): Promise<any> {
   await ensureOffscreen();
-  clearTimeout(idleTimer);
   for (let i = 0; ; i++) {
     try {
       const r = await chrome.runtime.sendMessage({ spidarOffscreen: cmd, params });
@@ -75,19 +74,39 @@ async function offscreen(cmd: string, params?: any): Promise<any> {
     } catch (e) {
       if (e instanceof SpidarError || i >= 20) throw e;
       await new Promise((ok) => setTimeout(ok, 100)); // its script is still loading
-    } finally {
-      scheduleClose();
     }
   }
 }
 
-/** Frees the models' memory once nothing has needed them for a minute. */
-function scheduleClose() {
-  clearTimeout(idleTimer);
-  idleTimer = setTimeout(async () => {
-    if (gaze.phase === 'off' || gaze.phase === 'error') if (await hasOffscreen()) await chrome.offscreen.closeDocument().catch(() => undefined);
-  }, 60_000);
-}
+// The document asks to be closed once nothing has needed it for a while. That frees its models' memory.
+chrome.runtime.onMessage.addListener((m: any, sender: any) => {
+  if (sender.id !== chrome.runtime.id || sender.tab) return;
+  if (m?.spidarIdle) void chrome.offscreen.closeDocument().catch(() => undefined);
+  if (m?.spidarDevice) void services.deviceChanged(m.spidarDevice);
+});
+
+const deviceHost: DeviceHost = {
+  status: () => offscreen('device.status'),
+  download: (id) => offscreen('device.download', { id }),
+  cancel: (id) => offscreen('device.cancel', { id }),
+  remove: (id) => offscreen('device.remove', { id }),
+  async complete(r: CompletionRequest, onDelta, signal) {
+    await offscreen('device.status'); // opens the document and waits until it answers
+    return new Promise<Completion>((ok, no) => {
+      const port = chrome.runtime.connect({ name: 'spidar-device' });
+      const end = (f: () => void) => (signal.removeEventListener('abort', stop), port.disconnect(), f());
+      const stop = () => end(() => no(signal.reason));
+      signal.addEventListener('abort', stop, { once: true });
+      port.onDisconnect.addListener(() => no(new SpidarError('offscreen', 'It was closed before it finished. Try again.')));
+      port.onMessage.addListener((m: any) => {
+        if (m.delta) onDelta(m.delta);
+        else if (m.result) end(() => ok(m.result));
+        else if (m.error) end(() => no(new SpidarError(m.error.code || 'device', m.error.message)));
+      });
+      port.postMessage({ model: r.model, system: r.system, turns: r.turns.map(({ role, text }) => ({ role, text })), maxTokens: r.maxTokens, temperature: r.temperature, json: r.json, schema: r.schema });
+    });
+  }
+};
 
 let gaze: GazeStatus = { phase: 'off', calibration: null };
 const setGaze = (g: GazeStatus) => {
@@ -116,14 +135,15 @@ const gazeHost: GazeHost = {
   },
   async stop() {
     if (!(await hasOffscreen())) return setGaze({ ...gaze, phase: 'off', error: undefined });
-    const g = setGaze(await offscreen('gaze.stop'));
-    scheduleClose();
-    return g;
+    return setGaze(await offscreen('gaze.stop'));
   },
   calibrate: async (p) => {
     const r = await offscreen('gaze.calibrate', p);
     if (p.action === 'finish') setGaze(await offscreen('gaze.status'));
     return r;
+  },
+  async hint(p) {
+    if (await hasOffscreen()) await offscreen('gaze.hint', p);
   },
   async forget() {
     await db.delete('meta', 'gaze-calibration');
@@ -185,6 +205,7 @@ const services = createServices({
   onDeviceEmbedder: { embed: (texts) => offscreen('embed', { texts }) },
   emit,
   gaze: gazeHost,
+  device: deviceHost,
   open,
   hold
 });

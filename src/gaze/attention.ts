@@ -18,6 +18,15 @@ export interface BlockAttention {
   lastAt: number | null;
   /** Milliseconds it was on screen while tracking worked. */
   visibleMs: number;
+  /** Where it was on the page: left, top, width, height. */
+  box?: [number, number, number, number];
+}
+
+export interface Fixation {
+  x: number;
+  y: number;
+  ms: number;
+  at: number;
 }
 
 export interface ReadingSession {
@@ -36,7 +45,13 @@ export interface ReadingSession {
   path: { id: string; at: number }[];
   /** Coarse page-space density for the heatmap, `cell` px squares. */
   heat: { cell: number; width: number; bins: Record<string, number> };
+  /** Places the gaze rested, in page pixels and in order. Missing in sessions from before 3.1. */
+  fixations?: Fixation[];
+  /** Page height while reading, for drawing the session elsewhere. */
+  pageHeight?: number;
   calibrationErrorPx: number | null;
+  /** Tracked without calibration, so positions are only rough. */
+  rough?: boolean;
   comprehension: { question: string; answer: 'clear' | 'partly' | 'unclear'; blockId?: string; at: number }[];
 }
 
@@ -50,6 +65,7 @@ export interface Target {
 
 const READ_WPM = 238;
 const CELL = 48;
+const MAX_FIXATIONS = 700;
 
 export const expectedMs = (b: { kind: BlockKind; words: number }) =>
   b.kind === 'image' || b.kind === 'video' ? 2500 : b.kind === 'heading' ? 500 : Math.max(800, (b.words / READ_WPM) * 60_000);
@@ -59,7 +75,7 @@ export const expectedMs = (b: { kind: BlockKind; words: number }) =>
  * than a line of text, so each block is scored by distance against that error.
  */
 export function hit(x: number, y: number, targets: Target[], errorPx: number): Target | null {
-  const sigma = Math.max(24, Math.min(140, errorPx * 0.7));
+  const sigma = Math.max(24, Math.min(200, errorPx * 0.7));
   let best: Target | null = null, bestD = 1.2;
   for (const t of targets) {
     const dx = Math.max(t.rect.left - x, 0, x - t.rect.right), dy = Math.max(t.rect.top - y, 0, y - t.rect.bottom);
@@ -79,7 +95,7 @@ export class AttentionTracker {
   constructor(meta: { id: string; url: string; title: string; now: number; errorPx: number | null; pageWidth: number }, private o: { dwellMs: number; minConfidence: number }) {
     this.session = {
       id: meta.id, url: meta.url, title: meta.title, startedAt: meta.now, endedAt: meta.now, blocks: [], trackedMs: 0, uncertainMs: 0, lostMs: 0, offTextMs: 0,
-      path: [], heat: { cell: CELL, width: meta.pageWidth, bins: {} }, calibrationErrorPx: meta.errorPx, comprehension: []
+      path: [], heat: { cell: CELL, width: meta.pageWidth, bins: {} }, fixations: [], calibrationErrorPx: meta.errorPx, comprehension: []
     };
   }
 
@@ -123,6 +139,8 @@ export class AttentionTracker {
     const key = `${Math.floor((s.x + scroll.x) / CELL)},${Math.floor((s.y + scroll.y) / CELL)}`;
     this.session.heat.bins[key] = (this.session.heat.bins[key] || 0) + dt;
 
+    this.fixate(s.x + scroll.x, s.y + scroll.y, s.t, dt);
+
     const t = hit(s.x, s.y, targets, this.session.calibrationErrorPx ?? 120);
     if (!t) {
       this.session.offTextMs += dt;
@@ -147,6 +165,38 @@ export class AttentionTracker {
     } else b.ms += dt;
     b.lastAt = s.t;
     return b;
+  }
+
+  private fix: Fixation | null = null;
+  private away: { x: number; y: number; ms: number } | null = null;
+
+  /** Groups estimates that stay together. One stray sample does not end a fixation. */
+  private fixate(x: number, y: number, at: number, dt: number) {
+    const list = this.session.fixations!, reach = Math.max(45, Math.min(110, (this.session.calibrationErrorPx ?? 120) * 0.5));
+    const f = this.fix;
+    if (f && at - (f.at + f.ms) < 1500 && Math.hypot(x - f.x, y - f.y) < reach) {
+      const k = Math.min(0.3, dt / (f.ms + dt || 1));
+      f.x += (x - f.x) * k;
+      f.y += (y - f.y) * k;
+      f.ms += dt;
+      this.away = null;
+      return;
+    }
+    const a = this.away;
+    if (!a || Math.hypot(x - a.x, y - a.y) > reach) return void (this.away = { x, y, ms: 0 });
+    a.ms += dt;
+    a.x += (x - a.x) * 0.3;
+    a.y += (y - a.y) * 0.3;
+    if (a.ms < 90) return;
+    this.away = null;
+    this.fix = { x: a.x, y: a.y, ms: a.ms, at: at - a.ms };
+    list.push(this.fix);
+    if (list.length > MAX_FIXATIONS) {
+      // Drop the shortest of the older ones; the long rests carry the picture.
+      let i = 0;
+      for (let k = 1; k < list.length - 20; k++) if (list[k].ms < list[i].ms) i = k;
+      list.splice(i, 1);
+    }
   }
 
   private leave(_t: number) {
@@ -202,6 +252,7 @@ export function summarizeSession(s: ReadingSession): Summary {
 /** Limited blocks worth raising: substantial, and only if tracking was good enough to say. */
 export function overlooked(s: ReadingSession, max = 5): BlockAttention[] {
   const sum = summarizeSession(s);
-  if (s.trackedMs < 15_000 || sum.reliability < 0.5) return [];
+  // A rough estimate cannot tell which paragraph was skipped.
+  if (s.rough || s.trackedMs < 15_000 || sum.reliability < 0.5) return [];
   return sum.limited.filter((b) => b.words >= 25 || ['image', 'table', 'code'].includes(b.kind)).slice(0, max);
 }

@@ -8,12 +8,13 @@ import type { CallContext } from '../core/rpc';
 import { SpidarError } from '../core/rpc';
 import type { ChatMessage, ChunkExplanationResult, ExplainLevel, OutlineSectionItem, StructuredOutline, WebSearchCitation, WebSummaryResult } from '../types';
 import type { PageSnapshot } from '../page/types';
-import { buildPageContext } from '../page/context';
-import { analyzeContextualLines } from '../page/textAnalysis';
-import type { MemoryService, Recall } from '../memory/service';
+import { buildDigest, buildPageContext, terms } from '../page/context';
+import type { Embedder, MemoryService, Recall } from '../memory/service';
 import { numericConflict } from '../memory/graph';
 import { uid } from '../core/util';
-import { answerOnDevice, explainOnDevice, ON_DEVICE, summarizeOnDevice } from './onDevice';
+import { modelName } from '../device/models';
+import { answerOnDevice, explainOnDevice, findPassages, ON_DEVICE, summarizeOnDevice, type Passage } from './onDevice';
+import { unsupported } from './grounding';
 import type { AiResult, Orchestrator } from './orchestrator';
 import { estimateTokens } from './providers';
 
@@ -32,6 +33,8 @@ const LEVELS: Record<ExplainLevel, string> = {
   example: 'Explain mainly through one or two concrete worked examples. Say clearly which details are your own illustration rather than from the page.'
 };
 
+const distinct = (list: WebSearchCitation[]) => list.filter((w, i) => list.findIndex((x) => x.url.split('#')[0] === w.url.split('#')[0]) === i);
+
 const label = (m: AiResult) => (m.fallbackFrom ? `${m.model} (${m.fallbackFrom[0].model} was unavailable)` : m.model);
 
 const memoryText = (r: Recall[]) =>
@@ -45,31 +48,40 @@ const memoryText = (r: Recall[]) =>
 
 const pageThesis = (p: PageSnapshot) => `${p.title}. ${p.description} ${p.blocks.filter((b) => b.kind === 'paragraph').slice(0, 3).map((b) => b.text).join(' ')}`.slice(0, 1500);
 
+/** The numbers become links below the answer, so talk of "passage 2" has to go with them. */
+const N = String.raw`\[?\d+(?:\s*(?:,|and)\s*\[?\d+\]?)*\]?`;
+export const withoutNumbers = (s: string) =>
+  s
+    .replace(new RegExp(String.raw`(^|[.!?]\s+)This (?:is|was) (?:stated|mentioned|said|described|found|noted) in (?:the )?passages? ${N}[.!]?(?=\s|$)`, 'gi'), '$1')
+    .replace(new RegExp(String.raw`,? ?\(?(?:as (?:stated|mentioned|described) in|according to|see|in) passages? ${N}\)?,?`, 'gi'), '')
+    .replace(/\s*\[\d+(?:\s*,\s*\d+)*\]/g, '')
+    .replace(/ {2,}/g, ' ')
+    .trim();
+
 export class Tasks {
-  constructor(private ai: Orchestrator, private memory: MemoryService, private search: (q: string) => Promise<WebSearchCitation[]>) {}
+  constructor(private ai: Orchestrator, private memory: MemoryService, private search: (q: string) => Promise<WebSearchCitation[]>, private embedder?: Embedder) {}
 
   async summarize({ page, save }: Parameters<Api['page.summarize']>[0], ctx: CallContext): Promise<WebSummaryResult> {
-    const prose = page.blocks.filter((b) => ['paragraph', 'list', 'quote', 'heading'].includes(b.kind));
-    const base = summarizeOnDevice(prose.map((b) => b.text), page.title);
-    let out = base;
-    const idFor = (t: string) => prose.find((b) => b.text.includes(t.slice(0, 60)))?.id;
-    if (await this.ai.configured('summarize')) {
-      const ids = new Set(page.blocks.map((b) => b.id));
+    const { points: _points, ...base } = summarizeOnDevice(page.blocks, page.title);
+    let out: WebSummaryResult = base;
+    // A small model mixes up facts when it condenses a long page, so with one the page's own sentences stand.
+    if (!(await this.ai.onDevice('summarize')) && (await this.ai.configured('summarize'))) {
+      const byId = new Map(page.blocks.map((b) => [b.id, b]));
       const { value, meta } = await this.ai.json(
         {
           task: 'summarize',
           signal: ctx.signal,
           build: (budget) => ({
-            system: `${VOICE}\nReply with JSON: {"thesis": string (the page's main point in 1-2 sentences), "points": [{"text": string, "blocks": [block ids that support it]}] (3-6, most important first), "insights": [string] (0-3 implications or tensions a careful reader would notice), "questions": [string] (0-3 worth following up)}`,
-            turns: [{ role: 'user', text: `<page>\n${buildPageContext(page, budget - 400).text}\n</page>\nSummarize this page.` }]
+            system: `${VOICE}\nSummarize so that someone who will not open the page knows what it says. Name the actual people, places, dates, amounts and causes; never write "the page discusses". Cover the whole page, not only its opening.\nReply with JSON: {"thesis": string (the page's main point in 1-2 sentences), "points": [{"text": string (one complete, specific sentence), "blocks": [block ids that support it]}] (4-7, most important first, no overlap), "insights": [string] (0-3 implications or tensions a careful reader would notice), "questions": [string] (0-3 worth following up)}`,
+            turns: [{ role: 'user', text: `<page>\n${buildDigest(page, budget - 500)}\n</page>\nSummarize this page.` }]
           })
         },
         (r) => {
           const thesis = str(r?.thesis, 1200);
-          const points = (Array.isArray(r?.points) ? r.points : [])
-            .map((p: any) => ({ text: str(p?.text ?? p, 800), blocks: strs(p?.blocks, 6, 20).filter((b) => ids.has(b)) }))
+          const pts = (Array.isArray(r?.points) ? r.points : [])
+            .map((p: any) => ({ text: str(p?.text ?? p, 800), blocks: strs(p?.blocks, 6, 20).filter((b) => byId.has(b)) }))
             .filter((p: any) => p.text);
-          return thesis && points.length ? { thesis, points, insights: strs(r.insights, 3), questions: strs(r.questions, 3) } : null;
+          return thesis && pts.length ? { thesis, points: pts, insights: strs(r.insights, 3), questions: strs(r.questions, 3) } : null;
         }
       );
       out = {
@@ -77,11 +89,13 @@ export class Tasks {
         coreThesis: value.thesis,
         executiveBullets: value.points.map((p: any) => p.text),
         bulletBlocks: value.points.map((p: any) => p.blocks),
+        bulletSections: value.points.map((p: any) => byId.get(p.blocks[0])?.section.slice(-1)[0] || ''),
+        bulletQuotes: undefined,
         keyInsights: value.insights,
         actionItems: value.questions,
         generatedBy: label(meta)
       };
-    } else out = { ...base, bulletBlocks: base.executiveBullets.map((b) => [idFor(b)].filter((x): x is string => !!x)) };
+    }
 
     if (save) {
       const source = { url: page.url, title: page.title, at: Date.now() };
@@ -90,7 +104,7 @@ export class Tasks {
       await this.memory.ingest([
         ...out.executiveBullets.slice(0, 6).map((text, i) => {
           // Store the source passage itself; the model's sentence is the insight on top of it.
-          const quote = (out.bulletBlocks?.[i] || []).map((id) => blockText.get(id)?.text).filter(Boolean).join(' ').slice(0, 1500);
+          const quote = out.bulletQuotes?.[i] || (out.bulletBlocks?.[i] || []).map((id) => blockText.get(id)?.text).filter(Boolean).join(' ').slice(0, 1500);
           return { text: quote || text, insight: text, title: undefined, source: { ...source, quote: quote.slice(0, 300) || undefined }, origin: byModel && !quote ? ('ai' as const) : ('page' as const), model: byModel ? out.generatedBy : undefined };
         })
       ]);
@@ -102,12 +116,17 @@ export class Tasks {
     let out: ChunkExplanationResult;
     if (!(await this.ai.configured('explain'))) out = { ...explainOnDevice(p.text, p.index), generatedBy: ON_DEVICE };
     else {
-      const known = await this.memory.recall(p.text, 4, { excludeUrl: p.page.url, minScore: 0.45 });
+      const device = await this.ai.onDevice('explain');
+      const known = device ? [] : await this.memory.recall(p.text, 4, { excludeUrl: p.page.url, minScore: 0.45 });
       const { value, meta } = await this.ai.json(
         {
           task: 'explain',
           signal: ctx.signal,
-          build: (budget) => ({
+          schema: { type: 'object', properties: { summary: { type: 'string' }, explanation: { type: 'string' }, ...(p.level === 'steps' ? { steps: { type: 'array', items: { type: 'string' }, maxItems: 6 } } : {}), terms: { type: 'array', maxItems: 3, items: { type: 'object', properties: { term: { type: 'string' }, meaning: { type: 'string' } }, required: ['term', 'meaning'] } } }, required: ['summary', 'explanation'] },
+          build: (budget, small) => small ? {
+            system: `You explain a passage from a web page to its reader. ${LEVELS[p.level]} Do not add facts that are not in the passage.`,
+            turns: [{ role: 'user', text: `Page: ${p.page.title}\nPassage:\n"""${p.text.slice(0, 3000)}"""\n\nReply with JSON: "summary" (one sentence), "explanation" (at most 120 words)${p.level === 'steps' ? ', "steps"' : ''}, "terms" (up to 3 hard words from the passage, each with its meaning).` }]
+          } : ({
             system: `${VOICE}\n${LEVELS[p.level]}\nReply with JSON: {"summary": string (one sentence), "explanation": string, "steps": [string], "whyItMatters": string (role in this page; mention a memory item only if truly related), "terms": [{"term": string, "meaning": string}] (0-5 terms the reader may not know), "keyPhrases": [string] (2-5 exact phrases from the passage)}`,
             turns: [
               {
@@ -177,12 +196,67 @@ export class Tasks {
     const memorySources = (used: Recall[]): WebSearchCitation[] =>
       used.flatMap((r) => (r.neuron.sources || []).filter((s) => s.url).slice(0, 1).map((s) => ({ title: s.title, url: s.url, snippet: r.neuron.distilledInsight.slice(0, 200), sourceType: 'memory' as const })));
 
+    const passages: Passage[] = [
+      ...(p.page?.blocks || []).filter((b) => b.kind !== 'heading' && b.words > 5).map((b) => ({ text: b.text, id: b.id, section: b.section.slice(-2).join(' – ') })),
+      ...recalled.map((r) => ({ text: r.neuron.chunkText, section: `From memory: ${r.neuron.sources?.[0]?.title || r.neuron.title}` })),
+      ...(p.docs || []).map((d) => ({ text: d.content.slice(0, 4000), section: d.title }))
+    ];
+    // Page text is compared by meaning on this device only, whatever retrieval model is set for memory.
+    const embed = this.embedder && ((t: string[]) => this.embedder!.embed(t));
+    const fromMemory = (texts: string[]) => memorySources(recalled.filter((r) => texts.includes(r.neuron.chunkText)));
+
     if (!(await this.ai.configured('chat'))) {
       const nameOnly = /^[\p{Lu}][\p{L}'’-]+(\s+[\p{Lu}][\p{L}'’-]+){0,2}$/u.test(q);
       if (nameOnly && !recalled.length) return { ...base, content: `I don’t have anything about ${q} yet. Tell me who or what it is, for example “${q} is my…”, and I’ll remember it.`, modelUsed: 'Memory', cognitiveMode: 'context_clarification' };
-      const passages = [...(p.page?.blocks || []).filter((b) => b.kind !== 'heading').map((b) => ({ text: b.text, id: b.id })), ...recalled.map((r) => ({ text: r.neuron.chunkText })), ...(p.docs || []).map((d) => ({ text: d.content }))];
-      const found = answerOnDevice(q, passages);
-      return { ...base, content: found?.answer || (web.length ? 'No AI model is set up, so here are the sources I found.' : 'No AI model is set up, and nothing on this page or in memory matches that question. Add a provider in Settings to ask open questions.'), citedBlocks: found?.ids, webSources: [...web, ...memorySources(recalled.slice(0, 2))], modelUsed: ON_DEVICE, cognitiveMode: 'on_device' };
+      const found = await answerOnDevice(q, passages, embed);
+      return { ...base, content: found?.answer || (web.length ? 'No AI model is set up, so here are the sources I found.' : 'I could not find this on the page or in memory. An AI model could still answer it from what it knows.'), citedBlocks: found?.ids, webSources: distinct([...web, ...(found ? fromMemory(passages.filter((x) => !x.id && found.answer.includes(x.text.slice(0, 40))).map((x) => x.text)) : [])]), modelUsed: ON_DEVICE, cognitiveMode: 'on_device' };
+    }
+
+    if (await this.ai.onDevice('chat')) {
+      const follow = p.history.slice(-2);
+      // A short follow-up ("and when?") only makes sense with the question before it.
+      const asked = terms(q).length < 3 && follow.length ? `${follow.find((h) => h.role === 'user')?.content || ''} ${q}` : q;
+      const { hits, cover } = await findPassages(asked, passages, 6, embed);
+      const fromPage = Boolean(p.focus?.length) || (hits.length > 0 && cover >= 0.34);
+      const focus = passages.filter((x) => x.id && p.focus?.includes(x.id));
+      const chosen: Passage[] = [];
+      let room = 3600;
+      for (const h of fromPage ? [...focus, ...hits.filter((x) => !focus.some((f) => f.id === x.id))] : []) {
+        const text = h.text.slice(0, 1100);
+        if (text.length > room) break;
+        room -= text.length;
+        chosen.push({ ...h, text });
+      }
+      // Page order reads as a story, which small models follow better than a ranking.
+      const at = (x: Passage) => (x.id ? passages.findIndex((y) => y.id === x.id) : 1e6);
+      chosen.sort((x, y) => at(x) - at(y));
+      const meta = await this.ai.run({
+        task: 'chat',
+        signal: ctx.signal,
+        onDelta: ctx.onDelta,
+        maxTokens: 500,
+        build: () => ({
+          system: fromPage
+            ? 'You answer questions about a web page for its reader. Use only the numbered passages. Start with the direct answer, then the details that matter, in at most 130 words. Keep names, numbers and dates exactly as written. After each claim put the number of its passage, like [2]. If the passages do not contain the answer, say that the page does not say.'
+            : 'You are a helpful assistant. Answer briefly and plainly from what you know, in at most 100 words. If you are not sure, say so.',
+          turns: [
+            ...(fromPage ? [] : follow.map((h) => ({ role: h.role, text: h.content.slice(0, 600) }))),
+            { role: 'user' as const, text: fromPage ? `Page: ${p.page?.title || ''}\n\n${chosen.map((c, i) => `[${i + 1}] ${c.section ? `(${c.section}) ` : ''}${c.text}`).join('\n\n')}\n\n${asked === q ? '' : `Earlier question: ${follow.find((h) => h.role === 'user')?.content}\n`}Question: ${q}` : q }
+          ]
+        })
+      });
+      const used = [...new Set([...meta.text.matchAll(/\[(\d+(?:\s*,\s*\d+)*)\]/g)].flatMap((m) => m[1].split(',').map(Number)))].map((n) => chosen[n - 1]).filter(Boolean);
+      const content = withoutNumbers(meta.text) + (meta.truncated ? '…' : '');
+      const odd = fromPage ? unsupported(content, `${chosen.map((c) => c.text).join(' ')} ${p.page?.title} ${q}`).filter((x) => /\d/.test(x)) : [];
+      return {
+        ...base,
+        content,
+        caution: !fromPage ? 'This is not from the page. It comes from a small model’s own knowledge, which is often wrong. Check anything important.' : odd.length ? `Check ${odd.slice(0, 3).join(', ')}: not found in the passages this answer is based on.` : undefined,
+        citedBlocks: (used.length ? used : chosen.slice(0, 3)).map((c) => c.id || '').filter(Boolean),
+        webSources: distinct([...web, ...fromMemory(used.filter((c) => !c.id).map((c) => c.text))]),
+        modelUsed: `${modelName(meta.model)}, on this device`,
+        cognitiveMode: 'model'
+      };
     }
 
     const docs = (p.docs || []).map((d) => `<document title="${d.title.replace(/"/g, "'")}">\n${d.content.slice(0, 12_000)}\n</document>`).join('\n');
@@ -213,7 +287,7 @@ export class Tasks {
       content: meta.text.replace(/\s*\[(?:b\d+|M\d+)(?:,\s*(?:b\d+|M\d+))*\]/g, '').trim() + (meta.truncated ? '\n\n(The answer hit the output limit and was cut off.)' : ''),
       citedBlocks: cited,
       activatedNeurons: usedMem.map((r) => r.neuron.title),
-      webSources: [...web, ...memorySources(usedMem)],
+      webSources: distinct([...web, ...memorySources(usedMem)]),
       modelUsed: label(meta),
       cognitiveMode: 'model'
     };
@@ -231,7 +305,8 @@ export class Tasks {
     const near = known.find((r) => (r.similarity ?? 0) >= 0.6 && !out.some((o) => o.memoryId === r.neuron.id));
     if (near) out.push({ id: uid('s'), kind: 'connection', title: 'Related to something you read', detail: `${near.neuron.distilledInsight.slice(0, 220)} (${near.neuron.sources?.[0]?.title || near.neuron.sourceTab})`, memoryId: near.neuron.id, url: near.neuron.sources?.[0]?.url || undefined, by: 'memory' });
 
-    if (!local && out.length < limit && prose.length >= 4 && (await this.ai.configured('summarize'))) {
+    // Nobody asked for these, so they are not worth minutes of this computer's time.
+    if (!local && out.length < limit && prose.length >= 4 && (await this.ai.configured('summarize')) && !(await this.ai.onDevice('summarize'))) {
       const ids = new Set(page.blocks.map((b) => b.id));
       const kinds = ['term', 'concept', 'question', 'complex', 'missing', 'followup'];
       const { value } = await this.ai.json(
@@ -254,7 +329,7 @@ export class Tasks {
   async overlooked({ page, blockIds }: Parameters<Api['page.overlooked']>[0], ctx: CallContext): Promise<OverlookedNote[]> {
     const targets = blockIds.map((id) => page.blocks.find((b) => b.id === id)).filter((b) => b && b.text.length > 40).slice(0, 5) as PageSnapshot['blocks'];
     if (!targets.length) return [];
-    if (!(await this.ai.configured('explain')))
+    if (!(await this.ai.configured('explain')) || (await this.ai.onDevice('explain')))
       return targets.map((b) => {
         const e = explainOnDevice(b.text, 0);
         return { blockId: b.id, heading: b.section[b.section.length - 1] || page.title, concepts: e.keyPhrases, explanation: e.naturalSummary, whyItMatters: '', by: ON_DEVICE };

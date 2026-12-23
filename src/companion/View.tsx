@@ -6,7 +6,9 @@ import { describeState } from '../spider/behavior';
 import { Distribution, Quality, Stats } from '../ui/attention';
 import { ago, Dots, Icon, Mark, Prose, Seg } from '../ui/bits';
 import type { Companion, State, Tab } from './controller';
-import { drawHeat } from './gazeSession';
+import { DeviceModels } from '../ui/setup';
+import { drawHeat, HEAT_CSS, type HeatMode } from '../ui/heat';
+import { dur } from '../ui/bits';
 
 const LEVELS: [ExplainLevel, string][] = [['simple', 'Simple'], ['detailed', 'Detailed'], ['technical', 'Technical'], ['steps', 'Steps'], ['example', 'Example']];
 const KINDS: Record<Suggestion['kind'], string> = { term: 'Term', connection: 'Connection', conflict: 'Possible conflict', concept: 'Key idea', question: 'Check yourself', complex: 'Dense passage', missing: 'Missing context', followup: 'Look into next' };
@@ -18,36 +20,57 @@ export function View({ c }: { c: Companion }) {
   const cam = s.gaze.phase === 'running' || s.gaze.phase === 'starting';
   return (
     <>
-      {s.heat && c.session && <Heat c={c} />}
+      {s.heat !== 'off' && c.drawn && <Heat c={c} s={s} />}
       {s.menu && <Menu c={c} s={s} />}
       {s.selection && !s.menu && <SelectionBar c={c} s={s} />}
       {s.crawl && <Hud c={c} s={s} />}
       {s.nudge && !s.panel && <Nudge c={c} s={s} />}
       {cam && <div className="pop cam" role="status"><span>{s.gaze.phase === 'starting' ? 'Camera starting' : 'Camera on'}</span><button className="btn small" onClick={() => c.camera(false)}>Stop</button></div>}
       {s.panel && <Panel c={c} s={s} />}
+      {s.heat !== 'off' && c.drawn && <HeatKey c={c} s={s} />}
       {s.toast && <div className="pop toast" role="status">{s.toast}</div>}
     </>
   );
 }
 
-function Heat({ c }: { c: Companion }) {
+function Heat({ c, s }: P) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let raf = 0;
     const draw = () => {
       raf = 0;
-      const el = ref.current, s = c.session;
-      if (!el || !s) return;
-      if (el.width !== innerWidth || el.height !== innerHeight) (el.width = innerWidth), (el.height = innerHeight);
-      drawHeat(el, s.heat, { x: scrollX, y: scrollY });
+      const el = ref.current, ses = c.drawn;
+      if (!el || !ses) return;
+      const k = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * k), h = Math.round(innerHeight * k);
+      if (el.width !== w || el.height !== h) (el.width = w), (el.height = h);
+      // The page may be another width than when it was read; keep spots over the same part of it.
+      const fit = c.state.shown && ses.heat.width ? document.documentElement.scrollWidth / ses.heat.width : 1;
+      drawHeat(el, ses, { x: scrollX / fit, y: scrollY / fit }, fit, c.state.heat, k);
     };
     const ask = () => (raf ||= requestAnimationFrame(draw));
     ask();
-    const t = setInterval(ask, 500);
+    const t = setInterval(ask, 400);
     addEventListener('scroll', ask, { passive: true });
-    return () => (clearInterval(t), removeEventListener('scroll', ask), cancelAnimationFrame(raf));
-  }, [c]);
+    addEventListener('resize', ask);
+    return () => (clearInterval(t), removeEventListener('scroll', ask), removeEventListener('resize', ask), cancelAnimationFrame(raf));
+  }, [c, s.heat, s.shown]);
   return <canvas ref={ref} className="heat" aria-hidden="true" />;
+}
+
+const HEAT_MODES: [HeatMode, string][] = [['off', 'Off'], ['heat', 'Heatmap'], ['path', 'Heatmap and path']];
+
+/** What the colours mean, and how far to trust them. Always shown with the picture. */
+function HeatKey({ c, s }: P) {
+  const ses = c.drawn!;
+  return (
+    <div className="pop heatkey stack tight" role="region" aria-label="Heatmap key">
+      <div className="row"><span className="grow" style={{ fontWeight: 600 }}>{s.shown ? `Read ${ago(s.shown.startedAt)}` : 'Where you looked'}</span><button className="btn bare small" onClick={() => c.setHeat('off')}>Hide</button></div>
+      <div className="scale" style={{ background: HEAT_CSS }} />
+      <div className="row hint" style={{ justifyContent: 'space-between' }}><span>Briefly</span><span>Longest</span></div>
+      <p className="hint">{ses.fixations?.length || Object.keys(ses.heat.bins).length ? `Webcam estimate${ses.rough ? ', not calibrated: it can be off by a large part of the screen' : ses.calibrationErrorPx ? `, typically off by ${ses.calibrationErrorPx} px` : ''}.` : 'Nothing recorded yet. Keep reading with the camera on.'}</p>
+      <Seg label="Heatmap style" value={s.heat} options={HEAT_MODES.slice(1)} onChange={(m) => c.setHeat(m)} />
+    </div>
+  );
 }
 
 /** Keeps a popover beside its anchor and inside the window. */
@@ -67,7 +90,12 @@ function Menu({ c, s }: P) {
   const ref = usePlace({ ...p, gap: 60 });
   useEffect(() => {
     ref.current?.querySelector('button')?.focus();
-    const close = (e: PointerEvent) => !e.composedPath().includes(ref.current!) && !e.composedPath().includes(c.actor?.hit as any) && c.toggleMenu(false);
+    // The shadow tree is closed, so window listeners never see what inside it was pressed. Go by position.
+    const over = (el: Element | null | undefined, e: PointerEvent) => {
+      const r = el?.getBoundingClientRect();
+      return Boolean(r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom);
+    };
+    const close = (e: PointerEvent) => !over(ref.current, e) && !over(c.actor?.hit, e) && c.toggleMenu(false);
     addEventListener('pointerdown', close, true);
     return () => removeEventListener('pointerdown', close, true);
   }, []);
@@ -80,7 +108,8 @@ function Menu({ c, s }: P) {
       {go('spark', 'Suggestions', () => c.open('notes'))}
       {go('read', s.follow ? 'Stop following' : 'Follow along', () => c.toggleFollow(), s.follow)}
       <hr />
-      {go('cam', s.gaze.phase === 'running' ? 'Attention' : 'Camera Mode', () => (s.gaze.phase === 'running' ? c.open('attention') : c.openApp('camera')))}
+      {go('cam', 'Attention', () => c.open('attention'))}
+      {c.drawn && go('chart', s.heat === 'off' ? 'Show heatmap' : 'Hide heatmap', () => c.setHeat(s.heat === 'off' ? 'heat' : 'off'), s.heat !== 'off')}
       {go('brain', 'Memory', () => c.openApp('memory'))}
       {go('gear', 'Settings', () => c.openApp('settings'))}
     </div>
@@ -203,10 +232,10 @@ function Summary({ c, s }: P) {
       {r && (
         <>
           <p className="lead">{r.coreThesis}</p>
-          <ul className="points">{r.executiveBullets.map((b, i) => { const id = r.bulletBlocks?.[i]?.[0]; return <li key={i}><button type="button" disabled={!id} title={id ? 'Show in page' : undefined} onClick={() => id && c.goTo(id)}>{b}</button></li>; })}</ul>
+          <ul className="points keyed">{r.executiveBullets.map((b, i) => { const id = r.bulletBlocks?.[i]?.[0], where = r.bulletSections?.[i]; return <li key={i}><button type="button" disabled={!id} title={id ? 'Show in page' : undefined} onClick={() => id && c.goTo(id, r.bulletQuotes?.[i])}>{where && where !== r.bulletSections?.[i - 1] && <span className="kind">{where}</span>}{b}</button></li>; })}</ul>
           {r.keyInsights.length > 0 && <div className="sect stack tight"><h3>Worth noticing</h3><Prose text={r.keyInsights.map((k) => `- ${k}`).join('\n')} /></div>}
           {r.actionItems.length > 0 && <div className="sect stack tight"><h3>Questions it raises</h3><ul className="points">{r.actionItems.map((q, i) => <li key={i}><button type="button" onClick={() => c.ask(q)}>{q}</button></li>)}</ul></div>}
-          <p className="faint">{r.generatedBy}. {r.metrics.wordCount.toLocaleString()} words read.</p>
+          <p className="faint">{r.generatedBy}. {r.metrics.wordCount.toLocaleString()} words read. Press a point to see it on the page.</p>
           <div className="row wrap"><button className="btn small" onClick={() => c.read('page')}>Read again</button><button className="btn small" onClick={() => c.saveNote(r.title, [r.coreThesis, ...r.executiveBullets.map((b) => `- ${b}`)].join('\n'))}>Save as note</button><button className="btn small" onClick={() => c.handoff('outline')}>Use in outline</button></div>
         </>
       )}
@@ -257,17 +286,38 @@ function Explain({ c, s }: P) {
 function Chat({ c, s }: P) {
   return (
     <div className="stack" aria-live="polite">
-      {!s.chat.length && <p className="hint">Answers use this page first, then your memory. Tell SPIDAR a fact, such as “Remember that Ana leads the audit”, and it keeps it.</p>}
+      {!s.chat.length && <p className="hint">{s.settings!.aiConfigured ? `Answers come from this page first, then your memory${s.settings!.aiOnDevice ? ', and are written on this computer. Nothing is sent out' : ''}.` : 'Ask anything about this page.'} Tell SPIDAR a fact, such as “Remember that Ana leads the audit”, and it keeps it.</p>}
       {s.chat.map((m) => m.role === 'user' ? <div key={m.id} className="msg user">{m.content}</div> : (
         <div key={m.id} className="stack tight">
           <Prose text={m.content} />
-          {m.citedBlocks?.length ? <div className="row wrap">{m.citedBlocks.slice(0, 5).map((id, i) => <button key={id} className="btn small" onClick={() => c.goTo(id)}>Passage {i + 1}</button>)}</div> : null}
+          {m.caution && <p className="note warn">{m.caution}</p>}
+          {m.citedBlocks?.length ? <div className="row wrap">{m.citedBlocks.map((id, i) => [id, spot(c, id, i)]).filter(([, t], i, all) => all.findIndex((x) => x[1] === t) === i).slice(0, 5).map(([id, t]) => <button key={id} className="btn small" onClick={() => c.goTo(id)}>{t}</button>)}</div> : null}
           {m.webSources?.length ? <ul className="stack tight hint">{m.webSources.map((w) => <li key={w.url}><a href={w.url} target="_blank" rel="noreferrer noopener">{w.title}</a></li>)}</ul> : null}
           <p className="faint">{m.modelUsed}</p>
         </div>
       ))}
-      {s.streaming !== null && (s.streaming ? <Prose text={s.streaming.replace(/\s*\[(?:b\d+|M\d+)[^\]]*\]?/g, '')} /> : <Dots label="Thinking" />)}
+      {s.streaming !== null && (s.streaming ? <Prose text={s.streaming.replace(/\s*\[(?:b\d+|M\d+)[^\]]*\]?/g, '')} /> : <Dots label={s.settings!.aiOnDevice ? 'Reading the passages that matter. The first answer takes longest' : 'Thinking'} />)}
+      {!s.settings!.aiConfigured && s.streaming === null && <GetModel c={c} s={s} />}
     </div>
+  );
+}
+
+/** Names a passage by its section, so a link says where it leads. */
+const spot = (c: P['c'], id: string, i: number) => {
+  const b = c.page.get(id), t = b && (b.section[b.section.length - 1] || b.text);
+  return t ? (t.length > 34 ? `${t.slice(0, 32).trimEnd()}…` : t) : `Passage ${i + 1}`;
+};
+
+/** Offers a free model. A question that is waiting gets answered as soon as it is ready. */
+function GetModel({ c, s }: P) {
+  const d = s.device, going = d?.models.some((m) => m.phase === 'downloading' || m.phase === 'checking');
+  return (
+    <section className="sect stack tight">
+      <h3>{going ? 'Setting up your AI' : 'Get written answers, free'}</h3>
+      <p className="hint">{going ? (s.waiting ? 'Your question is answered as soon as this finishes. You can keep reading.' : 'You can keep reading while this finishes.') : 'Download an open AI model once. It runs on this computer, needs no account or key, and nothing you read is sent anywhere.'}</p>
+      {d ? <DeviceModels st={d} compact a={{ download: (id) => void c.download(id), cancel: (id) => void c.cancelDownload(id) }} /> : <Dots label="Checking this computer" />}
+      {!going && <p className="hint">Prefer a cloud model? <button type="button" className="btn small bare" onClick={() => c.openApp('settings')}>Add your own key</button></p>}
+    </section>
   );
 }
 
@@ -292,10 +342,17 @@ function Notes({ c, s }: P) {
 }
 
 const WHY: Record<string, string> = { off: '', lost: 'Paused: eyes not tracked with confidence', manual: 'Paused: you moved the page', selecting: 'Paused: text selected', interacting: 'Paused: you are using a control', media: 'Paused: video playing', end: 'End of page', reading: 'Waiting while you read', settling: 'About to move', moving: 'Scrolling' };
-const NOTE: Record<string, string> = { 'no-face': 'No face in view', 'eyes-closed': 'Eyes closed', 'turned-away': 'Head turned away', uncalibrated: 'Not calibrated', outside: 'Looking outside the screen' };
+const NOTE: Record<string, [string, string]> = {
+  'no-face': ['No face in view', 'Sit in front of the camera with some light on your face.'],
+  'eyes-closed': ['Eyes not visible', 'Glasses glare, low light or looking far down can hide them.'],
+  'turned-away': ['Head turned away', 'Tracking continues when you face the screen.'],
+  outside: ['Looking off the screen', 'Tracking continues when you look back.'],
+  'off-page': ['Looking outside this page', 'The browser’s toolbar and other windows do not count.'],
+  unfocused: ['Paused: this window is not in front', 'Click the page to continue.']
+};
 
 function Attention({ c, s }: P) {
-  const run = s.gaze.phase === 'running', v = s.gazeView, ses = c.session, o = s.overlooked;
+  const run = s.gaze.phase === 'running', v = s.gazeView, ses = c.session, o = s.overlooked, min = s.settings!.gaze.minConfidence;
   const [, tick] = useState(0);
   useEffect(() => {
     const t = setInterval(() => tick((n) => n + 1), 1000);
@@ -304,32 +361,37 @@ function Attention({ c, s }: P) {
   if (!run && !ses)
     return (
       <div className="stack">
-        <p>Camera Mode estimates which parts of a page you looked at. Video is processed on this device and never stored or sent.</p>
+        <p>See which parts of a page held your attention. The camera estimates where you look; video is processed on this device and never stored or sent.</p>
         {s.gaze.error && <p className="note bad">{s.gaze.error}</p>}
-        <div className="row wrap"><button className="btn main" onClick={() => c.camera(true)}>{s.gaze.calibration ? 'Start camera' : 'Set up Camera Mode'}</button>{s.gaze.calibration && <button className="btn" onClick={() => c.openApp('camera')}>Recalibrate</button>}</div>
+        {s.gaze.phase === 'starting' ? <Dots label="Starting the camera" /> : <div className="row wrap"><button className="btn main" onClick={() => c.camera(true)}>Start camera</button><button className="btn" onClick={() => c.openApp('camera')}>{s.gaze.calibration ? 'Recalibrate' : 'Calibrate first'}</button></div>}
+        {!s.gaze.calibration && <p className="hint">It works right away but only roughly. Half a minute of calibration lets it tell paragraphs apart.</p>}
       </div>
     );
+  const silent = run && (!v || !v.at || Date.now() - v.at > 4000), note = v?.note && NOTE[v.note];
+  const [title, help] = silent ? ['Waiting for the camera', 'Loading the face model takes a few seconds. If this stays, stop and start the camera.'] : note || ((v?.confidence || 0) < min ? ['Eyes hard to see', 'More light from the front helps. Sitting closer does too.'] : [v?.rough ? 'Tracking, rough' : 'Tracking', '']);
   return (
     <div className="stack">
       {run && (
         <div className="stack tight">
-          <div className="row" style={{ justifyContent: 'space-between' }}><span>{v?.note ? NOTE[v.note] : v && v.confidence >= s.settings!.gaze.minConfidence ? 'Tracking' : 'Uncertain'}</span><span className="hint num">Confidence {Math.round((v?.confidence || 0) * 100)}%</span></div>
-          <div className={`bar ${(v?.confidence || 0) < s.settings!.gaze.minConfidence ? 'low' : ''}`}><i style={{ width: `${(v?.confidence || 0) * 100}%` }} /></div>
+          <div className="row" style={{ justifyContent: 'space-between' }}><span role="status" style={{ fontWeight: 600 }}>{title}</span><span className="hint num">{silent ? '' : `Confidence ${Math.round((v?.confidence || 0) * 100)}%`}</span></div>
+          <div className={`bar ${(v?.confidence || 0) < min ? 'low' : ''}`}><i style={{ width: `${(v?.confidence || 0) * 100}%` }} /></div>
+          {help && <p className="hint">{help}</p>}
+          {v?.rough && !silent && <div className="note warn stack tight"><p>{v.measured ? `Not calibrated. Checked against your clicks, it is off by about ${v.errorPx} px.` : 'Not calibrated, so this is a guess from your head and eyes. It improves as you click around the page.'}</p><div><button className="btn small" onClick={() => c.openApp('camera')}>Calibrate, 30 seconds</button></div></div>}
           <div className="row wrap" style={{ marginTop: 4 }}>
             <button className="btn small" aria-pressed={s.settings!.gaze.autoScroll} onClick={() => c.setAutoScroll(!s.settings!.gaze.autoScroll)}>Auto-scroll</button>
-            <button className="btn small" aria-pressed={s.heat} onClick={() => c.setHeat(!s.heat)}>Heatmap</button>
             <button className="btn small" aria-pressed={s.follow} onClick={() => c.toggleFollow()}>Spider follows</button>
           </div>
           {s.settings!.gaze.autoScroll && v && <p className="hint">{WHY[v.scroll]}</p>}
         </div>
       )}
+      {ses && <div className={`${run ? 'sect ' : ''}stack tight`}><h3>Show on the page</h3><Seg label="Heatmap" value={s.heat} options={HEAT_MODES} onChange={(m) => c.setHeat(m)} />{!ses.fixations?.length && <p className="hint">Nothing recorded yet. Spots appear after a few seconds of reading.</p>}</div>}
       {ses && (
         <>
           <div className="sect stack"><Stats s={ses} /><Quality s={ses} /></div>
           <div className="sect stack">
             <div className="row"><h3 className="grow">Sections to revisit</h3><button className="btn small" disabled={s.busy === 'overlooked'} onClick={() => c.reviewAttention()}>Review</button></div>
             {s.busy === 'overlooked' && <Dots label="Looking at those sections" />}
-            {o && !o.items.length && <p className="hint">No section stands out, or tracking was too short or unreliable to tell.</p>}
+            {o && !o.items.length && <p className="hint">{ses.rough ? 'Rough tracking cannot tell which section was skipped. Calibrate and read again to see this.' : ses.trackedMs < 15_000 ? `Only ${dur(ses.trackedMs)} of usable tracking so far. This needs at least 15 seconds.` : 'No section stands out, or tracking was too unreliable to tell.'}</p>}
             {o && o.items.length > 0 && <p className="hint">These received limited estimated attention. Webcam estimates are rough, so you may well have read them.</p>}
             {o?.items.map((b) => {
               const n = o.notes?.find((x) => x.blockId === b.id);

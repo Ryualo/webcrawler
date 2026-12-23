@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Behavior, POSES, type Signals } from '../src/spider/behavior';
-import { solveLeg, SpiderBody, type MotionInput } from '../src/spider/body';
-import { perch, restingSpot, overlap } from '../src/spider/navigator';
+import { shapeLeg, SpiderBody, type MotionInput } from '../src/spider/body';
+import { besideReader, gutters, perch, restingSpot, route, overlap } from '../src/spider/navigator';
 
 const go = (target: { x: number; y: number } | null, o: Partial<MotionInput> = {}): MotionInput => ({ target, maxSpeed: 340, faceWhenStill: null, spread: 1, raise: 0, tap: 0, time: 0, ...o });
 
@@ -40,9 +40,42 @@ test('legs keep their length and faces the way it walks', () => {
   const b = new SpiderBody({ x: 0, y: 0 });
   for (let i = 0; i < 90; i++) b.step(1 / 60, go({ x: 2000, y: 0 }));
   assert.ok(Math.abs(b.heading + Math.PI / 2) < 0.15, String(b.heading));
-  for (const l of b.legs) assert.ok(Math.abs(Math.hypot(l.knee.x - l.hip.x, l.knee.y - l.hip.y) - l.spec.femur) < 0.01);
-  const far = solveLeg({ x: 0, y: 0 }, { x: 999, y: 0 }, 40, 50, 1, 0);
-  assert.ok(Math.hypot(far.foot.x, far.foot.y) <= 90);
+  const far = shapeLeg({ x: 0, y: 0 }, { x: 999, y: 0 }, 90, 10, 0);
+  assert.ok(Math.hypot(far.foot.x, far.foot.y) <= 90.01, 'a leg never stretches past its length');
+});
+
+test('every leg takes its share of the steps at any speed', () => {
+  for (const maxSpeed of [60, 200, 340, 700]) {
+    const b = new SpiderBody({ x: 0, y: 0 });
+    let gap = 0;
+    for (let i = 0; i < 360; i++) {
+      b.step(1 / 60, go({ x: 90_000, y: 30_000 }, { maxSpeed }));
+      for (const l of b.legs) gap = Math.max(gap, Math.hypot(l.foot.x - l.tip.x, l.foot.y - l.tip.y));
+    }
+    const n = b.legs.map((l) => l.steps);
+    assert.ok(Math.min(...n) >= 4 && Math.max(...n) - Math.min(...n) <= 2, `${maxSpeed}: ${n}`);
+    assert.ok(gap < 24, `drawn feet drift ${gap} from where they stand`);
+  }
+});
+
+test('when the page scrolls under it, it steps to keep its feet', () => {
+  const b = new SpiderBody({ x: 0, y: 0 });
+  for (let i = 0; i < 200; i++) {
+    b.surfaceMoved(0, 6);
+    b.step(1 / 60, go({ x: 0, y: 0 }));
+  }
+  assert.ok(b.legs.every((l) => l.steps > 2), String(b.legs.map((l) => l.steps)));
+  assert.ok(Math.hypot(b.pos.x, b.pos.y) < 5);
+});
+
+test('goes round text along the margin and keeps company beside the reader', () => {
+  const text = [{ left: 300, right: 900, top: 100, bottom: 400 }, { left: 300, right: 900, top: 420, bottom: 760 }], screen = { width: 1280, height: 800 };
+  const way = route({ x: 1100, y: 120 }, { x: 260, y: 700 }, text, screen);
+  assert.ok(way.length > 1, 'no straight line across the text');
+  for (const p of way.slice(0, -1)) assert.ok(p.x > 900 || p.x < 300, JSON.stringify(p));
+  const side = besideReader(text[1], { x: 1000, y: 200 }, screen, text, [])!;
+  assert.ok(side.x > 900 && side.y > 420 && side.y < 760, JSON.stringify(side));
+  assert.deepEqual(gutters([{ left: 0, right: 1280, top: 0, bottom: 800 }], screen, 0), []);
 });
 
 test('stands still when idle', () => {

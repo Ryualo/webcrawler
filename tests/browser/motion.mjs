@@ -54,5 +54,19 @@ const preview = async () => {
     check('web preview says Camera Mode needs the extension', /needs the installed extension/.test(await p.locator('.page').innerText()));
   } catch (e) { check('web preview', false, e.message); } finally { await x.close(); s.closeAllConnections(); s.close(); }
 };
+/** A computer that manages two frames a second: fewer frames, but the spider is still where the reading is. */
+const slow = async () => {
+  const x = await launch();
+  try {
+    const p = await x.ctx.newPage(); await p.goto(web.url + '/');
+    await p.locator('.spider-hit').waitFor({ state: 'attached' }); await wait(500);
+    await p.evaluate(() => { const f = () => { const e = performance.now() + 450; while (performance.now() < e); requestAnimationFrame(f); }; f(); });
+    await command(x.app, p, 'read');
+    await until('second stop', async () => /^[2-9] of/.test(await p.locator('.hud .num').first().innerText()), 12000);
+    const [, y] = await pos(p);
+    check('on a slow computer the spider keeps up with the reading', y < 420, Math.round(y));
+  } catch (e) { check('slow computer', false, e.message); } finally { await x.close(); }
+};
 await Promise.all([normal(), reduced(), preview()]);
+await slow();
 report(); web.close();

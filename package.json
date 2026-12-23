@@ -1,7 +1,7 @@
 {
   "name": "spidar",
   "private": true,
-  "version": "3.0.0",
+  "version": "3.1.0",
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -17,6 +17,7 @@
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@mediapipe/tasks-text": "^1.5.0",
     "@mediapipe/tasks-vision": "^1.5.0",
+    "@wllama/wllama": "^4.1.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1"
   },

@@ -7,7 +7,8 @@ import { ago, Dots, useAction, useApi } from '../ui/bits';
 
 const map = new ViewportMap();
 const POINTS = [[0.5, 0.5], [0.06, 0.08], [0.94, 0.08], [0.94, 0.92], [0.06, 0.92], [0.5, 0.08], [0.94, 0.5], [0.5, 0.92], [0.06, 0.5], [0.28, 0.3], [0.72, 0.3], [0.72, 0.7], [0.28, 0.7]];
-const REASON: Record<string, string> = { 'no-face': 'No face in view. Move in front of the camera.', 'eyes-closed': 'Eyes closed or hidden.', 'turned-away': 'Turn towards the screen.', uncalibrated: 'Face found. Calibrate to estimate where you look.', outside: 'Looking outside the screen.' };
+const box = () => ({ w: screen.width, h: screen.height, left: (screen as any).availLeft || 0, top: (screen as any).availTop || 0 });
+const REASON: Record<string, string> = { 'no-face': 'No face in view. Move in front of the camera.', 'eyes-closed': 'Eyes closed or hidden.', 'turned-away': 'Turn towards the screen.', outside: 'Looking outside the screen.' };
 
 export function Camera() {
   const { data: g } = useApi('gaze.status', null, ['gaze']), act = useAction();
@@ -34,6 +35,7 @@ export function Camera() {
       throw new Error(e?.name === 'NotAllowedError' ? 'The browser did not allow the camera. Click the camera icon in the address bar to change that, and check the system’s privacy settings.' : e?.name === 'NotFoundError' ? 'No camera was found.' : e?.name === 'NotReadableError' ? 'The camera is in use by another app.' : `The camera could not start: ${e?.message}`);
     }
     const r = await call('gaze.start', null);
+    void call('gaze.hint', { screen: box() });
     if (r.phase === 'error') throw new Error(r.error);
   });
   const calibrate = () => act.run('cal', async () => {
@@ -41,7 +43,7 @@ export function Camera() {
     await document.documentElement.requestFullscreen?.().catch(() => undefined);
     await new Promise((r) => setTimeout(r, 700));
     try {
-      await call('gaze.calibrate', { action: 'begin', screen: { w: screen.width, h: screen.height } });
+      await call('gaze.calibrate', { action: 'begin', screen: box() });
       for (let i = 0; i < POINTS.length; i++) {
         setCal({ i, hold: false });
         await new Promise((r) => setTimeout(r, 420));
@@ -64,7 +66,7 @@ export function Camera() {
     return () => { removeEventListener('keydown', k); document.removeEventListener('fullscreenchange', f); };
   }, [!!cal]);
 
-  const at = sample?.x != null && sample.y != null ? map.toViewport(sample.x, sample.y) : null, c = g?.calibration;
+  const at = sample?.x != null && sample.y != null ? map.toViewport(sample.x, sample.y) : null, c = g?.calibration, rad = Math.min(260, sample?.errorPx || c?.errorPx || 80);
   if (!inExtension()) return <div className="page text"><h1>Camera Mode</h1><p className="sub">Camera Mode needs the installed extension, which keeps the video on your device. It is not available in this preview.</p></div>;
   return (
     <div className="page">
@@ -75,7 +77,8 @@ export function Camera() {
         <div className="stack">
           {run ? <video ref={video} className="preview" autoPlay muted playsInline /> : <div className="box stack" style={{ minHeight: 260, alignContent: 'center' }}><h2>{cams === 0 ? 'No camera detected' : 'Camera is off'}</h2><p className="hint">The browser asks for permission first. While the camera runs, a “Camera on” label with a Stop button stays visible on every page.</p><div><button className="btn main" disabled={!!act.busy || cams === 0} onClick={start}>{act.busy === 'start' ? 'Starting' : 'Start camera'}</button></div></div>}
           {run && <div className="row wrap"><button className={`btn ${c ? '' : 'main'}`} disabled={!!act.busy || !sample?.face} onClick={calibrate}>{c ? 'Recalibrate' : 'Calibrate'}</button><button className="btn" onClick={() => act.run('stop', () => call('gaze.stop', null))}>Stop camera</button></div>}
-          {run && <p className="hint" role="status">{sample ? (sample.note ? REASON[sample.note] : `Tracking, confidence ${Math.round(sample.confidence * 100)}%.`) : <Dots label="Loading the face model" />}</p>}
+          {run && <p>{c ? 'You are set. Open any page and read; the spider’s menu has the Attention view and the heatmap.' : 'It works now, roughly. For paragraph-level results, calibrate once: it takes about half a minute.'}</p>}
+          {run && <p className="hint" role="status">{sample ? (sample.note ? REASON[sample.note] : sample.rough ? 'Face found. The circle is a rough guess of where you look; calibrate to sharpen it.' : `Tracking, confidence ${Math.round(sample.confidence * 100)}%.`) : <Dots label="Loading the face model" />}</p>}
         </div>
         <div className="stack">
           <div className="box stack tight"><h3>Calibration</h3>{c ? <><p>Average error about <b className="num">{c.errorPx} px</b>, measured on points left out of the fit.</p><p className="hint">{c.quality === 'good' ? 'Good for telling paragraphs apart.' : c.quality === 'usable' ? 'Good for sections, rough for single paragraphs.' : 'Too rough to rely on. Try more light, less movement, and sit closer.'} Made {ago(c.at)}.</p><button className="btn small bare danger" style={{ justifySelf: 'start' }} onClick={() => call('gaze.forget', null)}>Delete calibration</button></> : <p className="hint">Follow a dot with your eyes for about half a minute. Keep your head fairly still, with light in front of you.</p>}</div>
@@ -83,7 +86,7 @@ export function Camera() {
           <div className="box stack tight"><h3>Accuracy</h3><p className="hint">Webcam gaze is an estimate. Glasses, low light, moving your head, or a second screen reduce it. Recalibrate when you change seat or screen.</p><a href="#settings">Attention settings</a></div>
         </div>
       </div>
-      {run && !cal && at && sample!.confidence > 0.2 && <div className="gaze-cursor" style={{ position: 'fixed', left: at.x - (c?.errorPx || 80), top: at.y - (c?.errorPx || 80), width: 2 * (c?.errorPx || 80), height: 2 * (c?.errorPx || 80), borderRadius: '50%', border: '1.5px solid var(--accent)', opacity: 0.2 + sample!.confidence * 0.5, pointerEvents: 'none' }} />}
+      {run && !cal && at && sample!.confidence > 0.2 && <div className="gaze-cursor" style={{ position: 'fixed', left: at.x - rad, top: at.y - rad, width: 2 * rad, height: 2 * rad, borderRadius: '50%', border: '1.5px solid var(--accent)', opacity: 0.2 + sample!.confidence * 0.5, pointerEvents: 'none' }} />}
       {cal && <div className="calib"><p className="hint" style={{ maxWidth: 320, opacity: cal.i ? 0 : 1, marginTop: 130 }}>Look at the dot until it moves. Press Esc to stop.</p><div className={`dot ${cal.hold ? 'hold' : ''}`} style={{ left: `${POINTS[cal.i][0] * 100}%`, top: `${POINTS[cal.i][1] * 100}%` }} /><span className="faint" style={{ position: 'fixed', bottom: 14, left: '50%' }} aria-live="polite">{cal.i + 1}/{POINTS.length}</span></div>}
     </div>
   );

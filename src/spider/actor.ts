@@ -6,7 +6,7 @@ import type { MotionMode, PerformanceMode } from '../core/settings';
 import { clamp } from '../core/util';
 import { Behavior, type Moment, type Signals, type SpiderState } from './behavior';
 import { SpiderBody, wrapAngle, type Vec } from './body';
-import { clampTo, coverage, fixedNear, perch, restingSpot, type Box } from './navigator';
+import { besideReader, clampTo, coverage, fixedNear, overlap, perch, restingSpot, route, spanOf, type Box } from './navigator';
 import { SpiderRenderer } from './renderer';
 
 export interface ActorOptions {
@@ -41,6 +41,16 @@ export class SpiderActor {
   private task: Task | null = null;
   private home: Vec | null = null;
   private goal: Vec | null = null;
+  /** Corners left to pass before the goal. */
+  private path: Vec[] = [];
+  private pathTo: Vec | null = null;
+  /** What the reader is on, when the spider keeps them company. */
+  private near: (() => Box | null) | null = null;
+  private scrolledAt = 0;
+  private stale = false;
+  private fidgetAt = 0;
+  private fidgets = 0;
+  private readonly note: HTMLElement;
   private textBoxes: Box[] = [];
   private look = 0;
   private pointer: Vec | null = null;
@@ -69,6 +79,10 @@ export class SpiderActor {
     this.hit.className = 'spider-hit';
     this.hit.setAttribute('aria-label', 'SPIDAR menu');
     o.layer.appendChild(this.hit);
+    this.note = o.layer.ownerDocument.createElement('div');
+    this.note.className = 'spider-say';
+    this.note.setAttribute('aria-hidden', 'true'); // the panel announces the same thing
+    o.layer.appendChild(this.note);
     addEventListener('scroll', this.onScroll, { passive: true, capture: true });
     addEventListener('resize', this.onResize);
     addEventListener('pointermove', this.onPointer, { passive: true });
@@ -95,6 +109,7 @@ export class SpiderActor {
     this.media.removeEventListener('change', this.kick);
     this.renderer.svg.remove();
     this.hit.remove();
+    this.note.remove();
     this.destroyed = true;
   }
   private destroyed = false;
@@ -135,6 +150,27 @@ export class SpiderActor {
     this.kick();
   }
 
+  /** A few words beside the spider about what it is doing right now. */
+  say(text: string | null) {
+    this.note.textContent = text || this.note.textContent;
+    this.note.classList.toggle('on', Boolean(text));
+    this.kick();
+  }
+
+  /** Keeps to the margin beside this place whenever there is nothing else to do. */
+  accompany(rect: (() => Box | null) | null) {
+    this.near = rect;
+    this.stale = true;
+    this.kick();
+  }
+  get pinned() {
+    return Boolean(this.home);
+  }
+  unpin() {
+    this.home = null;
+    this.stale = true;
+  }
+
   /** Page text the spider should avoid standing on. */
   setText(boxes: Box[]) {
     this.textBoxes = boxes;
@@ -162,7 +198,7 @@ export class SpiderActor {
   release() {
     this.task?.arrive(false);
     this.task = null;
-    this.goal = null;
+    this.stale = true;
     for (const l of this.body.legs) l.reach = null;
     this.kick();
   }
@@ -194,14 +230,15 @@ export class SpiderActor {
   private onScroll = () => {
     const dx = scrollX - this.scroll.x, dy = scrollY - this.scroll.y;
     this.scroll = { x: scrollX, y: scrollY };
-    // Long jumps would drag the feet off screen; let them replant instead.
-    if (Math.abs(dy) < innerHeight) this.body.surfaceMoved(dx, dy);
-    this.goal = null;
+    // A jump to another part of the page is not something to walk along with.
+    if (Math.abs(dy) < innerHeight && !this.reduced) this.body.surfaceMoved(dx, dy);
+    this.scrolledAt = performance.now();
+    this.stale = true;
     this.touch();
     this.kick();
   };
   private onResize = () => {
-    this.goal = null;
+    this.goal = this.corner = null;
     if (this.home) this.home = clampTo(this.home, { width: innerWidth, height: innerHeight });
     this.kick();
   };
@@ -227,27 +264,53 @@ export class SpiderActor {
       if (!r) {
         t.arrive(false);
         this.task = null;
-      } else if (r.bottom < -80 || r.top > innerHeight + 80) {
-        this.goal = clampTo({ x: this.body.pos.x, y: r.top > innerHeight ? innerHeight : 0 }, bounds);
-        return;
+      } else if (r.bottom < 0 || r.top > innerHeight) {
+        // Out of sight. Running to the window's edge would only look lost.
+        if (performance.now() - this.scrolledAt < 400) return;
+        t.arrive(false);
+        this.task = null;
       } else {
         const around = [{ x: r.right + 64, y: r.top + 20 }, { x: r.left - 64, y: r.top + 20 }, { x: r.right - 40, y: r.bottom + 58 }];
         const fixed = [...fixedNear(document, around, this.o.host), ...this.o.panels()];
-        this.goal = t.grip ? clampTo({ x: clamp((r.left + r.right) / 2, 60, innerWidth - 60), y: r.bottom + 50 }, bounds) : perch(r, this.body.pos, bounds, this.textBoxes, fixed);
+        // Working from the margin keeps the text readable; under the line is for pages without one.
+        const side = t.grip ? besideReader(r, { x: (r.left + r.right) / 2, y: r.top }, bounds, this.textBoxes, fixed) : null;
+        this.goal = side || (t.grip ? clampTo({ x: clamp((r.left + r.right) / 2, 60, innerWidth - 60), y: r.bottom + 50 }, bounds) : perch(r, this.body.pos, bounds, this.textBoxes, fixed));
         return;
       }
     }
-    if (!this.home) {
-      const m = 80;
-      const fixed = [...fixedNear(document, [{ x: m, y: innerHeight - m }, { x: innerWidth - m, y: innerHeight - m }], this.o.host), ...this.o.panels()];
-      this.goal = restingSpot(bounds, fixed);
-    } else this.goal = this.home;
+    if (this.home) return void (this.goal = this.home);
+    const at = this.goal || this.body.pos, box = this.near?.() ?? null;
+    if (box && box.bottom > 0 && box.top < innerHeight) {
+      const fixed = [...fixedNear(document, [{ x: 60, y: at.y }, { x: innerWidth - 60, y: at.y }], this.o.host), ...this.o.panels()];
+      const p = besideReader(box, this.body.pos, bounds, this.textBoxes, fixed);
+      if (p) {
+        // Small shifts of the reader's place are not worth a walk.
+        if (Math.abs(p.x - at.x) > 40 || Math.abs(p.y - at.y) > 110) this.goal = p;
+        else this.goal ||= p;
+        return;
+      }
+    }
+    const m = 80, corners = [{ x: m, y: innerHeight - m }, { x: innerWidth - m, y: innerHeight - m }];
+    const fixed = [...fixedNear(document, corners, this.o.host), ...this.o.panels()];
+    const clear = (p: Vec) => fixed.every((f) => overlap({ left: p.x - 58, right: p.x + 58, top: p.y - 58, bottom: p.y + 58 }, f) < 400);
+    // A corner that still works is kept; only a blocked one is worth leaving.
+    if (this.corner && clear(this.corner) && this.corner.y < innerHeight && this.corner.x < innerWidth) return void (this.goal = this.corner);
+    this.goal = this.corner = restingSpot(bounds, fixed);
   }
+  private corner: Vec | null = null;
 
   private grip(r: Box | null) {
     const [a, b] = [this.body.legs[0], this.body.legs[4]];
     if (!r || !this.task?.arrived) {
       a.reach = b.reach = null;
+      return;
+    }
+    const p = this.body.pos;
+    if (p.x < r.left || p.x > r.right) {
+      // From the margin: one front foot at the top of the line's end, one at the bottom.
+      const right = p.x < r.left, x = right ? Math.min(r.left + 5, p.x + 82) : Math.max(r.right - 5, p.x - 82), top = clamp(r.top, p.y - 40, p.y + 20), low = clamp(r.bottom, p.y - 20, p.y + 40);
+      a.reach = { x, y: right ? low : top, firm: true };
+      b.reach = { x, y: right ? top : low, firm: true };
       return;
     }
     // Front feet take hold of both ends of the phrase, as far as they reach.
@@ -263,7 +326,8 @@ export class SpiderActor {
       this.running = false;
       return;
     }
-    const dt = clamp((now - this.last) / 1000, 0.001, 0.1);
+    // Late frames count in full, up to a second: on a slow computer the spider gets fewer frames, not less speed.
+    const dt = clamp((now - this.last) / 1000, 0.001, 1);
     this.last = now;
     this.frames++;
     if (this.o.performance === 'auto' && this.tier === 'high') {
@@ -280,16 +344,23 @@ export class SpiderActor {
     const state = this.behavior.state, pose = this.behavior.pose;
 
     // Page geometry is read a few times a second at most, never per frame.
-    if (!this.goal || (this.task && now - this.wanderAt > 250)) {
+    const rested = now - this.scrolledAt > 650;
+    if (!this.goal || (this.task && now - this.wanderAt > 250) || (this.stale && !this.task && rested)) {
       this.wanderAt = now;
+      this.stale = false;
       this.updateGoal();
     }
-    const box = this.task?.rect() ?? null;
+    if (this.goal && (!this.pathTo || Math.hypot(this.goal.x - this.pathTo.x, this.goal.y - this.pathTo.y) > 24)) {
+      this.pathTo = this.goal;
+      this.path = this.held ? [this.goal] : route(this.body.pos, this.goal, this.textBoxes, { width: innerWidth, height: innerHeight });
+    } else if (this.goal) this.path[this.path.length - 1] = this.goal;
+    while (this.path.length > 1 && Math.hypot(this.path[0].x - this.body.pos.x, this.path[0].y - this.body.pos.y) < 30) this.path.shift();
+    const box = this.task?.rect() ?? null, company = !this.task && !this.home && (state === 'idle' || state === 'following') ? this.near?.() ?? null : null;
     if (this.task?.grip) this.grip(box);
     else this.grip(null);
 
     const t = now / 1000;
-    const focus = box ? this.focusPoint(box, state, t) : state === 'interacting' || state === 'following' || state === 'idle' ? this.pointer : null;
+    const focus = box ? this.focusPoint(box, state, t) : company ? { x: (company.left + company.right) / 2, y: clamp((company.top + company.bottom) / 2, 0, innerHeight) } : state === 'interacting' || state === 'following' || state === 'idle' ? this.pointer : null;
     const facing = focus && Math.hypot(focus.x - this.body.pos.x, focus.y - this.body.pos.y) > 40 ? Math.atan2(-(focus.x - this.body.pos.x), focus.y - this.body.pos.y) : null;
 
     if (this.reduced) {
@@ -303,15 +374,26 @@ export class SpiderActor {
       this.body.step(dt, { target: null, maxSpeed: 1, faceWhenStill: null, spread: pose.spread, raise: 0, tap: 0, time: 0 });
       this.renderer.draw(this.body, { ...pose, breathAmp: 0, tap: 0, draw: 0, raise: 0 }, 0, 0, this.fade);
     } else {
-      this.body.step(dt, {
-        target: this.goal,
-        maxSpeed: this.held ? 2600 : 340 * this.o.speed * pose.speed,
-        faceWhenStill: this.task ? facing : null,
-        spread: pose.spread,
-        raise: this.task?.grip ? 0 : pose.raise,
-        tap: this.task?.grip ? 0 : pose.tap,
-        time: t
-      });
+      const n = Math.ceil(dt / 0.04);
+      for (let k = 0; k < n; k++) {
+        while (this.path.length > 1 && Math.hypot(this.path[0].x - this.body.pos.x, this.path[0].y - this.body.pos.y) < 30) this.path.shift();
+        this.body.step(dt / n, {
+          target: this.path[0] || this.goal,
+          through: this.path.length > 1,
+          maxSpeed: this.held ? 2600 : 340 * this.o.speed * pose.speed,
+          faceWhenStill: this.task || company ? facing : null,
+          spread: pose.spread,
+          raise: this.task?.grip ? 0 : pose.raise,
+          tap: this.task?.grip ? 0 : pose.tap,
+          time: t,
+          sway: { x: Math.sin(t * 0.9) * 0.9 * pose.breathAmp, y: Math.sin(t * Math.PI * 2 * pose.breathHz) * 1.1 * pose.breathAmp }
+        });
+      }
+      // Standing spiders keep shifting a foot; each leg gets its turn.
+      if ((state === 'idle' || state === 'following') && !this.body.busy && now > this.fidgetAt) {
+        this.body.fidget((this.fidgets++ * 3) % 8);
+        this.fidgetAt = now + 2600;
+      }
       const scan = Math.sin(t * 1.7) * 0.3 * pose.scan;
       const want = clamp((facing !== null ? wrapAngle(facing - this.body.heading) : 0) + scan, -0.65, 0.65) * pose.eyes;
       this.look += (want - this.look) * (1 - Math.exp(-dt * 8));
@@ -321,14 +403,21 @@ export class SpiderActor {
     }
 
     this.hit.style.transform = `translate3d(${this.body.pos.x.toFixed(1)}px,${this.body.pos.y.toFixed(1)}px,0)`;
+    if (this.note.classList.contains('on')) {
+      const { x, y } = this.body.pos, w = this.note.offsetWidth, col = spanOf(this.textBoxes);
+      // Above the spider, on its side of the text column, so the words never cover what is being read.
+      const max = col && x < col.left ? col.left - 10 - w : innerWidth - 8 - w, min = col && x > col.right ? col.right + 10 : 8;
+      const left = Math.max(8, Math.min(Math.max(x - w / 2, min), max));
+      this.note.style.transform = `translate3d(${left.toFixed(1)}px,${(y > 130 ? y - 96 : y + 66).toFixed(1)}px,0)`;
+    }
 
     if (this.task && this.goal && !this.task.arrived && this.body.arrived(this.goal, 10)) {
       this.task.arrived = true;
       this.task.arrive(true);
     }
 
-    const still = this.body.speed < 1 && this.behavior.settled() && !this.body.legs.some((l) => l.swinging);
-    const resting = still && (state === 'idle' || state === 'sleeping' || this.reduced);
+    const still = !this.body.busy && this.behavior.settled() && !(this.stale && !this.reduced);
+    const resting = still && (state === 'idle' || state === 'following' || state === 'sleeping' || this.reduced);
     if (resting && !(this.task && !this.task.arrived)) {
       this.running = false;
       // Breathing needs few frames. With reduced motion or on low power, none.

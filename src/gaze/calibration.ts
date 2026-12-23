@@ -1,4 +1,5 @@
 /** Personal mapping from eye features to the screen: ridge regression. */
+import type { ScreenBox } from './rough';
 import type { CalibrationReport } from './types';
 
 export interface CalSample {
@@ -82,7 +83,7 @@ export function clean(samples: CalSample[]): CalSample[] {
 }
 
 /** Error is measured by leaving out one target at a time, never on training data. */
-export function fit(all: CalSample[], screen: { w: number; h: number }): Model | { error: string } {
+export function fit(all: CalSample[], screen: ScreenBox): Model | { error: string } {
   const s = clean(all), points = [...new Set(s.map((x) => x.point))].filter((p) => s.filter((x) => x.point === p).length >= 5);
   const use = s.filter((x) => points.includes(x.point));
   if (points.length < 5) return { error: `Only ${points.length} calibration points had a clear view of your eyes. Face the camera with light in front of you and try again.` };

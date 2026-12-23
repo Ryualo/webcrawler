@@ -4,52 +4,38 @@
  */
 import type { ChunkExplanationResult, WebSummaryResult } from '../types';
 import { analyzeContextualLines, extractSalientKeywords, extractContextualPhrases } from '../page/textAnalysis';
-import { bm25, terms } from '../page/context';
+import { bm25, expandQuery, terms } from '../page/context';
+import { keyPoints, rankPoints, sentences, tidy, type KeyPoint } from '../page/keypoints';
+import type { PageBlock } from '../page/types';
 
-export const ON_DEVICE = 'On-device extract (no AI model)';
+export const ON_DEVICE = 'Key sentences from the page, chosen without an AI model';
 
-export const sentences = (text: string): string[] =>
-  text
-    .replace(/\s*\n\s*/g, '\n')
-    .split(/(?<=[.?!])\s+(?=[\p{Lu}\p{N}"'“])|\n/u)
-    .map((s) => s.trim())
-    .filter((s) => s.length >= 25 && s.split(' ').length >= 4);
-
-function overlap(a: string[], b: string[]): number {
-  if (!a.length || !b.length) return 0;
-  const B = new Set(b);
-  return a.filter((t) => B.has(t)).length / Math.sqrt(a.length * b.length);
-}
-
-/** TextRank with a small bonus for opening sentences. */
-export function rankSentences(list: string[]): number[] {
-  const s = list.slice(0, 120), toks = s.map(terms), n = s.length;
-  const w = toks.map((a, i) => toks.map((b, j) => (i === j ? 0 : overlap(a, b))));
-  const sums = w.map((r) => r.reduce((x, y) => x + y, 0));
-  let score: number[] = Array(n).fill(1 / n);
-  for (let k = 0; k < 12; k++) {
-    const next: number[] = Array(n).fill(0.15 / n);
-    for (let i = 0; i < n; i++) if (sums[i]) for (let j = 0; j < n; j++) next[j] += (0.85 * w[i][j] * score[i]) / sums[i];
-    score = next;
-  }
-  return score.map((v, i) => v * (i === 0 ? 1.4 : i < 4 ? 1.15 : 1));
-}
-
-export function summarizeOnDevice(paragraphs: string[], title: string): WebSummaryResult {
-  const lines = analyzeContextualLines(paragraphs);
-  const all: string[] = [];
-  for (const s of sentences(paragraphs.join('\n'))) if (!all.some((x) => overlap(terms(x), terms(s)) > 0.8)) all.push(s);
-  const text = paragraphs.join(' ');
-  const wordCount = text.split(/\s+/).filter(Boolean).length;
-  const score = rankSentences(all);
-  const order = score.map((_, i) => i).sort((a, b) => score[b] - score[a]);
-  const thesis = all[order[0]] || text.slice(0, 200) || 'There is not enough text on this page to summarize.';
-  const bullets = order.slice(1, 6).sort((a, b) => a - b).map((i) => all[i]);
-  const shown = [thesis, ...bullets].join(' ').split(/\s+/).length;
+/** The page's own strongest sentences: one main point, then one from each part that matters. */
+export function summarizeOnDevice(blocks: PageBlock[], title: string): WebSummaryResult & { points: KeyPoint[] } {
+  const prose = blocks.filter((b) => ['paragraph', 'list', 'quote'].includes(b.kind)).map((b) => b.text);
+  const text = prose.join(' '), wordCount = text.split(/\s+/).filter(Boolean).length;
+  const ranked = rankPoints(blocks, title);
+  // A page usually says what it is about first. Only a clearly stronger sentence replaces that.
+  const lead = ranked.find((p) => p.at === Math.min(...ranked.map((x) => x.at)));
+  const main = lead && lead.score > (ranked[0]?.score || 0) * 0.55 ? lead : ranked[0];
+  const mainWords = new Set(terms(main?.text || ''));
+  const points = keyPoints(blocks, title, wordCount > 1500 ? 8 : 7)
+    .filter((p) => p.text !== main?.text && terms(p.text).filter((t) => mainWords.has(t)).length < terms(p.text).length * 0.7)
+    .sort((a, b) => b.score - a.score)
+    // As many as the page has parts, within reason: a short page still gets its last section in.
+    .filter((p, i, all) => all.findIndex((q) => q.section === p.section) === i || wordCount > 250)
+    .slice(0, wordCount > 1500 ? 7 : wordCount > 250 ? 6 : 4)
+    .sort((a, b) => a.at - b.at);
+  const thesis = main ? tidy(main.text) : text.slice(0, 200) || 'There is not enough text on this page to summarize.';
+  const bullets = points.map((p) => tidy(p.text)), shown = [thesis, ...bullets].join(' ').split(/\s+/).length;
+  const lines = analyzeContextualLines(prose);
   return {
     title,
     coreThesis: thesis,
     executiveBullets: bullets,
+    bulletBlocks: points.map((p) => [p.blockId]),
+    bulletSections: points.map((p) => p.section),
+    bulletQuotes: points.map((p) => p.text),
     keyInsights: [],
     touchedKeywords: extractSalientKeywords(text, 10),
     contextualLines: lines,
@@ -62,38 +48,66 @@ export function summarizeOnDevice(paragraphs: string[], title: string): WebSumma
       readTimeReduction: '',
       contextLinesIdentified: lines.filter((l) => l.hasHighContext).length
     },
-    generatedBy: ON_DEVICE
+    generatedBy: ON_DEVICE,
+    points: main ? [main, ...points] : points
   };
 }
 
 export function explainOnDevice(text: string, index: number): ChunkExplanationResult {
   const list = sentences(text);
-  const score = rankSentences(list);
-  const main = list[score.indexOf(Math.max(...score))] || text;
+  const block: PageBlock = { id: '', kind: 'paragraph', text, section: [], words: 0 };
+  const main = rankPoints([block], '')[0]?.text || list[0] || text;
   const phrases = [...new Set([...extractContextualPhrases(text, 0, 0).map((p) => p.phrase), ...extractSalientKeywords(text, 6).map((k) => k.word)])].slice(0, 6);
   return {
     chunkIndex: index,
     chunkText: text,
     naturalSummary: main,
-    plainExplanation: 'No AI model is set up, so this is the passage’s central sentence rather than an explanation. Add a provider in Settings to get explanations.',
+    plainExplanation: 'No AI model is set up, so this is the passage’s central sentence rather than an explanation. The Ask tab can set up a free one.',
     whyItMatters: '',
     keyPhrases: phrases
   };
 }
 
-/** Quotes the best-matching passages. Returns null when nothing matches. */
-export function answerOnDevice(question: string, passages: { text: string; id?: string }[]): { answer: string; ids: string[] } | null {
-  const score = bm25(question, passages.map((p) => p.text));
-  const top = score.map((_, i) => i).filter((i) => score[i] > 0.5).sort((a, b) => score[b] - score[a]).slice(0, 3);
-  if (!top.length) return null;
-  const quotes = top.map((i) => {
-    const ss = sentences(passages[i].text);
-    if (!ss.length) return passages[i].text.slice(0, 280);
-    const inner = bm25(question, ss);
-    return ss[inner.indexOf(Math.max(...inner))];
-  });
+export interface Passage {
+  text: string;
+  id?: string;
+  section?: string;
+}
+
+/**
+ * The passages most likely to answer a question. Word overlap finds candidates;
+ * the meaning model, when present, reorders them.
+ */
+export async function findPassages(question: string, passages: Passage[], limit: number, embed?: (t: string[]) => Promise<{ vectors: number[][] } | null>): Promise<{ hits: (Passage & { score: number })[]; /** Share of the question's words found in the best passages. */ cover: number }> {
+  const score = bm25(question, passages.map((p) => (p.section ? `${p.section}. ${p.section}. ` : '') + p.text));
+  const max = Math.max(...score, 1e-6);
+  let list = passages.map((p, i) => ({ ...p, score: score[i] / max })).filter((p) => p.text.length > 30);
+  const pool = [...list].sort((a, b) => b.score - a.score).slice(0, 48);
+  try {
+    const e = pool.length > 1 && embed ? await embed([question, ...pool.map((p) => p.text.slice(0, 700))]) : null;
+    if (e) {
+      const [q, ...v] = e.vectors, sim = v.map((x) => x.reduce((n, a, i) => n + a * q[i], 0)), lo = Math.min(...sim), hi = Math.max(...sim);
+      list = pool.map((p, i) => ({ ...p, score: p.score * 0.65 + (0.35 * (sim[i] - lo)) / (hi - lo || 1) }));
+    }
+  } catch {
+    /* word overlap alone still works */
+  }
+  const hits = list.filter((p) => p.score > 0.2).sort((a, b) => b.score - a.score).slice(0, limit);
+  const words = expandQuery(question, hits.flatMap((h) => terms(`${h.section || ''} ${h.text}`)));
+  const have = new Set(hits.flatMap((h) => terms(`${h.section || ''} ${h.text}`)));
+  return { hits, cover: words.length ? words.filter((m) => [...m.keys()].some((k) => have.has(k))).length / words.length : 0 };
+}
+
+/** Quotes the sentences that match best. Returns null when nothing matches. */
+export async function answerOnDevice(question: string, passages: Passage[], embed?: Parameters<typeof findPassages>[3]): Promise<{ answer: string; ids: string[] } | null> {
+  const { hits, cover } = await findPassages(question, passages, 4, embed);
+  if (!hits.length || cover < 0.34) return null;
+  const ss = hits.flatMap((h, i) => sentences(h.text.replace(/ \| /g, ': ')).map((text) => ({ text, id: h.id, base: h.score, i })));
+  const inner = bm25(question, ss.map((x) => x.text)), top = Math.max(...inner, 1e-6);
+  const best = ss.map((x, i) => ({ ...x, s: inner[i] / top + x.base * 0.6 })).sort((a, b) => b.s - a.s).filter((x, i, all) => i < 3 && x.s > all[0].s * 0.62);
+  if (!best.length) return null;
   return {
-    answer: `No AI model is set up, so I can’t compose an answer. These passages match your question best:\n\n${[...new Set(quotes)].map((q) => `“${q}”`).join('\n\n')}`,
-    ids: top.map((i) => passages[i].id || '').filter(Boolean)
+    answer: `The page says:\n\n${best.map((q) => `“${tidy(q.text)}”`).join('\n\n')}`,
+    ids: [...new Set(best.map((b) => b.id || '').filter(Boolean))]
   };
 }

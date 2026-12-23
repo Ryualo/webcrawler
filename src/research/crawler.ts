@@ -8,7 +8,8 @@ import { SpidarError } from '../core/rpc';
 import { hostOf, sleep, squash, uid } from '../core/util';
 import { bm25, terms } from '../page/context';
 import { numericConflict } from '../memory/graph';
-import { ON_DEVICE, sentences } from '../ai/onDevice';
+import { ON_DEVICE } from '../ai/onDevice';
+import { sentences } from '../page/keypoints';
 import type { Orchestrator } from '../ai/orchestrator';
 import { estimateTokens, type FetchLike } from '../ai/providers';
 import type { MemoryService } from '../memory/service';
@@ -254,7 +255,8 @@ export class Researcher {
   // ── Analysis ─────────────────────────────────────────────────────────────
 
   private async analyze(j: ResearchJob, signal: AbortSignal) {
-    const useAi = await this.ai.configured('summarize');
+    // A small on-device model would need minutes per page, and gets quotes wrong.
+    const useAi = (await this.ai.configured('summarize')) && !(await this.ai.onDevice('summarize'));
     const pages = j.pages.filter((p) => p.status === 'read' && p.passages.length).sort((a, b) => b.relevance - a.relevance);
     for (const p of pages) {
       signal.throwIfAborted();

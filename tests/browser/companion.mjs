@@ -28,7 +28,8 @@ try {
     covered.push(await p.evaluate(() => { const h = document.getElementById('spidar-v2-root').shadowRoot.querySelector('.spider-hit').getBoundingClientRect(); const cx = h.x + h.width / 2, cy = h.y + h.height / 2; return document.caretRangeFromPoint(cx, cy) && [...document.querySelectorAll('header')].some((e) => { const r = e.getBoundingClientRect(); return cx > r.left && cx < r.right && cy > r.top && cy < r.bottom; }); }));
   }
   const steps = path.slice(1).map((q, i) => Math.hypot(q.x - path[i].x, q.y - path[i].y));
-  check('spider travels while reading', steps.reduce((a, b) => a + b, 0) > 300, Math.round(steps.reduce((a, b) => a + b, 0)));
+  const far = Math.round(steps.reduce((a, b) => a + b, 0));
+  check('spider travels while reading', far > 300, far > 300 ? far : { far, path: path.map((q) => [Math.round(q.x), Math.round(q.y)].join()).join(' '), at: await p.locator('.hud').innerText() });
   check('spider stays off the fixed header', covered.filter(Boolean).length <= 2, covered.filter(Boolean).length);
   check('key phrases are highlighted', await p.evaluate(() => [...CSS.highlights.keys()].length > 0));
   await p.getByRole('button', { name: 'Pause' }).click();
@@ -42,7 +43,7 @@ try {
   await p.locator('.panel .lead').waitFor();
   await wait(600);
   await shot(p, 'summary');
-  check('without a model the summary says so', /no AI model/i.test(await p.locator('.panel').innerText()));
+  check('without a model the summary says so', /without an AI model/i.test(await p.locator('.panel').innerText()));
   check('the summary quotes the page', /silk|toughness/i.test(await p.locator('.panel .lead').innerText()));
   check('reading saved sourced memory', (await x.rpc('memory.view')).neurons.every((n) => n.sources?.[0]?.url.startsWith(web.url)) && (await x.rpc('memory.count')) > 0, await x.rpc('memory.count'));
 

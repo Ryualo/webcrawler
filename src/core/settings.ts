@@ -5,7 +5,9 @@
  * contexts).
  */
 
-export type ProviderKind = 'anthropic' | 'openai' | 'gemini';
+import { DEVICE_PROVIDER, modelName } from '../device/models';
+
+export type ProviderKind = 'anthropic' | 'openai' | 'gemini' | 'device';
 
 export type TaskKind =
   | 'classify'
@@ -100,6 +102,8 @@ export interface PublicSettings {
   memory: Settings['memory'];
   pausedSites: string[];
   modelLabel: string;
+  /** Answers come from a model on this computer; nothing is sent out. */
+  aiOnDevice: boolean;
   aiConfigured: boolean;
   visionConfigured: boolean;
 }
@@ -166,7 +170,7 @@ export function normalizeSettings(raw: any): Settings {
     if (!p?.id || providers.some((x) => x.id === p.id)) continue;
     providers.push({
       id: String(p.id),
-      kind: oneOf(p.kind, ['anthropic', 'openai', 'gemini'] as const, 'openai'),
+      kind: oneOf(p.kind, ['anthropic', 'openai', 'gemini', 'device'] as const, 'openai'),
       label: String(p.label || p.id),
       baseUrl: String(p.baseUrl || '').trim().replace(/\/+$/, ''),
       models: (Array.isArray(p.models) ? p.models : [])
@@ -286,7 +290,7 @@ export function migrateLegacyConfig(legacy: Record<string, any>): { settings: Se
 }
 
 export function toPublicSettings(s: Settings): PublicSettings {
-  const chat = s.routes.chat[0];
+  const chat = s.routes.chat[0] || s.routes.explain[0] || s.routes.summarize[0];
   return {
     spider: s.spider,
     performance: s.performance,
@@ -294,8 +298,9 @@ export function toPublicSettings(s: Settings): PublicSettings {
     gaze: s.gaze,
     memory: s.memory,
     pausedSites: s.pausedSites,
-    modelLabel: chat ? chat.model : 'On-device only',
-    aiConfigured: Boolean(chat || s.routes.explain[0] || s.routes.summarize[0]),
+    modelLabel: chat ? modelName(chat.model) : 'No AI model',
+    aiOnDevice: chat?.providerId === DEVICE_PROVIDER,
+    aiConfigured: Boolean(chat),
     visionConfigured: Boolean(s.routes.vision[0])
   };
 }

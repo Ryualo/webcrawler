@@ -10,11 +10,14 @@ import type { ChatMessage, ChunkExplanationResult, ExplainLevel, WebSummaryResul
 import { overlooked, type BlockAttention, type ReadingSession } from '../gaze/attention';
 import type { GazeStatus } from '../gaze/types';
 import { phraseRange, type DomBlock } from '../page/extract';
-import { extractContextualPhrases } from '../page/textAnalysis';
+import type { PageSnapshot } from '../page/types';
 import type { PageChange } from '../research/changes';
 import { SpiderActor } from '../spider/actor';
 import type { SpiderState } from '../spider/behavior';
 import type { Box } from '../spider/navigator';
+import { BUILT_IN, type DeviceStatus } from '../device/models';
+import { keyPoints } from '../page/keypoints';
+import type { HeatMode } from '../ui/heat';
 import { GazeSession, type GazeView } from './gazeSession';
 import { Marker, PageModel } from './page';
 
@@ -41,7 +44,12 @@ export interface State {
   follow: boolean;
   gaze: GazeStatus;
   gazeView: GazeView | null;
-  heat: boolean;
+  heat: HeatMode;
+  /** An earlier session opened from the app, shown on its page. */
+  shown: ReadingSession | null;
+  device: DeviceStatus | null;
+  /** Question to answer again once a model is ready. */
+  waiting: string | null;
   overlooked: { items: BlockAttention[]; notes: OverlookedNote[] | null } | null;
   toast: string | null;
   find: { query: string; count: number; index: number } | null;
@@ -50,7 +58,7 @@ export interface State {
 const initial = (): State => ({
   settings: null, spider: 'idle', menu: false, panel: false, tab: 'summary', crawl: null, summary: null, explanations: [], chat: [], streaming: null,
   suggestions: [], nudge: null, change: null, busy: null, error: null, selection: null, level: 'simple', follow: false,
-  gaze: { phase: 'off', calibration: null }, gazeView: null, heat: false, overlooked: null, toast: null, find: null
+  gaze: { phase: 'off', calibration: null }, gazeView: null, heat: 'off', shown: null, device: null, waiting: null, overlooked: null, toast: null, find: null
 });
 
 export interface CompanionOptions {
@@ -102,6 +110,7 @@ export class Companion {
         if (e === 'settings') this.applySettings(d);
         else if (e === 'gaze') this.applyGaze(d);
         else if (e === 'gaze.sample') this.gaze?.sample(d);
+        else if (e === 'device') this.deviceEvent(d);
       })
     );
     this.applySettings(settings);
@@ -191,14 +200,18 @@ export class Companion {
   open(tab?: Tab) {
     this.showSpider();
     this.toggleMenu(false);
-    this.set({ panel: true, tab: tab || this.state.tab, nudge: null });
+    this.set({ panel: true, nudge: null });
+    this.setTab(tab || this.state.tab);
     void this.engage();
   }
   close() {
     this.set({ panel: false, error: null });
     this.applySettings(this.state.settings!);
   }
-  setTab = (tab: Tab) => this.set({ tab });
+  setTab = (tab: Tab) => {
+    this.set({ tab });
+    if (tab === 'ask' && !this.state.settings?.aiConfigured) void this.refreshDevice();
+  };
   setLevel = (level: ExplainLevel) => this.set({ level });
   dismissError = () => this.set({ error: null });
   dismissNudge = () => this.set({ nudge: null });
@@ -256,8 +269,11 @@ export class Companion {
     this.marker.clear();
     this.actor?.release();
     this.engaged = false;
-    const { settings, gaze, spider, panel, tab, level, follow, heat } = this.state;
-    this.set({ ...initial(), settings, gaze, spider, panel, tab, level, follow, heat });
+    const { settings, gaze, spider, panel, tab, level, follow, heat, device } = this.state;
+    this.actor?.say(null);
+    this.set({ ...initial(), settings, gaze, spider, panel, tab, level, follow, heat, device });
+    this.lastSession = null;
+    if (follow) this.toggleFollow(true);
     if (this.gaze) {
       void this.gaze.destroy();
       this.gaze = null;
@@ -339,9 +355,11 @@ export class Companion {
     const range = (phrase && phraseRange(b.el, phrase)) || blockRange(b.el);
     this.marker.set('focus', [range]);
     if (this.actor) await Promise.race([this.actor.attend(() => (phrase ? lastLine(range) : this.page.rect(b.id)), { grip: Boolean(phrase) }), sleep(2500)]);
+    this.actor?.say('It’s here');
     clearTimeout(this.focusTimer);
     this.focusTimer = window.setTimeout(() => {
       this.marker.clear('focus');
+      this.actor?.say(null);
       this.actor?.set('highlighting', false);
       this.actor?.release();
     }, 3500);
@@ -366,19 +384,20 @@ export class Companion {
     const ac = (this.crawlAbort = new AbortController()), epoch = this.epoch;
     this.crawlSkip = false;
     this.marker.clear();
-    this.set({ crawl: { done: 0, total: list.length, paused: false, heading: page.title }, error: null, summary: null });
-    // The model works while the spider walks, so the wait overlaps the reading.
+    const stops = this.route(page, list);
+    this.set({ crawl: { done: 0, total: stops.length, paused: false, heading: page.title }, error: null, summary: null });
+    // The summary is prepared while the spider walks, so the wait overlaps the reading.
     let failure: any = null;
-    const summary = call('page.summarize', { page, save: this.state.settings!.memory.saveOnRead }).catch((e) => ((failure = e), null));
+    const save = this.state.settings!.memory.saveOnRead;
+    const summary = call('page.summarize', { page, save }).catch((e) => ((failure = e), null));
     this.actor?.set('exploring', true);
     try {
-      await this.walk(list, ac.signal);
+      await this.walk(stops, ac.signal);
     } catch {
       /* stopped */
     }
-    this.actor?.set('exploring', false);
-    this.actor?.set('crawling', false);
-    this.actor?.set('reading', false);
+    for (const x of ['exploring', 'crawling', 'reading'] as const) this.actor?.set(x, false);
+    this.actor?.say(null);
     if (epoch !== this.epoch) return;
     if (ac.signal.aborted && !this.crawlSkip) {
       this.actor?.release();
@@ -391,37 +410,51 @@ export class Companion {
     this.actor?.release();
     if (epoch !== this.epoch) return;
     this.set({ busy: null, summary: r });
-    if (failure) this.fail(failure);
-    else this.actor?.happen(this.state.settings!.memory.saveOnRead ? 'learning' : 'discovering');
+    if (failure) return this.fail(failure);
+    this.actor?.happen(save ? 'learning' : 'discovering');
   }
 
-  private async walk(list: DomBlock[], signal: AbortSignal) {
-    // Long pages: visit every heading and the densest passages, not every line.
-    const budget = 45;
-    const visit = list.length <= budget ? list : list.filter((b, i) => b.kind === 'heading' || list[i - 1]?.kind === 'heading' || i % Math.ceil(list.length / (budget / 2)) === 0).slice(0, budget);
+  /** Where the walk stops: every sentence worth remembering, and the headings that lead there. */
+  private route(page: PageSnapshot, list: DomBlock[]): { b: DomBlock; text?: string }[] {
+    const ids = new Set(list.map((b) => b.id)), points = keyPoints(page.blocks.filter((b) => ids.has(b.id)), page.title, 11);
+    const stops: { b: DomBlock; text?: string }[] = [];
+    const add = (b: DomBlock | undefined, text?: string) => b && !stops.some((x) => x.b === b && x.text === text) && stops.push({ b, text });
+    for (const p of points) {
+      const i = list.findIndex((b) => b.id === p.blockId);
+      let h = i;
+      while (h > 0 && list[h].kind !== 'heading') h--;
+      if (list[h]?.kind === 'heading' && list[h].level! <= 2 && stops.length < 16) add(list[h]);
+      add(list[i], p.text);
+    }
+    return stops.length ? stops : list.slice(0, 12).map((b) => ({ b }));
+  }
+
+  private async walk(stops: { b: DomBlock; text?: string }[], signal: AbortSignal) {
     const pace = () => 1 / (this.state.settings?.spider.speed || 1);
     const pauseIfAsked = async () => {
       while (this.state.crawl?.paused) await sleep(120, signal);
     };
-    for (const b of visit) {
+    for (const [i, { b, text }] of stops.entries()) {
       signal.throwIfAborted();
       await pauseIfAsked();
       if (!b.el.isConnected) continue;
-      this.set({ crawl: { ...this.state.crawl!, done: list.indexOf(b) + 1, heading: b.section[b.section.length - 1] || b.text.slice(0, 80) } });
+      const where = b.kind === 'heading' ? b.text : b.section[b.section.length - 1] || this.page.blocks[0]?.text || '';
+      this.set({ crawl: { ...this.state.crawl!, done: i + 1, heading: where.slice(0, 80) } });
+      this.actor?.say(b.kind === 'heading' ? `Next: ${b.text.slice(0, 48)}` : null);
       this.actor?.set('exploring', false);
       this.actor?.set('crawling', true);
+      const range = text ? phraseRange(b.el, text) : null;
       await this.bring(b, signal);
-      const phrase = b.kind === 'heading' || b.kind === 'code' || b.kind === 'table' || b.kind === 'image' ? null : extractContextualPhrases(b.text, 0, 0)[0]?.phrase;
-      const range = phrase ? phraseRange(b.el, phrase) : null;
       if (range) {
-        await Promise.race([this.actor?.attend(() => lastLine(range), { grip: true }), sleep(1600 * pace(), signal)]);
+        await Promise.race([this.actor?.attend(() => lastLine(range), { grip: true }), sleep(4500 * pace(), signal)]);
         this.marker.add('key', range);
-      } else await Promise.race([this.actor?.attend(() => this.page.rect(b.id)), sleep(1400 * pace(), signal)]);
+        this.actor?.say('Key point');
+      } else await Promise.race([this.actor?.attend(() => this.page.rect(b.id)), sleep(4500 * pace(), signal)]);
       this.actor?.set('crawling', false);
-      this.actor?.set('reading', b.kind !== 'heading');
+      this.actor?.set('reading', Boolean(range));
       await pauseIfAsked();
       // Without walking there is nothing between stops, so each one lasts longer.
-      await sleep(Math.max(this.actor?.reduced ? 1100 : 0, Math.min(1100, 180 + b.words * 6) * pace()), signal);
+      await sleep(Math.max(this.actor?.reduced ? 1100 : 0, (range ? 750 : 260) * pace()), signal);
       this.actor?.set('reading', false);
     }
   }
@@ -458,25 +491,69 @@ export class Companion {
     this.actor?.happen(r.neuronId ? 'learning' : 'discovering');
   }
 
-  async ask(question: string, focus?: string[]) {
+  async ask(question: string, focus?: string[], again = false) {
     if (!question.trim() || this.state.streaming !== null) return;
     this.open('ask');
-    const history = this.state.chat.filter((m) => m.role !== 'system').slice(-12).map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }));
-    this.set({ chat: [...this.state.chat, { id: uid('msg'), role: 'user', content: question, timestamp: Date.now() }], streaming: '', error: null });
-    this.asking = new AbortController();
-    const page = this.page.blocks.length ? this.page.snapshot() : null;
-    const r = await this.work('ask', 'thinking', () => stream('chat.ask', { question, page, history, focus }, (t) => this.set({ streaming: t }), this.asking!.signal));
+    const before = this.state.chat, epoch = this.epoch;
+    // Answering again replaces the quotes shown while no model was ready.
+    const chat = again ? before.slice(0, before.map((m) => m.role).lastIndexOf('user') + 1) : [...before, { id: uid('msg'), role: 'user' as const, content: question, timestamp: Date.now() }];
+    const history = chat.slice(0, -1).filter((m) => m.role !== 'system').slice(-12).map((m) => ({ role: m.role as 'user' | 'assistant', content: m.content }));
+    this.set({ chat, streaming: '', error: null, waiting: null });
+    if (!this.state.settings?.aiConfigured) await this.findModel(question);
+    if (epoch !== this.epoch) return;
+    const ac = (this.asking = new AbortController());
+    const page = this.page.ensure().length ? this.page.snapshot() : null;
+    this.actor?.say('Looking for the answer');
+    const r = await this.work('ask', 'thinking', () => stream('chat.ask', { question, page, history, focus }, (t) => this.set({ streaming: t }), ac.signal));
+    if (epoch !== this.epoch) return;
     const partial = this.state.streaming;
     if (r) this.set({ chat: [...this.state.chat, r] });
     // Keep what arrived before a stop, and say it is incomplete.
-    else if (partial && this.asking.signal.aborted) this.set({ chat: [...this.state.chat, { id: uid('msg'), role: 'assistant', content: `${partial}\n\n(Stopped.)`, timestamp: Date.now() }] });
+    else if (partial && ac.signal.aborted) this.set({ chat: [...this.state.chat, { id: uid('msg'), role: 'assistant', content: `${partial}\n\n(Stopped.)`, timestamp: Date.now() }] });
     this.set({ streaming: null });
+    this.actor?.say(null);
     if (!r) return;
     if (r.trainedNeuron) this.actor?.happen('learning');
-    const cited = r.citedBlocks?.find((id) => this.page.get(id));
-    if (cited) this.actor?.attend(() => this.page.rect(cited)).then(() => setTimeout(() => this.actor?.release(), 4000));
+    const cited = r.citedBlocks?.map((id) => this.page.get(id)).find(Boolean);
+    if (cited) await this.goTo(cited.id);
     void this.saveChat();
   }
+
+  // ── Free models on this computer ─────────────────────────────────────────
+
+  /** Uses Chrome's own model if it is there. Otherwise the panel offers a download and the question waits. */
+  private async findModel(question: string) {
+    try {
+      const device = await call('device.status', null);
+      this.set({ device });
+      if (device.builtIn === 'ready') await call('device.use', { id: BUILT_IN });
+      const settings = await call('settings.public', null);
+      this.applySettings(settings);
+      if (!settings.aiConfigured) this.set({ waiting: question });
+    } catch {
+      /* the page's own sentences still answer */
+    }
+  }
+  async refreshDevice() {
+    await call('device.status', null).then((device) => this.set({ device }), () => undefined);
+  }
+  async download(id: string) {
+    await call('device.download', { id }).then((device) => this.set({ device }), (e) => this.fail(e));
+  }
+  async cancelDownload(id: string) {
+    await call('device.cancel', { id }).then((device) => this.set({ device }), (e) => this.fail(e));
+  }
+  private deviceEvent(m: DeviceStatus['models'][0]) {
+    const d = this.state.device;
+    if (d) this.set({ device: { ...d, models: d.models.map((x) => (x.id === m.id ? m : x)) } });
+    if (m.phase !== 'ready' || !this.state.waiting) return;
+    const q = this.state.waiting;
+    void call('settings.public', null).then((s) => {
+      this.applySettings(s);
+      if (s.aiConfigured && this.state.waiting === q) void this.ask(q, undefined, true);
+    }, () => undefined);
+  }
+
   stopAsking() {
     this.asking?.abort();
   }
@@ -535,20 +612,29 @@ export class Companion {
 
   toggleFollow(on = !this.state.follow) {
     this.set({ follow: on });
+    if (on) this.showSpider();
     this.actor?.set('following', on);
     clearInterval(this.followTimer);
     this.followId = '';
-    if (!on) return this.actor?.release();
+    if (!on) {
+      this.actor?.accompany(null);
+      return this.actor?.release();
+    }
+    this.actor?.unpin();
     this.page.ensure();
+    let candidate = '', since = 0;
     const step = () => {
       if (document.hidden || this.state.crawl || this.state.busy || this.state.selection) return;
       const id = this.state.gazeView?.block || this.page.focusBlock(null)?.id;
-      if (!id || id === this.followId || !this.page.get(id)) return;
+      if (!id || !this.page.get(id)) return;
+      if (id !== candidate) (candidate = id), (since = Date.now());
+      // Passing over a paragraph is not reading it: wait until the reader stays.
+      if (id === this.followId || (this.followId && Date.now() - since < 900)) return;
       this.followId = id;
       this.actor?.setText(this.page.textBoxes());
-      void this.actor?.attend(() => this.page.rect(id));
+      this.actor?.accompany(() => this.page.rect(id));
     };
-    this.followTimer = window.setInterval(step, 500);
+    this.followTimer = window.setInterval(step, 400);
     step();
   }
 
@@ -596,18 +682,27 @@ export class Companion {
   get session(): ReadingSession | null {
     return this.gaze?.tracker.session || this.lastSession;
   }
+  /** What the heatmap draws: a session opened from the app, or this visit's own. */
+  get drawn(): ReadingSession | null {
+    return this.state.shown || this.session;
+  }
+  showSession(s: ReadingSession) {
+    if (!s?.heat || s.url !== location.href.split('#')[0]) return false;
+    this.set({ shown: s, heat: 'heat', panel: false });
+    return true;
+  }
   async camera(on: boolean) {
-    // Permission can only be granted on a SPIDAR page, where the preview is too.
-    if (on && !this.state.gaze.calibration) return void this.openApp('camera');
     try {
       const g = await call(on ? 'gaze.start' : 'gaze.stop', null);
       this.applyGaze(g);
-      if (g.phase === 'error') this.set({ error: g.error || 'The camera could not start.' });
+      // Permission can only be given on a SPIDAR page, where the preview is too.
+      if (g.phase === 'error' && /not allowed/i.test(g.error || '')) void this.openApp('camera');
+      else if (g.phase === 'error') this.set({ error: g.error || 'The camera could not start.' });
     } catch (e) {
       this.fail(e);
     }
   }
-  setHeat = (heat: boolean) => this.set({ heat });
+  setHeat = (heat: HeatMode) => this.set({ heat, ...(heat === 'off' ? { shown: null } : {}) });
   /** Only for this page; the default lives in Settings. */
   setAutoScroll(on: boolean) {
     const s = this.state.settings!;

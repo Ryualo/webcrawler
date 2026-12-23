@@ -11,7 +11,7 @@ let pw;
 try { pw = require('playwright'); } catch { console.error('Install Playwright and Chromium to run the browser tests: npm i --no-save playwright && npx playwright install chromium'); process.exit(2); }
 
 export const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../dist-test');
-export const shots = process.env.SHOTS;
+export const shots = process.env.SHOTS; // SCALE=2 for sharp ones
 export const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 export async function until(what, f, ms = 15000) {
   const end = Date.now() + ms;
@@ -73,9 +73,9 @@ export async function site() {
   return { url: `http://127.0.0.1:${s.address().port}`, hits, ai, close: () => (s.closeAllConnections(), s.close()) };
 }
 
-export async function launch({ args = [], reducedMotion } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spidar-'));
-  const ctx = await pw.chromium.launchPersistentContext(dir, { channel: 'chromium', headless: true, viewport: { width: 1280, height: 800 }, reducedMotion, args: [`--disable-extensions-except=${dist}`, `--load-extension=${dist}`, '--disable-gpu', ...args] });
+export async function launch({ args = [], reducedMotion, build = dist, profile, scale = Number(process.env.SCALE) || 1 } = {}) {
+  const dir = profile || fs.mkdtempSync(path.join(os.tmpdir(), 'spidar-'));
+  const ctx = await pw.chromium.launchPersistentContext(dir, { channel: 'chromium', headless: true, viewport: { width: 1280, height: 800 }, deviceScaleFactor: scale, reducedMotion, args: [`--disable-extensions-except=${build}`, `--load-extension=${build}`, '--disable-gpu', ...args] });
   const errors = [];
   ctx.on('page', (p) => (p.on('pageerror', (e) => errors.push(`${p.url()}: ${e.message}`)), p.on('console', (m) => m.type() === 'error' && errors.push(`${p.url()}: ${m.text()}`))));
   const sw = ctx.serviceWorkers()[0] || (await ctx.waitForEvent('serviceworker'));
@@ -84,7 +84,7 @@ export async function launch({ args = [], reducedMotion } = {}) {
   await app.goto(`chrome-extension://${id}/index.html#notes`);
   /** Calls the engine the way the app does. */
   const rpc = (method, params = null) => app.evaluate(([m, p]) => new Promise((ok, no) => chrome.runtime.sendMessage({ spidar: 3, method: m, params: p }, (r) => (r?.ok ? ok(r.result) : no(new Error(r?.error?.message || chrome.runtime.lastError?.message || 'no reply'))))), [method, params]);
-  return { ctx, sw, id, app, rpc, errors, close: async () => { await ctx.close(); fs.rmSync(dir, { recursive: true, force: true }); } };
+  return { ctx, sw, id, app, rpc, errors, close: async () => { await ctx.close(); if (!profile) fs.rmSync(dir, { recursive: true, force: true }); } };
 }
 
 /** Sends a toolbar command to the page. */

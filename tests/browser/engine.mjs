@@ -56,7 +56,7 @@ try {
   await p.getByRole('button', { name: 'Ask a question' }).click();
   await p.getByRole('textbox', { name: 'Question' }).fill('Why is silk tough?');
   await p.getByRole('textbox', { name: 'Question' }).press('Enter');
-  await until('streamed answer with citation', async () => /chains unfold/.test(await p.locator('.panel').innerText()) && (await p.getByRole('button', { name: /^Passage 1/ }).count()));
+  await until('streamed answer with citation', async () => /chains unfold/.test(await p.locator('.panel').innerText()) && (await p.getByRole('button', { name: 'Why toughness matters' }).count()));
   check('chat falls back to the next model and cites the page', web.ai.some((a) => a.body?.model === 'test-broken') && web.ai.some((a) => a.body?.model === 'test-chat' && a.body.stream));
   check('the key travels only as a header to the provider', web.ai.at(-1).auth === 'Bearer sk-test' && !(await p.evaluate(() => JSON.stringify(localStorage))).includes('sk-'));
   const usage = await rpc('usage.get');

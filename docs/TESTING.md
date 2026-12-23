@@ -2,8 +2,11 @@
 
 | Command | What it proves |
 |---|---|
-| `npm test` | Logic: memory, gait, gaze maths, crawl rules, provider requests against a local stand-in server |
-| `npm run test:browser` | The built extension in Chromium against a local site: five parts, run side by side |
+| `npm test` | Logic: memory, gait, gaze maths, fixations, summaries, crawl rules, provider requests against a local stand-in server |
+| `npm run test:browser` | The built extension in Chromium against a local site: seven parts, run in groups |
+| `DEVICE_MODEL=1 npm run test:browser` | Also downloads the 0.8B model (533 MB) and has it answer a question in the page |
+
+`real` runs on `dist/`, exactly as installed, and presses everything by position. The other parts use `dist-test/`, where tests can see into the companion. That difference once hid a menu that could not be clicked, so test anything that listens for presses in `real` too.
 
 The browser tests need Playwright with Chromium. `SHOTS=folder` saves screenshots.
 
@@ -19,9 +22,10 @@ Face detection on that video is real. A recorded face cannot follow calibration 
 
 These cannot be tested without the real thing:
 
-1. **Gaze accuracy.** Calibrate with your webcam, then compare the ring with where you look. Try glasses and evening light.
-2. **Auto-scroll while reading** a long article.
-3. **Each AI provider** you use: load the list, press Test, then summarize, ask and explain.
-4. **Unplugging the camera**, or opening it in another app, while Camera Mode runs.
-5. **Battery and heat** on a slow laptop with the camera on.
-6. **Two monitors and display scaling.**
+1. **The free model on your computer**: how long an answer takes, with and without a graphics card. Chrome's built-in AI, if your Chrome has it.
+2. **Gaze accuracy.** Calibrate with your webcam, then compare the ring with where you look. Try glasses and evening light.
+3. **Auto-scroll while reading** a long article.
+4. **Each AI provider** you use: load the list, press Test, then summarize, ask and explain.
+5. **Unplugging the camera**, or opening it in another app, while Camera Mode runs.
+6. **Battery and heat** on a slow laptop with the camera on.
+7. **Two monitors and display scaling.**

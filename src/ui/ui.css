@@ -74,8 +74,10 @@ textarea.field { resize: vertical; line-height: 1.5; }
 .spider-hit { position: absolute; left: -27px; top: -27px; width: 54px; height: 54px; border: 0; border-radius: 50%; background: none; cursor: grab; touch-action: none; }
 .spider-hit:active { cursor: grabbing; }
 .spider-hit:focus-visible { outline: 2px solid #6cc7f0; }
+.spider-say { position: absolute; left: 0; top: 0; max-width: 190px; padding: 5px 10px; border-radius: 9px; background: #131619; border: 1px solid #38414c; color: #e7ebf0; font: 500 12.5px/1.35 "Spidar Sans", ui-sans-serif, system-ui, sans-serif; opacity: 0; transition: opacity .18s; pointer-events: none !important; box-shadow: 0 6px 20px rgba(0,0,0,.28); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; width: max-content; }
+.spider-say.on { opacity: 1; }
 .layer .gaze-cursor { position: absolute; left: 0; top: 0; border-radius: 50%; border: 1.5px solid #6cc7f0; background: radial-gradient(circle, rgba(108,199,240,.28), transparent 65%); pointer-events: none; transition: opacity .2s; }
-.heat { position: absolute; inset: 0; pointer-events: none !important; }
+.heat { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none !important; }
 .pop { position: absolute; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 14px 44px rgba(0,0,0,.5); animation: pop .16s ease-out; }
 @keyframes pop { from { opacity: 0; transform: translateY(5px) } }
 .menu { width: 226px; padding: 6px; }
@@ -87,6 +89,11 @@ textarea.field { resize: vertical; line-height: 1.5; }
 .hud { left: 50%; bottom: 20px; width: min(520px, calc(100vw - 32px)); margin-left: calc(min(520px, 100vw - 32px) / -2); padding: 12px 14px; display: grid; gap: 9px; }
 .nudge { width: 292px; padding: 13px 14px; }
 .toast { left: 50%; top: 18px; transform: translateX(-50%); padding: 9px 15px; max-width: 460px; animation: none; }
+.pagemap { max-height: 560px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
+.heatkey { left: 156px; bottom: 16px; width: 262px; padding: 12px 14px; }
+.heatkey .scale { height: 9px; border-radius: 5px; }
+.points.keyed li { padding-block: 1px; }
+.points.keyed .kind { display: block; margin-bottom: 1px; }
 .cam { right: 16px; top: 14px; display: flex; align-items: center; gap: 9px; padding: 5px 6px 5px 12px; border-radius: 22px; font-size: 13px; }
 .cam::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff7a5c; animation: dot 2.4s infinite; }
 .cam + .panel { top: 62px; }

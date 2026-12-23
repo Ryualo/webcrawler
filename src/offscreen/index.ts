@@ -8,8 +8,10 @@ import type { TextEmbedder as TE } from '@mediapipe/tasks-text';
 import { IndexedDb } from '../core/db';
 import { features, visibility } from '../gaze/features';
 import { fit, OneEuro, predict, type CalSample, type Model } from '../gaze/calibration';
+import { Drift, geometry, ROUGH_ERROR, RoughMap, type ScreenBox } from '../gaze/rough';
 import type { CalibrationReport, GazeSample, GazeStatus } from '../gaze/types';
 import { ON_DEVICE_SPACE } from '../memory/service';
+import { DeviceEngine } from '../device/engine';
 
 declare const chrome: any;
 const url = (p: string) => chrome.runtime.getURL(p);
@@ -34,6 +36,29 @@ async function embed(texts: string[]) {
   return { vectors: texts.map((t) => m.embed(t.slice(0, 2000) || ' ').embeddings[0].floatEmbedding as number[]), space: ON_DEVICE_SPACE };
 }
 
+// ── Language models ────────────────────────────────────────────────────────
+
+const engine = new DeviceEngine((state) => void chrome.runtime.sendMessage({ spidarDevice: state }).catch(() => undefined));
+
+chrome.runtime.onConnect.addListener((p: any) => {
+  if (p.name !== 'spidar-device' || p.sender?.id !== chrome.runtime.id || p.sender?.tab) return;
+  const ac = new AbortController();
+  p.onDisconnect.addListener(() => ac.abort(new DOMException('Closed', 'AbortError')));
+  p.onMessage.addListener((request: any) => {
+    engine.complete(request, (delta) => p.postMessage({ delta }), ac.signal).then(
+      (result) => p.postMessage({ result }),
+      (e) => !ac.signal.aborted && p.postMessage({ error: { code: e?.code, message: String(e?.message || e) } })
+    );
+  });
+});
+
+// The service worker may be asleep when this document stops being needed, so it asks to be closed.
+let quiet = 0;
+setInterval(() => {
+  quiet = status.phase === 'running' || status.phase === 'starting' || engine.busy ? 0 : quiet + 1;
+  if (quiet >= 4) void chrome.runtime.sendMessage({ spidarIdle: true }).catch(() => undefined);
+}, 20_000);
+
 // ── Gaze ───────────────────────────────────────────────────────────────────
 
 const video = document.getElementById('v') as HTMLVideoElement;
@@ -43,9 +68,15 @@ let model: Model | null = null;
 let status: GazeStatus = { phase: 'off', calibration: null };
 let timer = 0;
 let port: any = null;
-let cal: { samples: CalSample[]; screen: { w: number; h: number }; point: number; target: { x: number; y: number; from: number; to: number } | null } | null = null;
+let cal: { samples: CalSample[]; screen: ScreenBox; point: number; target: { x: number; y: number; from: number; to: number } | null } | null = null;
 const fx = new OneEuro(), fy = new OneEuro();
 let run = 0;
+const rough = new RoughMap(), drift = new Drift();
+/** The screen the reader's page is on. This document has none of its own. */
+let screenBox: ScreenBox = { w: 1440, h: 900, left: 0, top: 0 };
+/** The last second of eye positions, to look up what the eyes did at a click. */
+let recent: { t: number; v: number[] }[] = [];
+let lastT = 0;
 
 const post = (m: any) => {
   try {
@@ -127,6 +158,7 @@ function stop(error?: string): GazeStatus {
   landmarker?.close();
   landmarker = null;
   cal = null;
+  recent = [];
   return setStatus({ phase: error ? 'error' : 'off', error, startedAt: undefined });
 }
 
@@ -161,12 +193,38 @@ function handle(r: ReturnType<FL['detectForVideo']>) {
   const vis = visibility(f);
   if (cal?.target && t >= cal.target.from && t <= cal.target.to && vis.value > 0.2) cal.samples.push({ v: f.v, x: cal.target.x, y: cal.target.y, point: cal.point });
   if (!vis.value) return send({ face: true, note: vis.note });
-  if (!model) return send({ face: true, confidence: 0, note: 'uncalibrated' });
-  const p = predict(model, f.v), { w, h } = model.report.screen;
-  const out = Math.max(0, -p.x, p.x - 1, -p.y, p.y - 1);
-  const x = fx.next(Math.max(-0.1, Math.min(1.1, p.x)) * w, t), y = fy.next(Math.max(-0.1, Math.min(1.1, p.y)) * h, t);
-  const q = { good: 1, usable: 0.8, poor: 0.4 }[model.report.quality];
-  send({ face: true, x, y, confidence: vis.value * q * Math.max(0, 1 - out * 5), note: out > 0.1 ? 'outside' : undefined });
+  recent.push({ t, v: f.v });
+  while (recent.length > 40 || t - recent[0].t > 1200) recent.shift();
+  const dt = Math.min(500, Math.max(1, t - lastT));
+  lastT = t;
+  if (!model) {
+    const s = screenBox, p = rough.next(geometry(f.v, s), dt);
+    return send({ face: true, rough: true, measured: rough.errorPx !== null, errorPx: rough.errorPx ?? Math.round(Math.hypot(s.w, s.h) * ROUGH_ERROR), x: fx.next(p.x * s.w, t) + (s.left || 0), y: fy.next(p.y * s.h, t) + (s.top || 0), confidence: vis.value * 0.65 });
+  }
+  const m = predict(model, f.v), d = drift.value, s = model.report.screen, err = model.report.errorPx / Math.hypot(s.w, s.h);
+  const p = { x: m.x + d.x, y: m.y + d.y };
+  // Being off the screen by no more than the known error most likely means its edge.
+  const out = Math.max(0, Math.max(-p.x, p.x - 1, -p.y, p.y - 1) - err * 1.2);
+  const edge = (v: number) => Math.max(-0.02, Math.min(1.02, v));
+  const q = { good: 1, usable: 0.85, poor: 0.6 }[model.report.quality];
+  send({ face: true, measured: true, errorPx: model.report.errorPx, x: fx.next(edge(p.x) * s.w, t) + (s.left || 0), y: fy.next(edge(p.y) * s.h, t) + (s.top || 0), confidence: vis.value * q * Math.max(0, 1 - out * 5), note: out > 0.12 ? 'outside' : undefined });
+}
+
+/** A click shows where the eyes were. Only positions and eye numbers are used, never what was clicked. */
+function hint(p: { screen: ScreenBox; x?: number; y?: number; t?: number }) {
+  if (p.screen?.w > 0 && p.screen.h > 0) {
+    if (p.screen.w !== screenBox.w || p.screen.h !== screenBox.h) rough.reset();
+    screenBox = p.screen;
+  }
+  if (p.x === undefined || p.y === undefined || p.t === undefined || cal) return null;
+  const near = recent.filter((r) => r.t > p.t! - 350 && r.t < p.t! + 60);
+  if (near.length < 2) return null;
+  const v = near[0].v.map((_, i) => near.map((r) => r.v[i]).sort((a, b) => a - b)[near.length >> 1]);
+  const s = model?.report.screen || screenBox, at = { x: (p.x - (s.left || 0)) / s.w, y: (p.y - (s.top || 0)) / s.h };
+  if (at.x < -0.02 || at.x > 1.02 || at.y < -0.02 || at.y > 1.02) return null;
+  if (model) drift.learn(predict(model, v), at);
+  else rough.learn(geometry(v, s), at, s);
+  return null;
 }
 
 async function calibrate(p: any): Promise<CalibrationReport | null> {
@@ -184,7 +242,7 @@ async function calibrate(p: any): Promise<CalibrationReport | null> {
     // Eyes need about half a second to land on a new target.
     const now = Date.now();
     cal.point++;
-    cal.target = { x: p.x / cal.screen.w, y: p.y / cal.screen.h, from: now + 550, to: now + 1650 };
+    cal.target = { x: (p.x - (cal.screen.left || 0)) / cal.screen.w, y: (p.y - (cal.screen.top || 0)) / cal.screen.h, from: now + 550, to: now + 1650 };
     await new Promise((r) => setTimeout(r, 1700));
     if (cal) cal.target = null;
     return null;
@@ -193,12 +251,19 @@ async function calibrate(p: any): Promise<CalibrationReport | null> {
   cal = null;
   if ('error' in r) throw Object.assign(new Error(r.error), { code: 'calibration' });
   model = r;
+  drift.reset();
+  fx.reset();
+  fy.reset();
   await db.put('meta', { id: 'gaze-calibration', model: r, report: r.report });
   setStatus({ calibration: r.report });
   return r.report;
 }
 
 const commands: Record<string, (p: any) => any> = {
+  'device.status': () => engine.status(),
+  'device.download': (p) => engine.download(p.id),
+  'device.cancel': (p) => engine.cancel(p.id),
+  'device.remove': (p) => engine.remove(p.id),
   embed: (p) => embed(p.texts),
   'gaze.status': async () => {
     await loadModel();
@@ -207,8 +272,11 @@ const commands: Record<string, (p: any) => any> = {
   'gaze.start': start,
   'gaze.stop': () => stop(),
   'gaze.calibrate': calibrate,
+  'gaze.hint': hint,
   'gaze.forget': () => {
     model = null;
+    rough.reset();
+    drift.reset();
     setStatus({ calibration: null });
     return null;
   }
@@ -218,7 +286,7 @@ chrome.runtime.onMessage.addListener((m: any, sender: any, reply: any) => {
   const f = m?.spidarOffscreen && sender.id === chrome.runtime.id && !sender.tab && commands[m.spidarOffscreen];
   if (!f) return false;
   Promise.resolve()
-    .then(() => f(m.params))
+    .then(() => ((quiet = 0), f(m.params)))
     .then((result) => reply({ ok: true, result: result ?? null }), (e) => reply({ ok: false, error: { code: e?.code, message: String(e?.message || e) } }));
   return true;
 });

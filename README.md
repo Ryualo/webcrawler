@@ -1,4 +1,4 @@
-# SPIDAR 3.0
+# SPIDAR 3.1
 
 A Chrome extension: a spider that reads pages with you. It summarizes and explains, keeps a memory with sources, researches a question across pages, and can estimate from your webcam which parts of a page you looked at.
 
@@ -8,11 +8,22 @@ A Chrome extension: a spider that reads pages with you. It summarizes and explai
 2. Turn on Developer mode.
 3. Choose **Load unpacked** and select this folder. The built extension is committed here, so no build is needed.
 
-Updating from 2.x: pull, then press Reload on the extension card. Settings, keys and memory are moved over once.
+Updating: pull or replace the folder, press **Reload** on the extension card, then reload open pages. Settings, keys and memory are kept.
 
 ## Set up AI
 
-SPIDAR works without a model, but only by quoting sentences from the page, and it says so. For explanations, answers, outlines and written research, open **Settings → AI providers**, add one, paste a key, load its model list and choose models.
+Summaries work at once: SPIDAR picks the page's key sentences and says so. For written answers there are three ways:
+
+1. **Free, on your computer.** Ask a question on any page and press **Download**. The model needs no account or key, and nothing you read leaves the computer. Your question is answered when the download ends.
+
+   | Model | Download | |
+   |---|---|---|
+   | Qwen 3.5 2B | 1.3 GB | Better answers. Wants about 4 GB of free memory |
+   | Qwen 3.5 0.8B | 533 MB | Faster, wrong more often |
+
+   They come from Docker Hub, are checked against a fixed SHA-256, and can be paused or deleted in Settings.
+2. **Chrome's built-in AI**, where the browser offers it. SPIDAR uses it by itself if it is already there.
+3. **Your own provider.** Open **Settings → AI providers**, add one, paste a key, load its model list and choose models. Outlines, research reports and image descriptions need this.
 
 | Provider | Needs |
 |---|---|
@@ -21,7 +32,13 @@ SPIDAR works without a model, but only by quoting sentences from the page, and i
 | Any OpenAI-compatible address, Azure included | Address, and a key if it asks for one |
 | Pollinations | Nothing. Third party, so page text goes to it |
 
-Each kind of task has its own list of models, tried in order. No model names are built in.
+Each kind of task has its own list of models, tried in order.
+
+## See where you looked
+
+Open the spider's menu, choose **Attention** and press **Start camera**. It works right away, roughly; calibrating takes about half a minute and lets it tell paragraphs apart.
+
+Under **Show on the page** choose **Heatmap** (red where your gaze rested longest, down to blue) or **Heatmap and path** (with numbered stops in order). Sessions are kept: the app's **Attention** page draws them on a miniature of the page, or over the real page again.
 
 ## Privacy
 
@@ -30,6 +47,10 @@ Each kind of task has its own list of models, tried in order. No model names are
 - Camera frames are analysed on the device and discarded. None are stored or sent. The camera is off until you start it.
 - "Suggest sources" sends your question to Wikipedia and Crossref.
 - Version 2 copied keys and memory into the storage of every site you visited. Version 3 deletes those copies when you visit a site again. **If you used 2.x with an API key, replace that key.**
+
+## Included software
+
+[wllama](https://github.com/ngxson/wllama) and llama.cpp (MIT) run the language models. The Qwen models (Apache-2.0) are downloaded on request and not part of this repository. MediaPipe (Apache-2.0) finds the face and compares texts.
 
 ## Develop
 

@@ -65,6 +65,22 @@ const tableText = (el: HTMLElement) =>
     .filter(Boolean)
     .join('\n');
 
+/** Footnote markers such as [12], [d] or [196]: 23 are for the page's own apparatus, not for reading. */
+const MARK = /^\s*(?:\[\s*(?:\d{1,4}|[a-z]{1,2}|(?:note|nb|n|lower-alpha)\s*\d+|citation needed|[a-z ]{3,24}\?|update|when|who|which)\s*\]\s*(?::\s*[\d\s\u2013\u200d-]+)?|:\s*[\d\s\u2013\u200d,-]+)\s*$/i;
+const isMark = (sup: Element) => MARK.test(sup.textContent || '');
+const INLINE_MARK = /\s?\[(?:\d{1,4}|[a-z]|(?:note|nb)\s\d+|citation needed)\](?::\s?\d+(?:[\u2013-]\d+)?)?/gi;
+
+function proseText(el: HTMLElement): string {
+  const text = el.innerText || el.textContent || '';
+  const marks = [...el.querySelectorAll('sup')].filter(isMark);
+  if (!marks.length) return squash(text);
+  return squash(text.replace(INLINE_MARK, '').replace(/\u200d?:\s\d+(?:[\u2013-]\d+)?(?=\s|$)/g, '')).replace(/\s+([,.;:])/g, '$1');
+}
+
+/** Lists of sources and the boxes around them. They match many questions and answer none. */
+const APPARATUS = '.reflist, .references, .refbegin, .mw-references-wrap, .navbox, .hatnote, .mw-editsection, .sistersitebox, .metadata, .ambox, .toc, #toc, .noprint, [role="doc-endnotes"], [role="doc-bibliography"], [role="note"]';
+const BACK_MATTER = /^(?:references|notes(?: and references)?|footnotes|citations|sources|bibliography|works cited|further reading|external links|see also|literature|related articles|references and notes)$/i;
+
 const readText = (el: HTMLElement, kind: BlockKind): string => {
   if (kind === 'table') return tableText(el);
   if (kind === 'code') return (el.innerText || el.textContent || '').trim().slice(0, 6000);
@@ -73,13 +89,16 @@ const readText = (el: HTMLElement, kind: BlockKind): string => {
     return squash([img?.alt, el.querySelector('figcaption')?.textContent, img?.title].filter(Boolean).join('. '));
   }
   if (kind === 'video') return squash(el.getAttribute('aria-label') || el.getAttribute('title') || '');
-  return squash(el.innerText || el.textContent || '');
+  return proseText(el);
 };
 
 export function extractBlocks(root: HTMLElement): DomBlock[] {
   const out: DomBlock[] = [];
   const seen = new Set<string>();
   const path: { level: number; text: string }[] = [];
+
+  /** Level of the back-matter heading being skipped, such as References. */
+  let skip: number | null = null;
 
   const push = (el: HTMLElement, kind: BlockKind) => {
     const text = readText(el, kind);
@@ -100,13 +119,15 @@ export function extractBlocks(root: HTMLElement): DomBlock[] {
       level = Number(el.tagName[1]) || Number(el.getAttribute('aria-level')) || 2;
       while (path.length && path[path.length - 1].level >= level) path.pop();
     }
+    if (kind === 'heading') skip = BACK_MATTER.test(text.replace(/\s*\[edit\]$/i, '')) ? level! : skip !== null && level! <= skip ? null : skip;
+    if (skip !== null) return;
     out.push({ id: idOf(el), kind, text, level, section: path.map((p) => p.text), src, words: text ? text.split(/\s+/).length : 0, el });
     if (kind === 'heading') path.push({ level: level!, text: text.slice(0, 120) });
   };
 
   const walk = (el: HTMLElement) => {
     if (out.length >= MAX_BLOCKS || SKIP.has(el.tagName.toUpperCase()) || el.id === HOST_ID) return;
-    if (el !== root && el.matches(CHROME_SELECTOR)) return;
+    if (el !== root && (el.matches(CHROME_SELECTOR) || el.matches(APPARATUS))) return;
     if (el !== root && el.tagName === 'HEADER' && !el.closest('article, main')) return;
     if (el.isContentEditable) return;
     const kind = kindOf(el);
@@ -139,7 +160,10 @@ export function snapshot(doc: Document, blocks: DomBlock[]): PageSnapshot {
 export function phraseRange(root: HTMLElement, phrase: string): Range | null {
   const target = squash(phrase).toLowerCase();
   if (target.length < 2) return null;
-  const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT, (n) => {
+    const sup = n.parentElement?.closest('sup');
+    return sup && root.contains(sup) && isMark(sup) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+  });
   let text = '';
   const map: { node: Text; offset: number }[] = [];
   for (let n = walker.nextNode() as Text | null; n; n = walker.nextNode() as Text | null) {

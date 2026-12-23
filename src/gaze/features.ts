@@ -53,6 +53,6 @@ export function features(lm: P3[], aspect: number, matrix?: ArrayLike<number>): 
 export function visibility(f: EyeFeatures): { value: number; note?: 'eyes-closed' | 'turned-away' } {
   if (f.open < 0.11) return { value: 0, note: 'eyes-closed' };
   const turn = Math.max(Math.abs(f.yaw), Math.abs(f.pitch) * 1.1);
-  if (turn > 0.75) return { value: 0, note: 'turned-away' };
-  return { value: Math.min(1, (f.open - 0.11) / 0.1) * (1 - Math.max(0, turn - 0.25) / 0.5) };
+  if (turn > 0.85) return { value: 0, note: 'turned-away' };
+  return { value: Math.min(1, (f.open - 0.1) / 0.07) * (1 - Math.max(0, turn - 0.35) / 0.6) };
 }

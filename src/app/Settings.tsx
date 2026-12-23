@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { call } from '../core/rpc';
+import { call, inExtension, onEvent } from '../core/rpc';
+import { BUILT_IN, DEVICE_PROVIDER, modelName, type DeviceStatus } from '../device/models';
+import { DeviceModels } from '../ui/setup';
 import { PROVIDER_PRESETS, TASK_KINDS, type ModelInfo, type ModelRef, type ProviderConfig, type Settings as S, type TaskKind } from '../core/settings';
 import { Seg, Switch, useAction, useApi } from '../ui/bits';
 
@@ -7,7 +9,10 @@ type Edit = (f: (s: S) => void) => void;
 
 export function Settings() {
   const [s, setS] = useState<S | null>(null), [keyed, setKeyed] = useState<string[]>([]), [error, setError] = useState(''), [saved, setSaved] = useState(false), t = useRef(0), pending = useRef<S | null>(null);
-  useEffect(() => { call('settings.get', null).then((r) => (setS(r.settings), setKeyed(r.keyed)), (e) => setError(e.message)); return () => void flush(); }, []);
+  useEffect(() => { call('settings.get', null).then((r) => (setS(r.settings), setKeyed(r.keyed)), (e) => setError(e.message)); 
+    // A finished model download changes the settings from outside; don't overwrite that with an old copy.
+    const off = onEvent((e) => { if (e === 'settings' && !pending.current) void call('settings.get', null).then((r) => { if (!pending.current) setS(r.settings); }, () => undefined); });
+    return () => { off(); void flush(); }; }, []);
   const flush = async () => {
     clearTimeout(t.current);
     const next = pending.current;
@@ -29,8 +34,9 @@ export function Settings() {
     <div className="page text" style={{ gap: 34 }}>
       <div className="row"><h1 className="grow">Settings</h1><span className="hint" role="status">{saved ? 'Saved' : ''}</span></div>
       {error && <p className="note bad" role="alert">{error}</p>}
-      <section className="stack" id="models"><div><h2>AI providers</h2><p className="sub">Requests go straight from this browser to the provider you choose. Without one, SPIDAR selects sentences from the page and says so.</p></div>
-        {s.providers.map((p) => <Provider key={p.id} p={p} keyed={keyed.includes(p.id)} edit={edit} flush={flush} onKeyed={setKeyed} />)}
+      {inExtension() && <Device s={s} />}
+      <section className="stack" id="models"><div><h2>AI providers</h2><p className="sub">Requests go straight from this browser to the provider you choose. For long research reports and outlines you need one of these; the free models above are too small.</p></div>
+        {s.providers.filter((p) => p.kind !== 'device').map((p) => <Provider key={p.id} p={p} keyed={keyed.includes(p.id)} edit={edit} flush={flush} onKeyed={setKeyed} />)}
         <Add s={s} edit={edit} /></section>
       <section className="stack"><div><h2>Which model does what</h2><p className="sub">Models are tried from top to bottom. An empty task borrows a related one.</p></div><Routes s={s} edit={edit} /></section>
       <section className="stack"><h2>Answers</h2>
@@ -66,6 +72,31 @@ export function Settings() {
         </div></section>
       <Usage />
     </div>
+  );
+}
+
+/** Free models that run on this computer. */
+function Device({ s }: { s: S }) {
+  const [st, setSt] = useState<DeviceStatus | null>(null), act = useAction(), [pct, setPct] = useState<number | null>(null);
+  useEffect(() => {
+    void call('device.status', null).then(setSt, () => undefined);
+    return onEvent((e, d) => e === 'device' && setSt((x) => x && { ...x, models: x.models.map((m) => (m.id === d.id ? d : m)) }));
+  }, []);
+  const inUse = s.routes.chat.find((r) => r.providerId === DEVICE_PROVIDER)?.model, first = s.routes.chat[0]?.providerId === DEVICE_PROVIDER;
+  // Chrome only fetches its model right after a click on a visible page, so this cannot run in the background.
+  const fetchBuiltIn = () => act.run('built', async () => {
+    const session = await (globalThis as any).LanguageModel.create({ monitor: (m: any) => m.addEventListener('downloadprogress', (e: any) => setPct(Math.round(e.loaded * 100))) });
+    session.destroy();
+    setPct(null);
+    setSt(await call('device.use', { id: BUILT_IN }));
+  });
+  return (
+    <section className="stack" id="device"><div><h2>Free AI on this computer</h2><p className="sub">An open model that answers questions and explains passages without an account, a key or sending anything out. {inUse ? (first ? `In use: ${modelName(inUse)}.` : `${modelName(inUse)} stands in when your provider fails.`) : ''}</p></div>
+      {st ? <DeviceModels st={st} inUse={inUse} a={{ download: (id) => act.run(id, async () => setSt(await call('device.download', { id }))), cancel: (id) => act.run(id, async () => setSt(await call('device.cancel', { id }))), use: (id) => act.run(id, async () => setSt(await call('device.use', { id }))), remove: (id) => confirm(`Delete ${modelName(id)} from this computer?`) && act.run(id, async () => setSt(await call('device.remove', { id }))) }} /> : <p className="hint">Checking this computer</p>}
+      {st && st.builtIn !== 'none' && <div className="box row"><div className="grow"><b style={{ fontWeight: 600 }}>Chrome built-in AI</b><p className="hint">{st.builtIn === 'ready' ? 'Already on this computer.' : pct === null ? 'Chrome can download its own model, several GB in size.' : `Chrome is downloading it: ${pct}%`}</p></div>{inUse !== BUILT_IN && <button className="btn small" disabled={!!act.busy} onClick={() => (st.builtIn === 'ready' ? act.run('use', async () => setSt(await call('device.use', { id: BUILT_IN }))) : fetchBuiltIn())}>{st.builtIn === 'ready' ? 'Use this one' : 'Let Chrome download it'}</button>}{inUse === BUILT_IN && <span className="hint">In use</span>}</div>}
+      {act.error && <p className="note bad" role="alert">{act.error}</p>}
+      <p className="hint">Small models make mistakes. SPIDAR gives them the passages that matter, shows which ones they used, and flags figures it cannot find there.</p>
+    </section>
   );
 }
 

@@ -6,11 +6,11 @@ const NS = 'http://www.w3.org/2000/svg';
 const f = (n: number) => n.toFixed(1);
 
 const mix = (a: number[], b: number[], t: number) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
-const CYAN = [125, 211, 252], AMBER = [251, 191, 96], PALE = [214, 240, 255];
+const CYAN = [125, 211, 252], DEEP = [78, 160, 204], AMBER = [251, 191, 96], PALE = [214, 240, 255];
 
 export class SpiderRenderer {
   readonly svg: SVGSVGElement;
-  private legs: { shadow: SVGPathElement; femur: SVGPathElement; shin: SVGPathElement; knee: SVGCircleElement; tip: SVGCircleElement; pulse: SVGCircleElement }[] = [];
+  private legs: { shadow: SVGPathElement; edge: SVGPathElement; femur: SVGPathElement; shin: SVGPathElement; toe: SVGPathElement; knee: SVGCircleElement; pulse: SVGCircleElement }[] = [];
   private body: SVGGElement;
   private head: SVGGElement;
   private abdomen: SVGGElement;
@@ -35,14 +35,17 @@ export class SpiderRenderer {
     el('stop', { offset: '100%', 'stop-color': '#0b1220', 'stop-opacity': 0 }, g);
     this.aura = el('circle', { r: 40, fill: 'url(#spidar-aura)' }, this.svg);
     const line = { 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+    // A dark edge under a light core keeps the legs readable on white and on black pages.
+    const under = el('g', {}, this.svg), over = el('g', {}, this.svg);
     for (let i = 0; i < 8; i++)
       this.legs.push({
-        shadow: el('path', { ...line, stroke: '#05080f', 'stroke-width': 3.6, 'stroke-opacity': 0.5 }, this.svg),
-        femur: el('path', { ...line, 'stroke-width': 2.1 }, this.svg),
-        shin: el('path', { ...line, stroke: '#d6f0ff', 'stroke-width': 1.3 }, this.svg),
-        knee: el('circle', { r: 1.7, fill: '#0b1220', stroke: '#7dd3fc', 'stroke-width': 1 }, this.svg),
-        tip: el('circle', { r: 1.7, fill: '#e8f6ff' }, this.svg),
-        pulse: el('circle', { r: 1.6, fill: '#e0f7ff', opacity: 0 }, this.svg)
+        shadow: el('path', { ...line, stroke: '#05080f', 'stroke-width': 3, 'stroke-opacity': 0.16 }, under),
+        edge: el('path', { ...line, stroke: '#0c1322', 'stroke-width': 4.8 }, over),
+        femur: el('path', { ...line, 'stroke-width': 2.7 }, over),
+        shin: el('path', { ...line, 'stroke-width': 1.9 }, over),
+        toe: el('path', { ...line, 'stroke-width': 1.2 }, over),
+        knee: el('circle', { r: 2, fill: '#0c1322', 'stroke-width': 1.1 }, over),
+        pulse: el('circle', { r: 1.7, fill: '#e0f7ff', opacity: 0 }, over)
       });
     this.body = el('g', {}, this.svg);
     this.abdomen = el('g', {}, this.body);
@@ -60,7 +63,7 @@ export class SpiderRenderer {
   setDetail(high: boolean) {
     this.detailed = high;
     this.aura.style.display = high ? '' : 'none';
-    for (const l of this.legs) for (const e of [l.shadow, l.knee, l.pulse]) e.style.display = high ? '' : 'none';
+    for (const l of this.legs) for (const e of [l.shadow, l.pulse]) e.style.display = high ? '' : 'none';
   }
 
   /** `look` is the head angle relative to the body, in radians. */
@@ -70,35 +73,37 @@ export class SpiderRenderer {
     this.svg.style.opacity = (pose.opacity * fade).toFixed(2);
     const main = mix(CYAN, AMBER, pose.alert), rel = (p: Vec) => `${f(p.x - x)},${f(p.y - y)}`;
     const breath = Math.sin(time * Math.PI * 2 * pose.breathHz) * pose.breathAmp;
+    const shade = mix(DEEP, AMBER, pose.alert * 0.7), pale = mix(PALE, AMBER, pose.alert);
     b.legs.forEach((l, i) => {
       const e = this.legs[i], foot = l.tip, touching = Boolean(l.reach) && !l.swinging;
-      e.femur.setAttribute('d', `M${rel(l.hip)}L${rel(l.knee)}`);
-      e.femur.setAttribute('stroke', main);
-      e.shin.setAttribute('d', `M${rel(l.knee)}Q${rel(l.ankle)} ${rel(foot)}`);
-      e.tip.setAttribute('cx', f(foot.x - x));
-      e.tip.setAttribute('cy', f(foot.y - y));
-      e.tip.setAttribute('r', touching ? '2.8' : f(1.7 - l.lift * 0.5));
-      e.tip.setAttribute('fill', touching ? '#38bdf8' : mix(PALE, AMBER, pose.alert));
-      if (!this.detailed) return;
-      // The shadow drifts away as the foot lifts.
-      const o = 1.5 + l.lift * 7;
-      e.shadow.setAttribute('d', `M${f(l.hip.x - x)},${f(l.hip.y - y + 2)}L${f(l.knee.x - x)},${f(l.knee.y - y + o)}Q${f(l.ankle.x - x)},${f(l.ankle.y - y + o)} ${f(foot.x - x)},${f(foot.y - y + o)}`);
-      e.shadow.setAttribute('stroke-opacity', f(0.5 - l.lift * 0.3));
+      const H = rel(l.hip), K = rel(l.knee), A = rel(l.ankle), F = rel(foot);
+      e.edge.setAttribute('d', `M${H}L${K}L${A}L${F}`);
+      e.femur.setAttribute('d', `M${H}L${K}`);
+      e.femur.setAttribute('stroke', shade);
+      e.shin.setAttribute('d', `M${K}L${A}`);
+      e.shin.setAttribute('stroke', main);
+      e.toe.setAttribute('d', `M${A}L${F}`);
+      e.toe.setAttribute('stroke', touching ? '#38bdf8' : pale);
+      e.toe.setAttribute('stroke-width', touching ? '2.4' : '1.2');
       e.knee.setAttribute('cx', f(l.knee.x - x));
       e.knee.setAttribute('cy', f(l.knee.y - y));
       e.knee.setAttribute('stroke', main);
+      if (!this.detailed) return;
+      // The shadow lies on the page: it leaves the foot as the leg lifts.
+      const o = 3 + l.lift * 7;
+      e.shadow.setAttribute('d', `M${f(l.hip.x - x)},${f(l.hip.y - y + 5)}L${f(l.knee.x - x)},${f(l.knee.y - y + 9)}L${f(l.ankle.x - x)},${f(l.ankle.y - y + 5 + l.lift * 7)}L${f(foot.x - x)},${f(foot.y - y + o)}`);
       if (pose.draw > 0.05) {
         const t = 1 - ((time * 0.9 + i * 0.125) % 1);
-        const [p, q, u] = t > 0.5 ? [l.knee, foot, (t - 0.5) * 2] : [l.hip, l.knee, t * 2];
+        const [p, q, u] = t > 0.6 ? [l.ankle, foot, (t - 0.6) / 0.4] : t > 0.3 ? [l.knee, l.ankle, (t - 0.3) / 0.3] : [l.hip, l.knee, t / 0.3];
         e.pulse.setAttribute('cx', f(p.x + (q.x - p.x) * u - x));
         e.pulse.setAttribute('cy', f(p.y + (q.y - p.y) * u - y));
         e.pulse.setAttribute('opacity', f(pose.draw));
       } else e.pulse.setAttribute('opacity', '0');
     });
-    const sway = Math.sin(b.stride * Math.PI) * b.effort;
+    const sway = Math.sin(b.phase * Math.PI * 2) * b.effort;
     const scale = 1 - pose.crouch * 0.07;
-    this.body.setAttribute('transform', `rotate(${f((b.heading * 180) / Math.PI)}) translate(${f(sway * 1.6)},0) scale(${scale.toFixed(3)})`);
-    this.abdomen.setAttribute('transform', `rotate(${f(-sway * 7)},0,-3) translate(0,-3) scale(${(1 + breath * 0.035).toFixed(3)},${(1 + breath * 0.045).toFixed(3)}) translate(0,3)`);
+    this.body.setAttribute('transform', `translate(${f(b.offset.x)},${f(b.offset.y)}) rotate(${f((b.heading * 180) / Math.PI)}) translate(${f(sway * 1.3)},0) scale(${scale.toFixed(3)})`);
+    this.abdomen.setAttribute('transform', `rotate(${f(-sway * 5)},0,-3) translate(0,-3) scale(${(1 + breath * 0.035).toFixed(3)},${(1 + breath * 0.045).toFixed(3)}) translate(0,3)`);
     this.head.setAttribute('transform', `rotate(${f((look * 180) / Math.PI)})`);
     this.core.setAttribute('fill', main);
     this.core.setAttribute('fill-opacity', f(0.15 + pose.glow * 0.5 + breath * 0.06));

@@ -31,6 +31,7 @@ async function main() {
       open: () => c.open(m.data),
       toggle: () => (c.state.panel ? c.close() : c.open()),
       follow: () => c.toggleFollow(),
+      heat: () => c.showSession(m.data),
       outline: () => void c.handoff('outline'),
       state: () => ({ title: document.title, url: location.href, busy: Boolean(c.state.crawl || c.state.busy), follow: c.state.follow })
     };

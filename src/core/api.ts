@@ -10,6 +10,8 @@ import type { ReadingSession } from '../gaze/attention';
 import type { ResearchConfig, ResearchJob, ResearchJobSummary } from '../research/types';
 import type { PageChange } from '../research/changes';
 import type { CalibrationReport, GazeStatus } from '../gaze/types';
+import type { ScreenBox } from '../gaze/rough';
+import type { DeviceStatus } from '../device/models';
 
 export interface Suggestion {
   id: string;
@@ -118,8 +120,16 @@ export type MethodMap = {
   'gaze.status': (p: null) => GazeStatus;
   'gaze.start': (p: null) => GazeStatus;
   'gaze.stop': (p: null) => GazeStatus;
-  'gaze.calibrate': (p: { action: 'begin' | 'sample' | 'finish' | 'cancel'; x?: number; y?: number; screen?: { w: number; h: number } }) => CalibrationReport | null;
+  'gaze.calibrate': (p: { action: 'begin' | 'sample' | 'finish' | 'cancel'; x?: number; y?: number; screen?: ScreenBox }) => CalibrationReport | null;
+  /** Tells the tracker which screen the page is on and, after a click, where the reader was looking. */
+  'gaze.hint': (p: { screen: ScreenBox; x?: number; y?: number; t?: number }) => null;
   'gaze.forget': (p: null) => null;
+  'device.status': (p: null) => DeviceStatus;
+  'device.download': (p: { id: string }) => DeviceStatus;
+  'device.cancel': (p: { id: string }) => DeviceStatus;
+  /** Answer with this model wherever no other one is chosen. */
+  'device.use': (p: { id: string }) => DeviceStatus;
+  'device.remove': (p: { id: string }) => DeviceStatus;
   'app.open': (p: { view: string }) => null;
 };
 

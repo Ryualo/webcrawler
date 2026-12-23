@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const waves = process.argv.slice(2).length ? [process.argv.slice(2)] : [['companion', 'engine', 'app'], ['camera', 'motion']];
+const waves = process.argv.slice(2).length ? [process.argv.slice(2)] : [['companion', 'engine', 'app'], ['camera', 'motion'], ['real', 'device']];
 const codes = [];
 for (const parts of waves) codes.push(...(await Promise.all(parts.map((p) => new Promise((done) => {
   let out = '';

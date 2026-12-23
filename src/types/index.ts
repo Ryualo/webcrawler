@@ -61,6 +61,10 @@ export interface WebSummaryResult {
   generatedBy: string;
   /** Page blocks supporting each bullet, same order as executiveBullets. */
   bulletBlocks?: string[][];
+  /** Heading each bullet comes from; empty strings where there is none. */
+  bulletSections?: string[];
+  /** The page's own sentence behind each bullet. */
+  bulletQuotes?: string[];
 }
 
 export interface ChunkExplanationResult {
@@ -239,6 +243,8 @@ export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
+  /** What the reader should double-check about this answer. */
+  caution?: string;
   timestamp: number;
   usedMemoryFacts?: string[];
   activatedNeurons?: string[];

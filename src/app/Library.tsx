@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { call } from '../core/rpc';
 import type { Note } from '../core/api';
 import { ago, download, host, Prose, uid, useApi } from '../ui/bits';
 import { Distribution, Quality, Stats } from '../ui/attention';
-import { summarizeSession } from '../gaze/attention';
+import { summarizeSession, type ReadingSession } from '../gaze/attention';
+import { drawHeat, fixationsOf, HEAT_CSS, type HeatMode } from '../ui/heat';
+import { Seg } from '../ui/bits';
 
 export function Notes() {
   const { data, error } = useApi('notes.list', null, ['notes']), [edit, setEdit] = useState<Note | null>(null), [open, setOpen] = useState<string | null>(null);
@@ -29,6 +31,60 @@ export function Chats() {
   );
 }
 
+/** The page in miniature, from the passage positions kept with the session, with the heatmap on top. */
+function PageMap({ s }: { s: ReadingSession }) {
+  const ref = useRef<HTMLCanvasElement>(null), wrap = useRef<HTMLDivElement>(null), [mode, setMode] = useState<HeatMode>('heat'), [msg, setMsg] = useState('');
+  const blocks = s.blocks.filter((b) => b.box), H = Math.max(s.pageHeight || 0, ...blocks.map((b) => b.box![1] + b.box![3]), 600), W = s.heat.width || 1200;
+  const any = fixationsOf(s).length > 0, k = 0.5;
+  useEffect(() => {
+    const c = ref.current;
+    if (!c || !any) return;
+    const dpr = Math.min(2, devicePixelRatio || 1, 12_000 / (H * k)), g = c.getContext('2d')!;
+    c.width = W * k * dpr; c.height = H * k * dpr;
+    const heat = document.createElement('canvas');
+    heat.width = c.width; heat.height = c.height;
+    drawHeat(heat, s, { x: 0, y: 0 }, k, mode, dpr);
+    g.scale(dpr, dpr);
+    g.fillStyle = '#f3f5f7'; g.fillRect(0, 0, W * k, H * k);
+    for (const b of blocks) {
+      const [x, y, w, h] = b.box!.map((v) => v * k);
+      if (b.kind === 'heading') {
+        g.fillStyle = '#8b96a3';
+        g.fillRect(x, y + h / 2 - 3.5, Math.min(w, b.title.length * Math.min(11, h * 0.36)), 7);
+        continue;
+      }
+      g.fillStyle = '#cfd6dd';
+      if (b.kind === 'image' || b.kind === 'video') g.fillRect(x, y, w, h);
+      else for (let l = y + 3; l < y + h - 2; l += 9) g.fillRect(x, l, l + 9 >= y + h - 2 && h > 18 ? w * 0.6 : w, 3.5);
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(heat, 0, 0);
+  }, [s, mode]);
+  const show = async () => {
+    setMsg('');
+    const tab = await chrome.tabs.create({ url: s.url });
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 400));
+      const ok = await chrome.tabs.sendMessage(tab.id, { spidarCommand: 'heat', data: s }).catch(() => null);
+      if (ok) return;
+      if (ok === false) return setMsg('The page moved to another address, so the heatmap was not drawn on it.');
+    }
+    setMsg('The page did not answer. It may block extensions.');
+  };
+  if (!any) return null;
+  return (
+    <div className="stack tight">
+      <div className="row wrap"><h3 className="grow">Heatmap</h3><Seg label="Heatmap style" value={mode} options={[['heat', 'Heatmap'], ['path', 'Heatmap and path']] as const} onChange={(m) => setMode(m)} /><button className="btn small" onClick={() => void show()}>Show on the real page</button></div>
+      {msg && <p className="note warn">{msg}</p>}
+      <div ref={wrap} className="pagemap"><canvas ref={ref} style={{ width: '100%', display: 'block' }} role="img" aria-label="Heatmap of where the gaze rested on the page. The list below gives the same data as times." /></div>
+      <div className="row hint"><span>Briefly</span><span style={{ height: 8, width: 160, borderRadius: 4, background: HEAT_CSS }} /><span>Longest</span></div>
+      <p className="hint">{s.rough ? 'Recorded without calibration, so spots can be off by a large part of the screen.' : s.calibrationErrorPx ? `Spots are typically off by ${s.calibrationErrorPx} px.` : ''}</p>
+    </div>
+  );
+}
+
+declare const chrome: any;
+
 export function Attention() {
   const { data, error } = useApi('sessions.list', null, ['sessions']), [sel, setSel] = useState<string | null>(null);
   const s = data?.find((x) => x.id === sel) || data?.[0], a = s && summarizeSession(s);
@@ -44,8 +100,9 @@ export function Attention() {
             <div className="stack tight"><h2 style={{ fontSize: 20 }}><a href={s.url} target="_blank" rel="noreferrer noopener">{s.title}</a></h2></div>
             <Stats s={s} /><Quality s={s} />
             {a.reliability < 0.5 && <p className="note warn">Tracking worked for less than half of this session, so treat the figures below with care.</p>}
+            <PageMap s={s} />
             <div className="half">
-              <div className="stack tight"><h3>Limited estimated attention</h3>{s.trackedMs < 15_000 ? <p className="hint">The session was too short to tell.</p> : a.limited.length ? a.limited.slice(0, 6).map((b) => <p key={b.id} className="hint">{b.title}…</p>) : <p className="hint">None stand out.</p>}</div>
+              <div className="stack tight"><h3>Limited estimated attention</h3>{s.rough ? <p className="hint">Needs calibration. Rough tracking cannot tell which passage was skipped.</p> : s.trackedMs < 15_000 ? <p className="hint">The session was too short to tell.</p> : a.limited.length ? a.limited.slice(0, 6).map((b) => <p key={b.id} className="hint">{b.title}…</p>) : <p className="hint">None stand out.</p>}</div>
               <div className="stack tight"><h3>Returned to</h3>{a.revisited.length ? a.revisited.map((b) => <p key={b.id} className="hint">{b.title}… <span className="num">({b.visits} visits)</span></p>) : <p className="hint">No passage was revisited often.</p>}</div>
               <div className="stack tight"><h3>Your own answers</h3>{s.comprehension.length ? s.comprehension.map((c, i) => <p key={i} className="hint">{c.question} {{ clear: 'Yes', partly: 'Partly', unclear: 'No' }[c.answer]}</p>) : <p className="hint">None given. Comprehension is only recorded when you say so.</p>}</div>
             </div>

@@ -13,7 +13,7 @@ export function mountPreview() {
     settings: { load: async () => ({ settings, secrets }), saveSettings: async (x) => { settings = x; localStorage.setItem('spidar_settings_v3', JSON.stringify(x)); }, saveSecrets: async (x) => void (secrets = x) },
     onDeviceEmbedder: { embed: async () => null },
     emit: (e, d) => emitLocal(e, d),
-    gaze: { status: async () => off, start: async () => { throw new SpidarError('preview', 'Camera Mode needs the installed extension.'); }, stop: async () => off, calibrate: async () => null, forget: async () => undefined },
+    gaze: { status: async () => off, start: async () => { throw new SpidarError('preview', 'Camera Mode needs the installed extension.'); }, stop: async () => off, calibrate: async () => null, hint: async () => undefined, forget: async () => undefined },
     open: async (v) => void (location.hash = v),
     hold: (p) => p
   });
