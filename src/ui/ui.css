@@ -166,3 +166,24 @@ textarea.field { resize: vertical; line-height: 1.5; }
   .app { grid-template-columns: minmax(0,1fr); } .content { padding: 20px 16px 80px; } .two { grid-template-columns: minmax(0,1fr); }
   .side { position: static; height: auto; flex-direction: row; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px; overflow-x: auto; } .brand { display: none; } .side a { white-space: nowrap; }
 }
+
+/* The introduction film. */
+.intro { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #05070a; overflow: hidden; }
+.intro[open] { display: grid; place-items: center; }
+.intro::backdrop { background: #05070a; }
+.intro video { width: 100%; height: 100%; object-fit: contain; }
+.intro > .note { position: absolute; }
+.intro-play { position: absolute; display: grid; justify-items: center; gap: 16px; padding: 26px 34px; border: 0; border-radius: 16px; background: rgba(8,12,16,.72); color: #fff; font: 600 17px var(--sans); cursor: pointer; }
+.intro-play svg.i { width: 54px; height: 54px; padding: 15px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); fill: currentColor; }
+.intro-play:hover svg.i { background: #8bd4f5; }
+.intro-skip { position: absolute; top: 22px; right: 24px; background: rgba(13,15,18,.78); }
+.intro-end { position: absolute; bottom: 7%; display: flex; gap: 12px; }
+.intro-card { position: absolute; width: 100%; height: 100%; object-fit: contain; animation: intro-in .6s ease-out; }
+@keyframes intro-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .intro-card { animation: none; } }
+
+/* Auto-scroll, small enough to read past. */
+.pace { left: 50%; bottom: 20px; width: min(380px, calc(100vw - 32px)); margin-left: calc(min(380px, 100vw - 32px) / -2); padding: 8px 10px; display: flex; align-items: center; gap: 8px; }
+.pace b { font-weight: 600; }
+/* While training: as wide as what is still missed. */
+.learn { position: fixed; transform: translate(-50%, -50%); border: 1.5px solid rgba(108,199,240,.45); background: radial-gradient(circle, transparent 55%, rgba(108,199,240,.07)); border-radius: 50%; transition: left .35s, top .35s, width .9s ease-out, height .9s ease-out; }

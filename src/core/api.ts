@@ -53,6 +53,7 @@ export type MethodMap = {
   'settings.save': (p: { settings: Settings }) => SettingsForUi;
   'settings.setKey': (p: { providerId: string; key: string }) => { keyed: string[] };
   'settings.speed': (p: { speed: number }) => PublicSettings;
+  'settings.pace': (p: { wpm: number }) => PublicSettings;
   'models.list': (p: { providerId: string }) => ModelInfo[];
   'models.test': (p: ModelRef) => { latencyMs: number; reply: string };
   'usage.get': (p: null) => UsageRow[];
@@ -110,7 +111,7 @@ export type MethodMap = {
   'gaze.stop': (p: null) => GazeStatus;
   'gaze.calibrate': (p: { action: 'begin' | 'sample' | 'finish' | 'cancel'; x?: number; y?: number; screen?: ScreenBox }) => CalibrationReport | null;
   /** Tells the tracker which screen the page is on and, after a click, where the reader was looking. */
-  'gaze.hint': (p: { screen: ScreenBox; x?: number; y?: number; t?: number }) => null;
+  'gaze.hint': (p: { screen: ScreenBox; x?: number; y?: number; t?: number; /** From a word matched while reading, not a click. */ read?: boolean }) => null;
   'gaze.forget': (p: null) => null;
   'device.status': (p: null) => DeviceStatus;
   'device.download': (p: { id: string }) => DeviceStatus;

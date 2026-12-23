@@ -6,7 +6,7 @@ import { bm25, buildPageContext } from '../src/page/context';
 import { answerOnDevice, summarizeOnDevice } from '../src/ai/onDevice';
 import { loopStart, supported, unsupported } from '../src/ai/grounding';
 import { aboutPage, copied, overview, reword, withoutPreamble } from '../src/ai/reword';
-import { withoutNumbers } from '../src/ai/tasks';
+import { withoutNumbers, wholeSentences } from '../src/ai/tasks';
 import { DEVICE_MODELS, DEVICE_PROVIDER } from '../src/device/models';
 import { Sha256 } from '../src/device/sha256';
 import { sentences } from '../src/page/keypoints';
@@ -25,10 +25,11 @@ test('v2 settings migrate; invented models and untouched providers do not', () =
 });
 
 test('damaged settings become valid ones', () => {
-  const s = normalizeSettings({ spider: { speed: 'fast' }, routes: { chat: [{ providerId: 'gone', model: 'x' }] }, gaze: { autoScroll: 'yes' } });
+  const s = normalizeSettings({ spider: { speed: 'fast' }, routes: { chat: [{ providerId: 'gone', model: 'x' }] }, gaze: { showCursor: 'yes', dwellMs: -5 } });
   assert.equal(s.spider.speed, 1);
   assert.equal(s.routes.chat.length, 0);
-  assert.equal(s.gaze.autoScroll, false);
+  assert.equal(s.gaze.showCursor, false);
+  assert.equal(s.gaze.dwellMs, 100);
 });
 
 test('what pages can read holds no provider data', () => {
@@ -160,4 +161,9 @@ test('a rewritten sentence must be new wording with the same facts', async () =>
   assert.deepEqual(unsupported('The fibres are 70 percent stronger than silk.', silk), ['70 percent stronger']);
   assert.deepEqual(unsupported('The fibres have 70 percent of the strength of silk, and 20 percent more is made.', silk), []);
   assert.equal(withoutPreamble('This page is about Myanmar, a country.'), 'This page is about Myanmar, a country.');
+});
+
+test('a last sentence that was only begun is left out', () => {
+  assert.equal(wholeSentences('Imagine a web. It stretches. In the same way,'), 'Imagine a web. It stretches.');
+  for (const t of ['One full sentence.', 'No end at all', 'He said “yes.”']) assert.equal(wholeSentences(t), t);
 });

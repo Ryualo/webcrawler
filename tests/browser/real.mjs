@@ -52,6 +52,20 @@ try {
   await until('following shows', () => has(/^Stop following/));
   await press(/^Stop following/);
   check('menu button works: Follow along', true);
+  // Auto-scroll: there is no camera here, so it says so and offers a steady pace. That gives way to the wheel, carries on, and Esc ends it.
+  await wait(500); await press('spider-hit'); await press(/^Auto-scroll/); await until('menu closes', async () => !(await menu()));
+  await until('a missing camera is explained', () => has(/^No camera/), 15000); await p.bringToFront(); await wait(300); await shot(p, 'no-camera'); await press(/^No camera/);
+  const y = () => p.evaluate(() => (document.scrollingElement || document.documentElement).scrollTop);
+  const y0 = await y(); await until('auto-scroll moves the page', async () => (await y()) > y0 + 12, 9000); await shot(p, 'autoscroll');
+  check('menu button works: Auto-scroll', await has(/^Slower/));
+  await p.mouse.wheel(0, 40); await wait(500); const y1 = await y(); await wait(600);
+  check('the wheel pauses auto-scroll at once', Math.abs((await y()) - y1) < 2, [y1, await y()]);
+  await until('it carries on', async () => (await y()) > y1 + 8, 6000);
+  await press(/^Pause/); await wait(300); const y2 = await y(); await wait(2200);
+  check('Pause holds the page', Math.abs((await y()) - y2) < 2); await press(/^Continue/); await until('Continue', async () => (await y()) > y2 + 5, 6000);
+  await press(/^Faster/); await until('the pace is remembered', async () => (await x.rpc('settings.get')).settings.gaze.paceWpm === 240);
+  await p.keyboard.press('Escape'); await wait(200); const y3 = await y(); await wait(900);
+  check('Esc stops auto-scroll', (await y()) === y3 && !(await has(/^Slower/)));
   for (const [button, hash] of [[/^Memory/, /#memory/], [/^Settings/, /#settings/]]) {
     await wait(700); await press('spider-hit');
     await press(button);

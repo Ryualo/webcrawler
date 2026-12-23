@@ -2,6 +2,7 @@
 import type { Target } from '../gaze/attention';
 import type { PageSnapshot } from '../page/types';
 import { extractBlocks, findMainRoot, HOST_ID, isShown, snapshot, type DomBlock } from '../page/extract';
+import type { TextBlock, WordBox } from '../gaze/reader';
 import type { Box } from '../spider/navigator';
 
 export class PageModel {
@@ -60,6 +61,7 @@ export class PageModel {
     this.stale = false;
     this.blocks = blocks;
     this.byId = new Map(blocks.map((b) => [b.id, b]));
+    this.laid.clear();
     this.extra = [...document.querySelectorAll<HTMLElement>('nav, [role="navigation"], header, footer, form')]
       .filter((e) => !e.closest(`#${HOST_ID}`) && isShown(e) && !blocks.some((b) => e.contains(b.el)))
       .slice(0, 20)
@@ -105,6 +107,56 @@ export class PageModel {
 
   textBoxes = (): Box[] => this.targets().filter((t) => t.kind !== 'nav' && t.kind !== 'form').map((t) => t.rect);
 
+  private laid = new Map<string, { w: number; h: number; at: { node: Text; from: number; to: number }[]; box: WordBox[] }>();
+
+  /** Every word of the prose on screen, where it is right now. Positions inside a passage are kept until its size changes. */
+  words(): TextBlock[] {
+    const out: TextBlock[] = [];
+    let count = 0;
+    for (const t of this.targets()) {
+      const b = this.byId.get(t.id);
+      if (!b || !['paragraph', 'heading', 'list', 'quote', 'table', 'code'].includes(b.kind) || count > 1200) continue;
+      const r = b.el.getBoundingClientRect();
+      let l = this.laid.get(b.id);
+      if (!l || Math.abs(l.w - r.width) > 1 || Math.abs(l.h - r.height) > 1 || !l.at[0]?.node.isConnected) this.laid.set(b.id, (l = this.lay(b.el, r)));
+      if (!l.box.length) continue;
+      count += l.box.length;
+      out.push({ id: b.id, words: l.box.map((w) => ({ x: w.x + r.left, y: w.y + r.top, w: w.w, h: w.h })) });
+    }
+    return out;
+  }
+  private lay(el: HTMLElement, r: DOMRect) {
+    const at: { node: Text; from: number; to: number }[] = [], box: WordBox[] = [], range = document.createRange(), walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode() as Text | null; n && at.length < 900; n = walk.nextNode() as Text | null) {
+      if (n.parentElement?.closest('script, style, noscript')) continue;
+      // Scripts without spaces are taken a few letters at a time.
+      for (const m of (n.nodeValue || '').matchAll(/[^\s]{1,24}/g)) {
+        range.setStart(n, m.index!);
+        range.setEnd(n, m.index! + m[0].length);
+        const q = range.getClientRects()[0];
+        if (!q || q.width < 1 || q.height < 4) continue;
+        at.push({ node: n, from: m.index!, to: m.index! + m[0].length });
+        box.push({ x: q.left - r.left, y: q.top - r.top, w: q.width, h: q.height });
+      }
+    }
+    return { w: r.width, h: r.height, at, box };
+  }
+  /** The words themselves, passage by passage. */
+  stretch(from: { id: string; i: number }, to: { id: string; i: number }): Range[] {
+    const a = this.blocks.findIndex((b) => b.id === from.id), z = this.blocks.findIndex((b) => b.id === to.id), out: Range[] = [];
+    for (let k = a; k >= 0 && k <= z; k++) {
+      const l = this.laid.get(this.blocks[k].id), s = l?.at[k === a ? from.i : 0], e = l?.at[Math.min(k === z ? to.i : 1e9, (l?.at.length || 1) - 1)];
+      if (!s?.node.isConnected || !e?.node.isConnected) continue;
+      try {
+        const r = document.createRange();
+        r.setStart(s.node, s.from);
+        r.setEnd(e.node, e.to);
+        out.push(r);
+      } catch { /* the text changed underneath; it is laid out again next time */ }
+    }
+    return out;
+  }
+
   /** What actually scrolls: the window, or the app's inner pane. */
   scroller(): Element {
     for (let e = this.blocks[Math.floor(this.blocks.length / 2)]?.el.parentElement; e && e !== document.body; e = e.parentElement) {
@@ -137,16 +189,16 @@ export class Marker {
     if (this.sheet || !this.supported) return;
     this.sheet = new CSSStyleSheet();
     this.sheet.replaceSync(
-      '::highlight(spidar-key){background-color:rgba(108,199,240,.26)}::highlight(spidar-focus){background-color:rgba(108,199,240,.42)}::highlight(spidar-find){background-color:rgba(240,180,100,.4)}'
+      '::highlight(spidar-key){background-color:rgba(108,199,240,.26)}::highlight(spidar-focus){background-color:rgba(108,199,240,.42)}::highlight(spidar-near){background-color:rgba(108,199,240,.13)}::highlight(spidar-word){background-color:rgba(108,199,240,.3);text-decoration:underline 2px #3fa9dc}::highlight(spidar-find){background-color:rgba(240,180,100,.4)}'
     );
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, this.sheet];
   }
-  set(name: 'key' | 'focus' | 'find', ranges: Range[]) {
+  set(name: 'key' | 'focus' | 'find' | 'word' | 'near', ranges: Range[]) {
     if (!this.supported) return;
     this.ensure();
     const H = (globalThis as any).Highlight, all = (CSS as any).highlights;
     const h = new H(...ranges);
-    h.priority = name === 'focus' ? 2 : 1;
+    h.priority = name === 'word' || name === 'near' ? 3 : name === 'focus' ? 2 : 1;
     this.sets.set(name, h);
     all.set(`spidar-${name}`, h);
   }
@@ -155,7 +207,7 @@ export class Marker {
     if (h) h.add(range);
     else this.set(name, [range]);
   }
-  clear(name?: 'key' | 'focus' | 'find') {
+  clear(name?: 'key' | 'focus' | 'find' | 'word' | 'near') {
     if (!this.supported) return;
     for (const n of name ? [name] : [...this.sets.keys()]) {
       (CSS as any).highlights.delete(`spidar-${n}`);

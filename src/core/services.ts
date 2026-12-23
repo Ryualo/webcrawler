@@ -155,6 +155,11 @@ export function createServices(p: Platform) {
       await commit({ ...settings, spider: { ...settings.spider, speed } });
       return toPublicSettings((await p.settings.load()).settings);
     },
+    'settings.pace': async ({ wpm }) => {
+      const { settings } = await p.settings.load();
+      await commit({ ...settings, gaze: { ...settings.gaze, paceWpm: wpm } });
+      return toPublicSettings((await p.settings.load()).settings);
+    },
     'models.list': async ({ providerId }) => ai.listModels(providerId),
     'models.test': async (ref) => ai.test(ref),
     'device.status': deviceStatus,
@@ -289,7 +294,7 @@ async function fetchImage(src?: string): Promise<ImagePart | null> {
 
 /** Methods content scripts may call: nothing that reveals keys or bulk-deletes. */
 export const PAGE_METHODS = new Set<string>([
-  'settings.public', 'settings.speed', 'page.summarize', 'page.explain', 'page.explainImage', 'page.suggest', 'page.visit', 'page.handoff',
+  'settings.public', 'settings.speed', 'settings.pace', 'page.summarize', 'page.explain', 'page.explainImage', 'page.suggest', 'page.visit', 'page.handoff',
   'memory.count', 'memory.recall', 'memory.add', 'memory.update', 'memory.delete', 'sessions.save', 'notes.save', 'chats.save',
   'gaze.status', 'gaze.start', 'gaze.stop', 'gaze.hint', 'device.status', 'device.download', 'device.cancel', 'device.use', 'app.open', 'chat.ask'
 ]);

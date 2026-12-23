@@ -16,8 +16,15 @@ export interface Model {
   wx: number[];
   wy: number[];
   report: CalibrationReport;
+  /** What a smooth map still gets wrong, and where: added back near those places. */
+  bend?: Bend;
   /** What it was trained on, so the next round adds to it. Eye numbers only. */
   samples?: CalSample[];
+}
+
+interface Bend {
+  width: number;
+  at: { x: number; y: number; dx: number; dy: number }[];
 }
 
 /** Eyes dominate; the curve and head terms correct them. */
@@ -63,11 +70,25 @@ const fitRaw = (s: CalSample[], lambda: number) => {
   return { mean, sd, wx: ridge(rows, s.map((x) => x.x), lambda), wy: ridge(rows, s.map((x) => x.y), lambda) };
 };
 
-export function predict(m: Pick<Model, 'mean' | 'sd' | 'wx' | 'wy'>, v: number[]) {
+const mean = (a: number[]) => a.reduce((n, v) => n + v, 0) / a.length;
+const spot = (m: Fitted, g: CalSample[]) => { const p = g.map((s) => predict(m, s.v)); return { x: mean(p.map((q) => q.x)), y: mean(p.map((q) => q.y)) }; };
+type Fitted = Pick<Model, 'mean' | 'sd' | 'wx' | 'wy' | 'bend'>;
+
+/** The misses left at each trained point. */
+const missesOf = (m: Fitted, groups: CalSample[][]): Bend['at'] => groups.map((g) => { const p = spot(m, g); return { ...p, dx: g[0].x - p.x, dy: g[0].y - p.y }; });
+const straighten = (b: Bend, p: { x: number; y: number }) => {
+  let k = 0.6, x = 0, y = 0;
+  for (const a of b.at) { const w = Math.exp(-((a.x - p.x) ** 2 + (a.y - p.y) ** 2) / b.width); (k += w), (x += w * a.dx), (y += w * a.dy); }
+  return { x: p.x + x / k, y: p.y + y / k };
+};
+const byPoint = (s: CalSample[]) => { const m = new Map<number, CalSample[]>(); for (const x of s) m.get(x.point)?.push(x) ?? m.set(x.point, [x]); return [...m.values()]; };
+
+export function predict(m: Fitted, v: number[]) {
   // Clamp far-out-of-range features so extrapolation stays bounded.
   const r = expand(v.map((x, i) => Math.max(-3.5, Math.min(3.5, (x - m.mean[i]) / m.sd[i]))));
   const dot = (w: number[]) => r.reduce((a, x, i) => a + x * w[i], 0);
-  return { x: dot(m.wx), y: dot(m.wy) };
+  const p = { x: dot(m.wx), y: dot(m.wy) };
+  return m.bend ? straighten(m.bend, p) : p;
 }
 
 /** Drops blinks and glances away: samples far from their own point's median. */
@@ -84,6 +105,8 @@ export function clean(samples: CalSample[]): CalSample[] {
   return out;
 }
 
+/** How far one point's miss says something about its surroundings; 0 is not at all. */
+const WIDTHS = [0, 0.03, 0.1];
 /** Points remembered over all rounds of training. */
 const REMEMBER = 52;
 
@@ -96,23 +119,28 @@ export function fit(all: CalSample[], screen: ScreenBox, earlier: CalSample[] = 
   const s = clean(all), points = [...new Set(s.map((x) => x.point))].filter((p) => s.filter((x) => x.point === p).length >= 5);
   const use = s.filter((x) => points.includes(x.point));
   if (points.length < 5) return { error: `Only ${points.length} calibration points had a clear view of your eyes. Face the camera with light in front of you and try again.` };
-  let best = { lambda: 0.01, err: Infinity, old: [] as CalSample[] };
-  for (const old of earlier.length ? [[], earlier] : [[]])
-    for (const lambda of [0.001, 0.01, 0.05, 0.2]) {
-      let sum = 0;
-      for (const p of points) {
-        const m = fitRaw([...old, ...use.filter((x) => x.point !== p)], lambda), held = use.filter((x) => x.point === p);
-        const mx = held.reduce((a, x) => a + predict(m, x.v).x, 0) / held.length, my = held.reduce((a, x) => a + predict(m, x.v).y, 0) / held.length;
-        sum += Math.hypot((mx - held[0].x) * screen.w, (my - held[0].y) * screen.h);
-      }
-      if (sum / points.length < best.err) best = { lambda, err: sum / points.length, old };
+  /** Average miss at the given points, each predicted without having seen it, for every width. */
+  const heldOut = (set: CalSample[], judge: number[], lambda: number) => {
+    const sum = WIDTHS.map(() => 0);
+    for (const p of judge) {
+      const rest = set.filter((x) => x.point !== p), held = set.filter((x) => x.point === p), m = fitRaw(rest, lambda), at = missesOf(m, byPoint(rest)), q = spot(m, held);
+      WIDTHS.forEach((width, i) => { const r = width ? straighten({ width, at }, q) : q; sum[i] += Math.hypot((r.x - held[0].x) * screen.w, (r.y - held[0].y) * screen.h) / judge.length; });
     }
-  const rel = best.err / Math.hypot(screen.w, screen.h), shift = best.old.reduce((n, x) => Math.max(n, x.point + 1), 0);
-  const samples = [...best.old, ...use.map((x) => ({ ...x, point: x.point + shift }))], ids = [...new Set(samples.map((x) => x.point))], drop = new Set(ids.slice(0, Math.max(0, ids.length - REMEMBER)));
+    return sum;
+  };
+  const shift = earlier.reduce((n, x) => Math.max(n, x.point + 1), 0), fresh = use.map((x) => ({ ...x, point: x.point + shift })), now = points.map((p) => p + shift);
+  let best = { lambda: 0.01, err: Infinity, width: 0, set: fresh };
+  for (const set of earlier.length ? [fresh, [...earlier, ...fresh]] : [fresh])
+    for (const lambda of [0.001, 0.01, 0.05, 0.2]) heldOut(set, now, lambda).forEach((err, i) => { if (err < best.err) best = { lambda, err, width: WIDTHS[i], set }; });
+  const ids = [...new Set(best.set.map((x) => x.point))], samples = best.set.filter((x) => ids.indexOf(x.point) >= ids.length - REMEMBER), kept = ids.slice(-REMEMBER);
+  // Which data to use is decided on this round; the error is then judged on every point remembered, which is steadier.
+  const err = kept.length > now.length ? heldOut(samples, kept, best.lambda)[WIDTHS.indexOf(best.width)] : best.err, rel = err / Math.hypot(screen.w, screen.h);
+  const m: Fitted = fitRaw(samples, best.lambda);
+  if (best.width) m.bend = { width: best.width, at: missesOf(m, byPoint(samples)) };
   return {
-    ...fitRaw(samples, best.lambda),
-    samples: samples.filter((x) => !drop.has(x.point)),
-    report: { points: ids.length, samples: samples.length, errorPx: Math.round(best.err), quality: rel < 0.06 ? 'good' : rel < 0.13 ? 'usable' : 'poor', at: Date.now(), screen }
+    ...m,
+    samples,
+    report: { points: kept.length, samples: samples.length, errorPx: Math.round(err), quality: rel < 0.06 ? 'good' : rel < 0.13 ? 'usable' : 'poor', at: Date.now(), screen }
   };
 }
 

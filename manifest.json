@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "SPIDAR - reading companion and memory",
   "short_name": "SPIDAR",
-  "version": "3.3.0",
+  "version": "3.5.0",
   "description": "A spider that reads pages with you: summaries, explanations, sourced memory, research, and optional on-device attention tracking.",
   "minimum_chrome_version": "116",
   "permissions": [
@@ -42,6 +42,12 @@
         "default": "Alt+S"
       },
       "description": "Open or close the SPIDAR panel"
+    },
+    "scroll": {
+      "suggested_key": {
+        "default": "Alt+A"
+      },
+      "description": "Start or stop auto-scroll"
     }
   },
   "content_scripts": [

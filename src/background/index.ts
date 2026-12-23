@@ -147,6 +147,7 @@ const gazeHost: GazeHost = {
   },
   async forget() {
     await db.delete('meta', 'gaze-calibration');
+    await db.delete('meta', 'gaze-clicks');
     if (await hasOffscreen()) await offscreen('gaze.forget');
     setGaze({ ...gaze, calibration: null });
   }
@@ -286,10 +287,10 @@ chrome.runtime.onInstalled.addListener(({ reason }: any) => {
 });
 
 chrome.commands?.onCommand.addListener(async (cmd: string, tab: any) => {
-  if (cmd !== 'toggle' || !tab?.id || !/^(https?|file):/.test(tab.url || '')) return;
+  if (!['toggle', 'scroll'].includes(cmd) || !tab?.id || !/^(https?|file):/.test(tab.url || '')) return;
   try {
     await inject(tab.id);
-    await chrome.tabs.sendMessage(tab.id, { spidarCommand: 'toggle' });
+    await chrome.tabs.sendMessage(tab.id, { spidarCommand: cmd });
   } catch {
     /* the browser forbids extensions on this page */
   }

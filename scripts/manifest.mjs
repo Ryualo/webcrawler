@@ -20,7 +20,7 @@ export const manifest = (version) => ({
   action: { default_title: 'SPIDAR', default_popup: 'popup.html', default_icon: { 32: 'icons/32.png' } },
   icons: { 32: 'icons/32.png', 48: 'icons/48.png', 128: 'icons/128.png' },
   options_ui: { page: 'options.html', open_in_tab: true },
-  commands: { toggle: { suggested_key: { default: 'Alt+S' }, description: 'Open or close the SPIDAR panel' } },
+  commands: { toggle: { suggested_key: { default: 'Alt+S' }, description: 'Open or close the SPIDAR panel' }, scroll: { suggested_key: { default: 'Alt+A' }, description: 'Start or stop auto-scroll' } },
   content_scripts: [{ matches: ['<all_urls>'], js: ['content.js'], run_at: 'document_idle' }],
   content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'" },
   // Lets the on-device model use several processor cores.

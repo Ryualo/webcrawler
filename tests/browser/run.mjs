@@ -1,9 +1,9 @@
-/** Runs the browser parts side by side, in two waves: the second one is sensitive to timing. */
+/** Runs the browser parts side by side, in waves: the later ones are sensitive to timing. */
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
-const waves = process.argv.slice(2).length ? [process.argv.slice(2)] : [['companion', 'engine', 'app'], ['camera', 'motion'], ['real', 'device']];
+const waves = process.argv.slice(2).length ? [process.argv.slice(2)] : [['companion', 'engine', 'app'], ['camera', 'motion'], ['reader'], ['real', 'device']];
 const codes = [];
 for (const parts of waves) codes.push(...(await Promise.all(parts.map((p) => new Promise((done) => {
   let out = '';

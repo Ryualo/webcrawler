@@ -97,23 +97,53 @@ const median = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1];
  * taken from the latest ones, and corrections for the part of the screen they
  * were made in, because a webcam misses differently in every corner.
  */
+export interface Miss { px: number; py: number; x: number; y: number }
+
 export class Drift {
-  private list: { px: number; py: number; x: number; y: number }[] = [];
+  private list: Miss[] = [];
+  /** From earlier sessions: only how corners differ, because the overall shift changes with every sitting. */
+  private old: Miss[] = [];
+  /** From words matched while reading. Plenty but less certain than a click, and never used to measure the error. */
+  private read: Miss[] = [];
   learn(predicted: { x: number; y: number }, at: { x: number; y: number }) {
     const d = { px: predicted.x, py: predicted.y, x: at.x - predicted.x, y: at.y - predicted.y };
     if (Math.hypot(d.x, d.y) > 0.4) return; // they were not looking at what they clicked
     this.list.push(d);
     if (this.list.length > 40) this.list.shift();
   }
+  learnRead(predicted: { x: number; y: number }, at: { x: number; y: number }) {
+    const d = { px: predicted.x, py: predicted.y, x: at.x - predicted.x, y: at.y - predicted.y };
+    if (Math.hypot(d.x, d.y) > 0.3) return;
+    this.read.push(d);
+    if (this.read.length > 80) this.read.shift();
+  }
   private from(l: typeof this.list, p: { x: number; y: number }) {
-    const near = l.slice(-10), n = near.length + 3;
-    const g = { x: near.reduce((a, d) => a + d.x, 0) / n, y: near.reduce((a, d) => a + d.y, 0) / n };
+    const near = l.slice(-10), seen = this.read.slice(-30), part = 0.25, n = near.length + seen.length * part + 3;
+    const g = { x: (near.reduce((a, d) => a + d.x, 0) + part * seen.reduce((a, d) => a + d.x, 0)) / n, y: (near.reduce((a, d) => a + d.y, 0) + part * seen.reduce((a, d) => a + d.y, 0)) / n };
     let k = 1.5, x = 0, y = 0;
     l.forEach((d, i) => {
       const w = Math.exp(-((d.px - p.x) ** 2 + (d.py - p.y) ** 2) / 0.05) * 0.96 ** (l.length - 1 - i);
       (k += w), (x += w * (d.x - g.x)), (y += w * (d.y - g.y));
     });
+    for (const d of this.read) {
+      const w = part * Math.exp(-((d.px - p.x) ** 2 + (d.py - p.y) ** 2) / 0.05);
+      (k += w), (x += w * (d.x - g.x)), (y += w * (d.y - g.y));
+    }
+    for (const d of this.old) {
+      const w = 0.5 * Math.exp(-((d.px - p.x) ** 2 + (d.py - p.y) ** 2) / 0.05);
+      (k += w), (x += w * d.x), (y += w * d.y);
+    }
     return { x: p.x + g.x + x / k, y: p.y + g.y + y / k };
+  }
+  /** To keep for next time. */
+  dump(): Miss[] {
+    const all = [...this.read.filter((_, i) => i % 3 === 0), ...this.list], m = (f: (d: Miss) => number) => all.reduce((a, d) => a + f(d), 0) / Math.max(1, all.length), x = m((d) => d.x), y = m((d) => d.y);
+    return all.length < 8 ? this.old : [...this.old, ...all.map((d) => ({ ...d, x: d.x - x, y: d.y - y }))].slice(-60);
+  }
+  load(old: Miss[]) {
+    this.old = old;
+    this.list = [];
+    this.read = [];
   }
   /** A predicted position with what was learned applied. */
   fix = (p: { x: number; y: number }) => this.from(this.list, p);
@@ -127,5 +157,7 @@ export class Drift {
   }
   reset() {
     this.list = [];
+    this.old = [];
+    this.read = [];
   }
 }
