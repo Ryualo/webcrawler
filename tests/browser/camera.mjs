@@ -84,11 +84,15 @@ try {
   await wait(9000);
   await p0.locator('.panel').getByRole('button', { name: 'Heatmap', exact: true }).click(); await wait(700);
   await shot(p0, 'attention');
-  const heat = await p0.locator('.heat').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; });
+  const heat = await p0.locator('canvas.heat').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; });
   check('the heatmap is drawn from recorded gaze', heat > 200, heat);
+  // It lies in the page, so its corner is the page's corner, whatever the density.
+  const lies = await p0.locator('canvas.heat').evaluate((c) => { const r = c.getBoundingClientRect(); return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, page: document.scrollingElement.clientWidth }; });
+  check('the heatmap lies on the page, corner on corner', lies.x === 0 && lies.y === 0 && lies.w === lies.page, lies);
+  await p0.locator('.panel').getByRole('button', { name: 'Path', exact: true }).click(); await wait(600);
   // A canvas without a set size is laid out at its pixel size: twice too large on a dense screen.
-  const place = await p0.locator('.heat').evaluate((c) => { const r = c.getBoundingClientRect(); return { w: r.width, h: r.height, iw: innerWidth, ih: innerHeight, dpr: devicePixelRatio, px: c.width }; });
-  check('the heatmap lines up with the page on dense screens', place.dpr === 2 && place.w === place.iw && place.h === place.ih && place.px === place.iw * 2, place);
+  const place = await p0.locator('.marks').evaluate((c) => { const r = c.getBoundingClientRect(); return { w: r.width, h: r.height, iw: innerWidth, ih: innerHeight, dpr: devicePixelRatio, px: c.width }; });
+  check('the path lines up with the page on dense screens', place.dpr === 2 && place.w === place.iw && place.h === place.ih && place.px === place.iw * 2, place);
   // Auto-scroll: only after it is switched on, and input stops it at once.
   check('auto-scroll stayed off by default', (await p0.evaluate(() => scrollY)) === 0);
   await p0.getByRole('button', { name: 'Auto-scroll' }).click();

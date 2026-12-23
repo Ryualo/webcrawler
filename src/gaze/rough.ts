@@ -90,18 +90,40 @@ export class RoughMap {
   }
 }
 
-/** Slow shift of a calibrated map after the reader moves, read off their recent clicks. */
+const median = (a: number[]) => [...a].sort((x, y) => x - y)[a.length >> 1];
+
+/**
+ * What clicks teach a calibrated map: an overall shift after the reader moved,
+ * taken from the latest ones, and corrections for the part of the screen they
+ * were made in, because a webcam misses differently in every corner.
+ */
 export class Drift {
-  private list: { x: number; y: number }[] = [];
+  private list: { px: number; py: number; x: number; y: number }[] = [];
   learn(predicted: { x: number; y: number }, at: { x: number; y: number }) {
-    const d = { x: at.x - predicted.x, y: at.y - predicted.y };
+    const d = { px: predicted.x, py: predicted.y, x: at.x - predicted.x, y: at.y - predicted.y };
     if (Math.hypot(d.x, d.y) > 0.4) return; // they were not looking at what they clicked
     this.list.push(d);
-    if (this.list.length > 10) this.list.shift();
+    if (this.list.length > 40) this.list.shift();
   }
-  get value() {
-    const n = this.list.length + 3;
-    return { x: this.list.reduce((a, d) => a + d.x, 0) / n, y: this.list.reduce((a, d) => a + d.y, 0) / n };
+  private from(l: typeof this.list, p: { x: number; y: number }) {
+    const near = l.slice(-10), n = near.length + 3;
+    const g = { x: near.reduce((a, d) => a + d.x, 0) / n, y: near.reduce((a, d) => a + d.y, 0) / n };
+    let k = 1.5, x = 0, y = 0;
+    l.forEach((d, i) => {
+      const w = Math.exp(-((d.px - p.x) ** 2 + (d.py - p.y) ** 2) / 0.05) * 0.96 ** (l.length - 1 - i);
+      (k += w), (x += w * (d.x - g.x)), (y += w * (d.y - g.y));
+    });
+    return { x: p.x + g.x + x / k, y: p.y + g.y + y / k };
+  }
+  /** A predicted position with what was learned applied. */
+  fix = (p: { x: number; y: number }) => this.from(this.list, p);
+  /** Typical miss as clicks see it, each judged by the others. Null until there are enough. */
+  errorPx(s: ScreenBox): number | null {
+    if (this.list.length < 8) return null;
+    return Math.round(median(this.list.map((d, i) => {
+      const p = this.from(this.list.filter((_, k) => k !== i), { x: d.px, y: d.py });
+      return Math.hypot((p.x - d.px - d.x) * s.w, (p.y - d.py - d.y) * s.h);
+    })));
   }
   reset() {
     this.list = [];

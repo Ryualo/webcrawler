@@ -115,7 +115,7 @@ try {
   check('sections that were jumped over are listed without camera or model', ['Bergen', 'Malacca'].every((h) => listed.includes(h)) && !listed.includes('Halifax'), listed);
   check('each says how long it was on screen', /Never on screen|On screen for \d+ s/.test(await q.locator('.panel .missed').first().innerText()), (await q.locator('.panel .missed').first().innerText()).replace(/\s+/g, ' ').slice(0, 260));
   await see(2); await wait(900); await shot(q, 'missed-marks');
-  const red = await q.locator('.heat').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 110 && d[i + 3] > 200) n++; return n; });
+  const red = await q.locator('.marks').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 110 && d[i + 3] > 200) n++; return n; });
   check('they are marked on the page', red > 200, red);
   check('no key covers the text while the panel explains the colours', (await q.locator('.heatkey').count()) === 0);
   const n0 = await q.locator('.panel .missed').count(), first = listed[0];
@@ -131,6 +131,22 @@ try {
   await q.getByRole('button', { name: 'Close panel' }).click();
   const key = await q.locator('.heatkey').boundingBox();
   check('the key is one slim line at the bottom edge', key && key.height < 44 && key.y + key.height > 780, key);
+  // The heatmap: hottest where the gaze rested, and still there after scrolling.
+  const rest = [[620, 380], [900, 1500]];
+  await command(x.app, q, 'heat', { id: 'h', url: web.url + '/long', title: 't', startedAt: 1, endedAt: 2, blocks: [], trackedMs: 1, uncertainMs: 0, lostMs: 0, offTextMs: 0, path: [], heat: { cell: 48, width: 1280, bins: {} }, fixations: [...rest.map(([x, y], i) => ({ x, y, ms: 5000, at: 1 + i * 9000 })), { x: 400, y: 700, ms: 900, at: 30000 }], calibrationErrorPx: 90, comprehension: [] });
+  const hottest = () => q.evaluate(() => { const c = [...document.documentElement.children].map((e) => e.shadowRoot?.querySelector('canvas.heat')).find(Boolean), r = c.getBoundingClientRect(), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, X = 0, Y = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { n++; X += (i / 4) % c.width; Y += Math.floor(i / 4 / c.width); } return { x: (X / n + 0.5) * r.width / c.width + r.left + scrollX, y: (Y / n + 0.5) * r.height / c.height + r.top + scrollY, n, paints: c.dataset.paints }; });
+  const close = (h, [x, y]) => h.n > 0 && Math.hypot(h.x - x, h.y - y) < 12;
+  await q.evaluate(() => scrollTo(0, 0)); await wait(700);
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], h1 = await hottest();
+  // The painted part reaches one screen down, so both rests are in it and the middle of the heat lies between them.
+  check('the heat lies exactly where the gaze rested', close(h1, mid(...rest)), h1);
+  await q.evaluate(() => scrollTo(0, 60)); await wait(700);
+  const h2 = await hottest();
+  check('a little scrolling moves it with the text without painting again', close(h2, mid(...rest)) && h2.paints === h1.paints, h2);
+  await q.evaluate(() => scrollTo(0, 2600)); await wait(700);
+  const h3 = await hottest();
+  check('far down it is painted again for that part', close(h3, [0, 0]) === false && h3.paints !== h2.paints && (h3.n === 0 || Math.hypot(h3.x - 900, h3.y - 1500) < 40), h3);
+  await shot(q, 'heat-place');
   await q.close(); await p.bringToFront();
 
   // Idle cost: once at rest the spider stops asking for frames.

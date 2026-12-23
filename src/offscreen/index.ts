@@ -72,6 +72,8 @@ let cal: { samples: CalSample[]; screen: ScreenBox; point: number; target: { x: 
 const fx = new OneEuro(), fy = new OneEuro();
 let run = 0;
 const rough = new RoughMap(), drift = new Drift();
+/** The calibrated map's miss as measured by clicks, once there are enough. */
+let clickError: number | null = null;
 /** The screen the reader's page is on. This document has none of its own. */
 let screenBox: ScreenBox = { w: 1440, h: 900, left: 0, top: 0 };
 /** The last second of eye positions, to look up what the eyes did at a click. */
@@ -176,9 +178,9 @@ function loop(mine: number) {
   } catch (e: any) {
     return void stop(`Gaze estimation stopped: ${e?.message || e}`);
   }
-  // Leave the CPU at least as much rest as each frame cost; 20 fps at most.
+  // Leave the CPU at least as much rest as each frame cost; 15 fps at most: more would only cost battery.
   const spent = performance.now() - t0;
-  timer = window.setTimeout(() => loop(mine), Math.max(50 - spent, spent, 8));
+  timer = window.setTimeout(() => loop(mine), Math.max(66 - spent, spent, 8));
 }
 
 function handle(r: ReturnType<FL['detectForVideo']>) {
@@ -201,13 +203,13 @@ function handle(r: ReturnType<FL['detectForVideo']>) {
     const s = screenBox, p = rough.next(geometry(f.v, s), dt);
     return send({ face: true, rough: true, measured: rough.errorPx !== null, errorPx: rough.errorPx ?? Math.round(Math.hypot(s.w, s.h) * ROUGH_ERROR), x: fx.next(p.x * s.w, t) + (s.left || 0), y: fy.next(p.y * s.h, t) + (s.top || 0), confidence: vis.value * 0.65 });
   }
-  const m = predict(model, f.v), d = drift.value, s = model.report.screen, err = model.report.errorPx / Math.hypot(s.w, s.h);
-  const p = { x: m.x + d.x, y: m.y + d.y };
+  const s = model.report.screen, errorPx = clickError ?? model.report.errorPx, err = errorPx / Math.hypot(s.w, s.h);
+  const p = drift.fix(predict(model, f.v));
   // Being off the screen by no more than the known error most likely means its edge.
   const out = Math.max(0, Math.max(-p.x, p.x - 1, -p.y, p.y - 1) - err * 1.2);
   const edge = (v: number) => Math.max(-0.02, Math.min(1.02, v));
   const q = { good: 1, usable: 0.85, poor: 0.6 }[model.report.quality];
-  send({ face: true, measured: true, errorPx: model.report.errorPx, x: fx.next(edge(p.x) * s.w, t) + (s.left || 0), y: fy.next(edge(p.y) * s.h, t) + (s.top || 0), confidence: vis.value * q * Math.max(0, 1 - out * 5), note: out > 0.12 ? 'outside' : undefined });
+  send({ face: true, measured: true, errorPx, x: fx.next(edge(p.x) * s.w, t) + (s.left || 0), y: fy.next(edge(p.y) * s.h, t) + (s.top || 0), confidence: vis.value * q * Math.max(0, 1 - out * 5), note: out > 0.12 ? 'outside' : undefined });
 }
 
 /** A click shows where the eyes were. Only positions and eye numbers are used, never what was clicked. */
@@ -222,7 +224,10 @@ function hint(p: { screen: ScreenBox; x?: number; y?: number; t?: number }) {
   const v = near[0].v.map((_, i) => near.map((r) => r.v[i]).sort((a, b) => a - b)[near.length >> 1]);
   const s = model?.report.screen || screenBox, at = { x: (p.x - (s.left || 0)) / s.w, y: (p.y - (s.top || 0)) / s.h };
   if (at.x < -0.02 || at.x > 1.02 || at.y < -0.02 || at.y > 1.02) return null;
-  if (model) drift.learn(predict(model, v), at);
+  if (model) {
+    drift.learn(predict(model, v), at);
+    clickError = drift.errorPx(s);
+  }
   else rough.learn(geometry(v, s), at, s);
   return null;
 }
@@ -247,10 +252,13 @@ async function calibrate(p: any): Promise<CalibrationReport | null> {
     if (cal) cal.target = null;
     return null;
   }
-  const r = fit(cal.samples, cal.screen);
+  const same = model?.report.screen.w === cal.screen.w && model.report.screen.h === cal.screen.h;
+  const r = fit(cal.samples, cal.screen, same ? model!.samples : undefined);
   cal = null;
   if ('error' in r) throw Object.assign(new Error(r.error), { code: 'calibration' });
+  r.report.round = ((same && model!.report.round) || 0) + 1;
   model = r;
+  clickError = null;
   drift.reset();
   fx.reset();
   fy.reset();
@@ -276,6 +284,7 @@ const commands: Record<string, (p: any) => any> = {
   'gaze.forget': () => {
     model = null;
     rough.reset();
+    clickError = null;
     drift.reset();
     setStatus({ calibration: null });
     return null;

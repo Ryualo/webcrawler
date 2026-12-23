@@ -1,4 +1,4 @@
-# SPIDAR 3.2
+# SPIDAR 3.3
 
 A Chrome extension: a spider that reads pages with you. It summarizes and explains, keeps a memory with sources, researches a question across pages, and can estimate from your webcam which parts of a page you looked at.
 
@@ -40,7 +40,7 @@ Open the spider's menu and choose **What did I miss?** SPIDAR compares how long 
 
 ## See where you looked
 
-Open the spider's menu, choose **Attention** and press **Start camera**. It works right away, roughly; calibrating takes about half a minute and lets it tell paragraphs apart.
+Open the spider's menu, choose **Attention** and press **Start camera**. It works right away, roughly; calibrating takes about half a minute and lets it tell paragraphs apart. **Train more** adds another half minute to what it already learned and looks at new places. Clicks teach it too.
 
 Under **Show on the page** choose **Heatmap** (red where your gaze rested longest, down to blue) or **Path** (with numbered stops in order). Sessions are kept: the app's **Attention** page draws them on a miniature of the page, or over the real page again.
 
