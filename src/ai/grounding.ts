@@ -21,6 +21,11 @@ export function unsupported(text: string, source: string): string[] {
     if (m.index === 0 || src.includes(w)) continue;
     if (/ (?:of|the) /.test(w)) out.push(m[0]);
   }
+  // "70 percent of" is not "70 percent stronger than": a comparison by percentage has to be in the source as one.
+  for (const m of text.matchAll(/(\d[\d.,]*)\s?(?:%|percent|per cent)\s+(?:more|less|fewer|\p{L}{2,}er)\b/giu)) {
+    const n = plain(m[1]).replace(/\./g, '\\.');
+    if (!new RegExp(`(?<![\\d.])${n}\\s?(?:%|percent|per cent)\\s+(?:more|less|fewer|\\p{L}{2,}er)\\b|(?:increase|decrease|rise|rose|grew|grow|fell|fall|drop|declin|contract|reduc|up|down|by)\\p{L}*(?: \\S+){0,3} ${n}\\s?(?:%|percent|per cent)`, 'iu').test(src)) out.push(m[0]);
+  }
   return [...new Set(out)];
 }
 
@@ -43,5 +48,12 @@ export function loopStart(text: string): number {
   return at.length > 2 ? at[0] + tail.length : -1;
 }
 
+const COMPARED = 'strong|weak|dens|tough|light|heavi|short|long|larg|small|bigg|high|low|fast|slow|quick|old|young|rich|poor|hott|cold|warm|cheap|hard|soft|thick|thinn|wid|deep|great|saf|bett|wors';
+/** "Denser", "stronger than": small models get these backwards, so the source has to compare that way too. */
+const compared = (text: string, source: string) => {
+  const src = plain(source), t = plain(text);
+  return [...t.matchAll(new RegExp(`\\b(${COMPARED})er?\\b(?<=er|worse)`, 'gu')), ...t.matchAll(/\b(?!oth|rath|wheth|eith|neith|ov|und|aft)(\p{L}{2,})er(?=(?: \p{L}+){0,2} than\b)/gu)].every((m) => new RegExp(`\\b${m[1]}(?:er?|est|t)\\b`, 'u').test(src));
+};
+
 /** True when nothing in the text goes beyond its source, as far as wording can show. */
-export const supported = (text: string, source: string) => !unsupported(text, source).length && (NOT.test(text) ? NOT.test(source) : true);
+export const supported = (text: string, source: string) => !unsupported(text, source).length && compared(text, source) && (NOT.test(text) ? NOT.test(source) : true);

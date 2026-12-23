@@ -32,11 +32,15 @@ ${P('Toughness measures how much energy a material absorbs before it breaks. Spi
 ${P('Engineers want fibres with this behaviour for climbing ropes, surgical sutures and lightweight armour. Large scale production remains difficult because spiders are territorial and cannot be farmed like silkworms.')}
 <h2>Recombinant production</h2>
 ${P('Researchers insert silk genes into bacteria and yeast to brew the protein in tanks. The resulting fibres reached 70 percent of natural strength in 2023 because the artificial chains are shorter than native ones.')}
-<table><tr><th>Material</th><th>Strength</th></tr><tr><td>Dragline silk</td><td>1.1 GPa</td></tr><tr><td>Steel</td><td>1.5 GPa</td></tr></table>
+<table><tr><th><style>.junk-rule ol{line-height:inherit}</style>Material</th><th>Strength</th></tr><tr><td>Dragline silk</td><td>1.1 GPa</td></tr><tr><td>Steel</td><td>1.5 GPa</td></tr><tr><td>Kevlar fibre</td><td>3.6 GPa</td></tr></table>
 <pre><code>const toughness = area(stressStrainCurve);</code></pre>
 <h2>Open problems</h2>
 ${P('Humidity causes natural silk to contract by up to half its length, a behaviour called supercontraction. Any commercial fibre must either prevent supercontraction or use it, for example in artificial muscles.')}
 ${extra}</article></main></html>`;
+
+/** Eight sections, each about 20 seconds of reading. */
+const HARBOURS = ['Lisbon', 'Genoa', 'Bergen', 'Malacca', 'Zanzibar', 'Callao', 'Nagasaki', 'Halifax'];
+const long = `<!doctype html><html lang="en"><title>Eight harbours</title><style>body{font:18px/1.6 Georgia,serif;max-width:700px;margin:0 auto;padding:40px 20px 60vh}</style><main><h1>Eight harbours</h1>${HARBOURS.map((h, i) => `<h2>${h}</h2>${P(`The harbour of ${h} became important in ${1500 + i * 40} because it gave ships shelter from the storms of the season. ${`Merchants from ${h} stored grain, salt and timber in long sheds beside the water, and the harbour master wrote down every ship that came in. `.repeat(3)}`)}`).join('')}</main></html>`;
 
 export async function site() {
   const hits = [], ai = [];
@@ -66,6 +70,7 @@ export async function site() {
     r.setHeader('content-type', 'text/html; charset=utf-8');
     if (u.pathname === '/spa') return r.end(`<!doctype html><title>First view</title><div id="a"></div><script>const v=(t,p)=>{document.title=t;a.innerHTML='<h1>'+t+'</h1>'+p.map(x=>'<p>'+x+'</p>').join('')};v('First view',['The first view talks about lighthouses and the keepers who kept their lamps burning through the winter storms of the northern coast.','Keepers logged every ship that passed and trimmed the wick four times each night, whatever the weather was doing outside.']);window.go=()=>{history.pushState({},'','/spa/two');setTimeout(()=>v('Second view',['The second view is about glaciers and how slowly moving ice carves deep valleys over many thousands of years of steady pressure.','Meltwater carries ground rock flour into lakes, which gives them the milky turquoise colour that visitors photograph.']),200)}</script>`);
     if (u.pathname === '/a') return r.end(article('<p>Read the <a href="/b">spider silk production costs report</a> and the <a href="/private/x">private silk strength data</a>.</p>'));
+    if (u.pathname === '/long') return r.end(long);
     if (u.pathname === '/b') return r.end(`<!doctype html><title>Silk production costs</title><main><h1>Silk production costs</h1>${P(`Spider silk protein made in yeast cost about ${changed ? 45 : 90} dollars per kilogram, according to the producers surveyed for this silk production report.`)}${P('Dragline silk from orb-weaving spiders does not reach a tensile strength of 1.1 gigapascals in humid air, where measured spider silk strength was only 0.7 gigapascals.')}${P('Silk production in tanks uses less water than cotton farming, although the sugar feedstock dominates the cost of spider silk production.')}</main>`);
     r.end(article());
   });

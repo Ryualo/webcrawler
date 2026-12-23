@@ -4,7 +4,7 @@
 |---|---|
 | `npm test` | Logic: memory, gait, gaze maths, fixations, summaries, crawl rules, provider requests against a local stand-in server |
 | `npm run test:browser` | The built extension in Chromium against a local site: seven parts, run in groups |
-| `DEVICE_MODEL=1 npm run test:browser` | Also downloads the 0.8B model (533 MB) and has it answer a question in the page |
+| `DEVICE_MODEL=1 npm run test:browser` | Also downloads the 0.8B model (533 MB) and has it answer, explain and summarize in the page |
 
 `real` runs on `dist/`, exactly as installed, and presses everything by position. The other parts use `dist-test/`, where tests can see into the companion. That difference once hid a menu that could not be clicked, so test anything that listens for presses in `real` too.
 

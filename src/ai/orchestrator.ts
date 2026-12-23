@@ -28,7 +28,7 @@ export interface UsageSink {
 export interface AiRequest {
   task: TaskKind;
   /** Built per candidate so each model gets as much context as it can hold. */
-  build: (budgetTokens: number, small?: boolean) => { system: string; turns: Turn[] };
+  build: (budgetTokens: number) => { system: string; turns: Turn[] };
   json?: boolean;
   schema?: object;
   maxTokens?: number;
@@ -169,7 +169,7 @@ export class Orchestrator {
       let emitted = false;
       try {
         for (let shrink = 0; ; shrink++) {
-          const { system, turns } = req.build(budget, small);
+          const { system, turns } = req.build(budget);
           try {
             const out = await this.attempt(
               s,
@@ -234,8 +234,8 @@ export class Orchestrator {
         ...req,
         json: true,
         onDelta: undefined,
-        build: (b, small) => {
-          const r = req.build(b, small);
+        build: (b) => {
+          const r = req.build(b);
           return note ? { ...r, system: `${r.system}\n\n${note}` } : r;
         }
       });

@@ -24,15 +24,6 @@ export interface Suggestion {
   by: 'model' | 'memory';
 }
 
-export interface OverlookedNote {
-  blockId: string;
-  heading: string;
-  concepts: string[];
-  explanation: string;
-  whyItMatters: string;
-  by: string;
-}
-
 export interface Note {
   id: string;
   title: string;
@@ -67,11 +58,8 @@ export type MethodMap = {
   'usage.get': (p: null) => UsageRow[];
   'usage.reset': (p: null) => null;
 
-  'page.summarize': (p: { page: PageSnapshot; save: boolean }) => WebSummaryResult;
-  'page.explain': (p: { page: PageSnapshot; text: string; blockId?: string; index: number; level: ExplainLevel; save?: boolean }) => ChunkExplanationResult;
   'page.explainImage': (p: { page: PageSnapshot; blockId: string; image: ImagePart | null; src?: string; level: ExplainLevel }) => ChunkExplanationResult;
   'page.suggest': (p: { page: PageSnapshot; limit: number; /** Only what can be found without sending anything out. */ local?: boolean }) => Suggestion[];
-  'page.overlooked': (p: { page: PageSnapshot; blockIds: string[] }) => OverlookedNote[];
   'page.handoff': (p: { page: PageSnapshot; view: string }) => null;
   'page.handed': (p: null) => PageSnapshot | null;
   'page.visit': (p: { page: PageSnapshot }) => { change: PageChange | null };
@@ -136,6 +124,9 @@ export type MethodMap = {
 export type Api = MethodMap;
 
 export type StreamApi = {
+  /** Each delta is the summary so far, as JSON. */
+  'page.summarize': (p: { page: PageSnapshot; save: boolean }) => WebSummaryResult;
+  'page.explain': (p: { page: PageSnapshot; text: string; blockId?: string; index: number; level: ExplainLevel; save?: boolean }) => ChunkExplanationResult;
   'chat.ask': (p: { question: string; page: PageSnapshot | null; history: { role: 'user' | 'assistant'; content: string }[]; focus?: string[]; docs?: UploadedDocument[] }) => ChatMessage;
 };
 

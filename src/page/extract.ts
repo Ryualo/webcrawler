@@ -58,10 +58,13 @@ function kindOf(el: HTMLElement): BlockKind | null {
   return null;
 }
 
+/** What a reader sees. textContent would add style rules and hidden labels that sit inside the element. */
+const shownText = (el: HTMLElement) => squash((el.innerText ?? el.textContent ?? '').replace(INLINE_MARK, ''));
+
 const tableText = (el: HTMLElement) =>
   [...el.querySelectorAll('tr')]
     .slice(0, 60)
-    .map((tr) => [...tr.querySelectorAll('th, td')].map((c) => squash(c.textContent || '')).join(' | '))
+    .map((tr) => [...tr.querySelectorAll<HTMLElement>('th, td')].map((c) => shownText(c)).join(' | '))
     .filter(Boolean)
     .join('\n');
 
@@ -71,7 +74,7 @@ const isMark = (sup: Element) => MARK.test(sup.textContent || '');
 const INLINE_MARK = /\s?\[(?:\d{1,4}|[a-z]|(?:note|nb)\s\d+|citation needed)\](?::\s?\d+(?:[\u2013-]\d+)?)?/gi;
 
 function proseText(el: HTMLElement): string {
-  const text = el.innerText || el.textContent || '';
+  const text = el.innerText ?? el.textContent ?? '';
   const marks = [...el.querySelectorAll('sup')].filter(isMark);
   if (!marks.length) return squash(text);
   return squash(text.replace(INLINE_MARK, '').replace(/\u200d?:\s\d+(?:[\u2013-]\d+)?(?=\s|$)/g, '')).replace(/\s+([,.;:])/g, '$1');
@@ -86,7 +89,7 @@ const readText = (el: HTMLElement, kind: BlockKind): string => {
   if (kind === 'code') return (el.innerText || el.textContent || '').trim().slice(0, 6000);
   if (kind === 'image') {
     const img = el.matches('img') ? (el as HTMLImageElement) : el.querySelector('img');
-    return squash([img?.alt, el.querySelector('figcaption')?.textContent, img?.title].filter(Boolean).join('. '));
+    return squash([img?.alt, el.querySelector<HTMLElement>('figcaption')?.innerText, img?.title].filter(Boolean).join('. '));
   }
   if (kind === 'video') return squash(el.getAttribute('aria-label') || el.getAttribute('title') || '');
   return proseText(el);

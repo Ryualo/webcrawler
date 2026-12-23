@@ -176,8 +176,6 @@ export function createServices(p: Platform) {
       return null;
     },
 
-    'page.summarize': (a, c) => p.hold(tasks.summarize(a, c)),
-    'page.explain': (a, c) => p.hold(tasks.explain(a, c)),
     'page.explainImage': (a, c) =>
       p.hold(
         (async () => {
@@ -198,7 +196,6 @@ export function createServices(p: Platform) {
     },
     'page.handed': async () => (await db.get<any>('meta', 'handed-page'))?.page || null,
     'page.fetch': ({ url }) => p.hold(research.readOne(url)),
-    'page.overlooked': (a, c) => p.hold(tasks.overlooked(a, c)),
     'page.visit': async ({ page }) => {
       const old = await db.get<PageRecord>('pages', page.url), now = record(page.url, page.title, page.blocks);
       if (now.blocks.length < 3) return { change: null };
@@ -265,7 +262,11 @@ export function createServices(p: Platform) {
     'app.open': async ({ view }) => (await p.open(view), null)
   };
 
-  const s: StreamHandlers = { 'chat.ask': (a, c) => p.hold(tasks.chat(a, c)) };
+  const s: StreamHandlers = {
+    'chat.ask': (a, c) => p.hold(tasks.chat(a, c)),
+    'page.summarize': (a, c) => p.hold(tasks.summarize(a, c)),
+    'page.explain': (a, c) => p.hold(tasks.explain(a, c))
+  };
   return { handlers: h, streams: s, memory, research, ai, deviceChanged };
 }
 
@@ -288,7 +289,7 @@ async function fetchImage(src?: string): Promise<ImagePart | null> {
 
 /** Methods content scripts may call: nothing that reveals keys or bulk-deletes. */
 export const PAGE_METHODS = new Set<string>([
-  'settings.public', 'settings.speed', 'page.summarize', 'page.explain', 'page.explainImage', 'page.suggest', 'page.overlooked', 'page.visit', 'page.handoff',
+  'settings.public', 'settings.speed', 'page.summarize', 'page.explain', 'page.explainImage', 'page.suggest', 'page.visit', 'page.handoff',
   'memory.count', 'memory.recall', 'memory.add', 'memory.update', 'memory.delete', 'sessions.save', 'notes.save', 'chats.save',
   'gaze.status', 'gaze.start', 'gaze.stop', 'gaze.hint', 'device.status', 'device.download', 'device.cancel', 'device.use', 'app.open', 'chat.ask'
 ]);

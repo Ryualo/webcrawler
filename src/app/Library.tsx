@@ -4,6 +4,7 @@ import type { Note } from '../core/api';
 import { ago, download, host, Prose, uid, useApi } from '../ui/bits';
 import { Distribution, Quality, Stats } from '../ui/attention';
 import { summarizeSession, type ReadingSession } from '../gaze/attention';
+import { verdicts } from '../gaze/coverage';
 import { drawHeat, fixationsOf, HEAT_CSS, type HeatMode } from '../ui/heat';
 import { Seg } from '../ui/bits';
 
@@ -74,7 +75,7 @@ function PageMap({ s }: { s: ReadingSession }) {
   if (!any) return null;
   return (
     <div className="stack tight">
-      <div className="row wrap"><h3 className="grow">Heatmap</h3><Seg label="Heatmap style" value={mode} options={[['heat', 'Heatmap'], ['path', 'Heatmap and path']] as const} onChange={(m) => setMode(m)} /><button className="btn small" onClick={() => void show()}>Show on the real page</button></div>
+      <div className="row wrap"><h3 className="grow">Heatmap</h3><Seg label="Heatmap style" value={mode} options={[['heat', 'Heatmap'], ['path', 'Path']] as const} onChange={(m) => setMode(m)} /><button className="btn small" onClick={() => void show()}>Show on the real page</button></div>
       {msg && <p className="note warn">{msg}</p>}
       <div ref={wrap} className="pagemap"><canvas ref={ref} style={{ width: '100%', display: 'block' }} role="img" aria-label="Heatmap of where the gaze rested on the page. The list below gives the same data as times." /></div>
       <div className="row hint"><span>Briefly</span><span style={{ height: 8, width: 160, borderRadius: 4, background: HEAT_CSS }} /><span>Longest</span></div>
@@ -88,6 +89,10 @@ declare const chrome: any;
 export function Attention() {
   const { data, error } = useApi('sessions.list', null, ['sessions']), [sel, setSel] = useState<string | null>(null);
   const s = data?.find((x) => x.id === sel) || data?.[0], a = s && summarizeSession(s);
+  // Since 3.2 sessions carry reading time per passage, which does not depend on calibration.
+  const timed = s?.blocks.some((b) => b.readMs !== undefined);
+  const v = timed ? verdicts(s!.blocks, (id) => { const b = s!.blocks.find((x) => x.id === id)!; return { readMs: b.readMs || 0, shownMs: b.visibleMs }; }) : null;
+  const gone = !s ? [] : v ? s.blocks.filter((b) => v.get(b.id) === 'skipped' && b.words >= 12 && ['paragraph', 'list', 'quote'].includes(b.kind)).sort((x, y) => y.words - x.words) : s.rough || s.trackedMs < 15_000 ? [] : a!.limited;
   return (
     <div className="page wide">
       <div className="row"><div className="grow"><h1>Attention</h1><p className="sub">Estimates from Camera Mode. They show where your gaze probably rested, not what you understood.</p></div><a className="btn" href="#camera">Camera Mode</a></div>
@@ -102,7 +107,7 @@ export function Attention() {
             {a.reliability < 0.5 && <p className="note warn">Tracking worked for less than half of this session, so treat the figures below with care.</p>}
             <PageMap s={s} />
             <div className="half">
-              <div className="stack tight"><h3>Limited estimated attention</h3>{s.rough ? <p className="hint">Needs calibration. Rough tracking cannot tell which passage was skipped.</p> : s.trackedMs < 15_000 ? <p className="hint">The session was too short to tell.</p> : a.limited.length ? a.limited.slice(0, 6).map((b) => <p key={b.id} className="hint">{b.title}…</p>) : <p className="hint">None stand out.</p>}</div>
+              <div className="stack tight"><h3>May have been missed</h3>{gone.length ? gone.slice(0, 6).map((b) => <p key={b.id} className="hint">{b.title.replace(/\s+\S*$/, '')}…</p>) : <p className="hint">{timed ? 'None. Everything passed was on screen long enough to read.' : s.rough ? 'This older session was not calibrated, so it cannot tell.' : 'None stand out.'}</p>}</div>
               <div className="stack tight"><h3>Returned to</h3>{a.revisited.length ? a.revisited.map((b) => <p key={b.id} className="hint">{b.title}… <span className="num">({b.visits} visits)</span></p>) : <p className="hint">No passage was revisited often.</p>}</div>
               <div className="stack tight"><h3>Your own answers</h3>{s.comprehension.length ? s.comprehension.map((c, i) => <p key={i} className="hint">{c.question} {{ clear: 'Yes', partly: 'Partly', unclear: 'No' }[c.answer]}</p>) : <p className="hint">None given. Comprehension is only recorded when you say so.</p>}</div>
             </div>

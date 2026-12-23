@@ -1,10 +1,10 @@
-SPIDAR 3.1
+SPIDAR 3.2
 ==========
 1. Open chrome://extensions in Chrome, Edge or Brave (version 116 or later).
 2. Turn on "Developer mode".
 3. Choose "Load unpacked" and select this folder (the one with manifest.json).
-4. The welcome page opens. For free written answers, ask a
-   question on any page and press Download, or add your own AI provider.
+4. The welcome page opens. For free summaries, explanations
+   and answers, open Summary on any page and press Download, or add your own AI provider.
 
 Updating: replace the folder, press Reload on the extension card, then reload
 open pages.

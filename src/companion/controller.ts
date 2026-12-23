@@ -2,12 +2,13 @@
  * Coordinates one page: reader intent → engine calls → spider behaviour → view
  * state. The React view renders `state` and calls methods; it decides nothing.
  */
-import type { OverlookedNote, Suggestion } from '../core/api';
+import type { Suggestion } from '../core/api';
 import { call, onEvent, stream } from '../core/rpc';
 import type { PublicSettings } from '../core/settings';
 import { sleep, uid } from '../core/util';
 import type { ChatMessage, ChunkExplanationResult, ExplainLevel, WebSummaryResult } from '../types';
-import { overlooked, type BlockAttention, type ReadingSession } from '../gaze/attention';
+import type { ReadingSession } from '../gaze/attention';
+import { Coverage, missed, readable, verdicts, type MissedReport } from '../gaze/coverage';
 import type { GazeStatus } from '../gaze/types';
 import { phraseRange, type DomBlock } from '../page/extract';
 import type { PageSnapshot } from '../page/types';
@@ -16,6 +17,7 @@ import { SpiderActor } from '../spider/actor';
 import type { SpiderState } from '../spider/behavior';
 import type { Box } from '../spider/navigator';
 import { BUILT_IN, type DeviceStatus } from '../device/models';
+import { ON_DEVICE } from '../ai/onDevice';
 import { keyPoints } from '../page/keypoints';
 import type { HeatMode } from '../ui/heat';
 import { GazeSession, type GazeView } from './gazeSession';
@@ -29,9 +31,11 @@ export interface State {
   menu: boolean;
   panel: boolean;
   tab: Tab;
-  crawl: { done: number; total: number; paused: boolean; heading: string } | null;
+  crawl: { done: number; total: number; paused: boolean; heading: string; missed?: boolean } | null;
   summary: WebSummaryResult | null;
   explanations: ChunkExplanationResult[];
+  /** An explanation being written. */
+  explaining: { text: string; blockId?: string; so: string } | null;
   chat: ChatMessage[];
   streaming: string | null;
   suggestions: Suggestion[];
@@ -50,15 +54,16 @@ export interface State {
   device: DeviceStatus | null;
   /** Question to answer again once a model is ready. */
   waiting: string | null;
-  overlooked: { items: BlockAttention[]; notes: OverlookedNote[] | null } | null;
+  /** What the reader probably passed without reading. */
+  missed: MissedReport | null;
   toast: string | null;
   find: { query: string; count: number; index: number } | null;
 }
 
 const initial = (): State => ({
-  settings: null, spider: 'idle', menu: false, panel: false, tab: 'summary', crawl: null, summary: null, explanations: [], chat: [], streaming: null,
+  settings: null, spider: 'idle', menu: false, panel: false, tab: 'summary', crawl: null, summary: null, explanations: [], explaining: null, chat: [], streaming: null,
   suggestions: [], nudge: null, change: null, busy: null, error: null, selection: null, level: 'simple', follow: false,
-  gaze: { phase: 'off', calibration: null }, gazeView: null, heat: 'off', shown: null, device: null, waiting: null, overlooked: null, toast: null, find: null
+  gaze: { phase: 'off', calibration: null }, gazeView: null, heat: 'off', shown: null, device: null, waiting: null, missed: null, toast: null, find: null
 });
 
 export interface CompanionOptions {
@@ -88,9 +93,14 @@ export class Companion {
   private focusTimer = 0;
   private findRanges: Range[] = [];
   private epoch = 0;
+  private coverage = new Coverage();
+  private known = new Set<string>();
+  private lastInput = Date.now();
+  private summing: AbortController | null = null;
+  private writing: AbortController | null = null;
 
   constructor(private o: CompanionOptions) {
-    this.page = new PageModel(o.root, { changed: () => this.pageChanged(), navigated: () => this.navigated() });
+    this.page = new PageModel(o.root, { changed: () => this.pageChanged(), navigated: () => this.navigated(), active: () => Boolean(this.state.panel || this.gaze || this.state.follow || this.state.crawl || this.state.heat !== 'off') });
   }
 
   subscribe = (f: () => void) => {
@@ -119,6 +129,8 @@ export class Companion {
     listen(document, 'selectionchange', this.onSelection);
     listen(window, 'pointermove', (e: PointerEvent) => (this.pointerY = e.clientY), { passive: true });
     listen(window, 'keydown', this.onKey, true);
+    for (const e of ['scroll', 'wheel', 'pointermove', 'pointerdown', 'keydown', 'touchmove']) listen(window, e, () => (this.lastInput = Date.now()), { passive: true, capture: true });
+    this.watchReading();
     void call('gaze.status', null).then((g) => this.applyGaze(g), () => undefined);
     const t = window.setTimeout(() => void this.quietLook(), 25_000);
     this.off.push(() => clearTimeout(t));
@@ -128,6 +140,8 @@ export class Companion {
     this.off.forEach((f) => f());
     this.stopCrawl();
     this.asking?.abort();
+    this.summing?.abort();
+    this.writing?.abort();
     clearInterval(this.followTimer);
     void this.gaze?.destroy();
     this.actor?.destroy();
@@ -210,9 +224,19 @@ export class Companion {
   }
   setTab = (tab: Tab) => {
     this.set({ tab });
-    if (tab === 'ask' && !this.state.settings?.aiConfigured) void this.refreshDevice();
+    if (['ask', 'summary', 'explain'].includes(tab) && !this.state.settings?.aiConfigured) void this.refreshDevice();
+    if (tab === 'attention') this.updateMissed();
   };
-  setLevel = (level: ExplainLevel) => this.set({ level });
+  /** Choosing a level explains right away: the last passage again, or else the one being read. */
+  setLevel = (level: ExplainLevel) => {
+    this.set({ level });
+    const now = this.state.explaining || (this.state.explanations[0] && { text: this.state.explanations[0].chunkText, blockId: this.state.explanations[0].blockId });
+    if (!now) return void this.explainOnScreen();
+    const done = this.state.explanations.find((e) => e.chunkText === now.text && e.level === level);
+    if (!done) return void this.explain(now.text, now.blockId, level);
+    this.writing?.abort();
+    this.set({ explanations: [done, ...this.state.explanations.filter((e) => e !== done)] });
+  };
   dismissError = () => this.set({ error: null });
   dismissNudge = () => this.set({ nudge: null });
   dropSuggestion = (id: string) => this.set({ suggestions: this.state.suggestions.filter((s) => s.id !== id) });
@@ -266,6 +290,10 @@ export class Companion {
     this.epoch++;
     this.stopCrawl();
     this.asking?.abort();
+    this.summing?.abort();
+    this.writing?.abort();
+    this.coverage = new Coverage();
+    this.known.clear();
     this.marker.clear();
     this.actor?.release();
     this.engaged = false;
@@ -386,10 +414,8 @@ export class Companion {
     this.marker.clear();
     const stops = this.route(page, list);
     this.set({ crawl: { done: 0, total: stops.length, paused: false, heading: page.title }, error: null, summary: null });
-    // The summary is prepared while the spider walks, so the wait overlaps the reading.
-    let failure: any = null;
-    const save = this.state.settings!.memory.saveOnRead;
-    const summary = call('page.summarize', { page, save }).catch((e) => ((failure = e), null));
+    // The summary is written while the spider walks, so the wait overlaps the reading.
+    const summary = this.summarize(page);
     this.actor?.set('exploring', true);
     try {
       await this.walk(stops, ac.signal);
@@ -400,18 +426,58 @@ export class Companion {
     this.actor?.say(null);
     if (epoch !== this.epoch) return;
     if (ac.signal.aborted && !this.crawlSkip) {
+      this.summing?.abort();
       this.actor?.release();
       return this.set({ crawl: null });
     }
-    this.set({ crawl: null, busy: 'summary', panel: true, tab: 'summary' });
-    this.actor?.set('analyzing', true);
-    const r = await summary;
-    this.actor?.set('analyzing', false);
+    this.set({ crawl: null, panel: true, tab: 'summary' });
+    if (!this.state.settings?.aiConfigured) void this.refreshDevice();
     this.actor?.release();
+    await summary;
+  }
+
+  /** Writes the summary and shows each sentence as soon as it is there. */
+  private async summarize(page: PageSnapshot) {
+    this.summing?.abort();
+    const ac = (this.summing = new AbortController()), epoch = this.epoch, save = this.state.settings!.memory.saveOnRead;
+    const mine = () => epoch === this.epoch && this.summing === ac;
+    this.set({ busy: 'summary', error: null });
+    this.actor?.set('analyzing', true);
+    try {
+      const summary = await stream('page.summarize', { page, save }, (t) => mine() && this.set({ summary: JSON.parse(t) }), ac.signal);
+      if (!mine()) return;
+      this.set({ summary });
+      this.actor?.happen(save ? 'learning' : 'discovering');
+    } catch (e) {
+      if (mine()) this.fail(e);
+    } finally {
+      if (this.summing === ac) {
+        this.summing = null;
+        this.actor?.set('analyzing', false);
+        if (this.state.busy === 'summary') this.set({ busy: null });
+      }
+    }
+  }
+
+  /** The spider goes through what was passed too quickly, in page order. */
+  async walkMissed() {
+    this.updateMissed();
+    const list = this.state.missed?.sections.slice(0, 8) || [];
+    if (this.state.crawl || !list.length) return;
+    this.toggleMenu(false);
+    this.showSpider();
+    const order = new Map(this.page.blocks.map((b, i) => [b.id, i]));
+    const stops = list.map((m) => ({ b: this.page.get(m.blockId)!, text: m.quote })).filter((x) => x.b).sort((x, y) => order.get(x.b.id)! - order.get(y.b.id)!);
+    const ac = (this.crawlAbort = new AbortController()), epoch = this.epoch;
+    this.marker.clear();
+    this.set({ crawl: { done: 0, total: stops.length, paused: false, heading: 'What you may have missed', missed: true }, panel: false, error: null });
+    this.actor?.set('exploring', true);
+    await this.walk(stops, ac.signal, 'You may have missed this', 2600).catch(() => undefined);
+    for (const x of ['exploring', 'crawling', 'reading'] as const) this.actor?.set(x, false);
+    this.actor?.say(null);
     if (epoch !== this.epoch) return;
-    this.set({ busy: null, summary: r });
-    if (failure) return this.fail(failure);
-    this.actor?.happen(save ? 'learning' : 'discovering');
+    this.actor?.release();
+    this.set({ crawl: null, panel: true, tab: 'attention' });
   }
 
   /** Where the walk stops: every sentence worth remembering, and the headings that lead there. */
@@ -429,7 +495,7 @@ export class Companion {
     return stops.length ? stops : list.slice(0, 12).map((b) => ({ b }));
   }
 
-  private async walk(stops: { b: DomBlock; text?: string }[], signal: AbortSignal) {
+  private async walk(stops: { b: DomBlock; text?: string }[], signal: AbortSignal, caption = 'Key point', stay = 750) {
     const pace = () => 1 / (this.state.settings?.spider.speed || 1);
     const pauseIfAsked = async () => {
       while (this.state.crawl?.paused) await sleep(120, signal);
@@ -448,13 +514,13 @@ export class Companion {
       if (range) {
         await Promise.race([this.actor?.attend(() => lastLine(range), { grip: true }), sleep(4500 * pace(), signal)]);
         this.marker.add('key', range);
-        this.actor?.say('Key point');
+        this.actor?.say(caption);
       } else await Promise.race([this.actor?.attend(() => this.page.rect(b.id)), sleep(4500 * pace(), signal)]);
       this.actor?.set('crawling', false);
       this.actor?.set('reading', Boolean(range));
       await pauseIfAsked();
       // Without walking there is nothing between stops, so each one lasts longer.
-      await sleep(Math.max(this.actor?.reduced ? 1100 : 0, (range ? 750 : 260) * pace()), signal);
+      await sleep(Math.max(this.actor?.reduced ? 1100 : 0, (range ? stay : 260) * pace()), signal);
       this.actor?.set('reading', false);
     }
   }
@@ -476,19 +542,45 @@ export class Companion {
   // ── Explaining, asking, saving ───────────────────────────────────────────
 
   async explain(text: string, blockId?: string, level = this.state.level) {
-    this.open('explain');
-    this.set({ level, selection: null });
+    this.writing?.abort();
+    const ac = (this.writing = new AbortController()), epoch = this.epoch;
+    const mine = () => epoch === this.epoch && this.writing === ac;
+    if (!this.state.panel || this.state.tab !== 'explain') this.open('explain');
+    this.set({ level, selection: null, explaining: { text, blockId, so: '' }, error: null });
     const b = blockId ? this.page.get(blockId) : undefined;
     if (b) void this.actor?.attend(() => this.page.rect(b.id));
     const page = this.page.snapshot();
-    const r = await this.work('explain', 'thinking', async () => {
-      if (b?.kind === 'image') return call('page.explainImage', { page, blockId: b.id, image: await readImage(b.el), src: b.src, level });
-      return call('page.explain', { page, text: text.slice(0, 8000), blockId, index: page.blocks.findIndex((x) => x.id === blockId), level, save: this.state.settings!.memory.saveOnRead });
-    });
-    this.actor?.release();
-    if (!r) return;
-    this.set({ explanations: [r, ...this.state.explanations.filter((e) => e.chunkText !== r.chunkText || e.level !== r.level)].slice(0, 20) });
-    this.actor?.happen(r.neuronId ? 'learning' : 'discovering');
+    this.actor?.set('thinking', true);
+    try {
+      const r =
+        b?.kind === 'image'
+          ? await call('page.explainImage', { page, blockId: b.id, image: await readImage(b.el), src: b.src, level })
+          : await stream('page.explain', { page, text: text.slice(0, 8000), blockId, index: page.blocks.findIndex((x) => x.id === blockId), level, save: this.state.settings!.memory.saveOnRead }, (so) => mine() && this.set({ explaining: { text, blockId, so } }), ac.signal);
+      if (!mine()) return;
+      this.set({ explanations: [r, ...this.state.explanations.filter((e) => e.chunkText !== r.chunkText || e.level !== r.level)].slice(0, 20) });
+      this.actor?.happen(r.neuronId ? 'learning' : 'discovering');
+    } catch (e) {
+      if (mine()) this.fail(e);
+    } finally {
+      if (this.writing === ac) {
+        this.writing = null;
+        this.actor?.set('thinking', false);
+        this.actor?.release();
+        this.set({ explaining: null });
+      }
+    }
+  }
+  stopExplaining = () => {
+    this.writing?.abort();
+    this.set({ explaining: null });
+  };
+  /** Explains the passage in the middle of the screen. */
+  explainOnScreen() {
+    this.page.ensure();
+    const at = this.gaze?.where();
+    const b = this.page.focusBlock(at ? at.y : null, (x) => x.words > 12 && ['paragraph', 'list', 'quote', 'code'].includes(x.kind));
+    if (b) return this.explain(b.text, b.id);
+    this.toast('Scroll to some text first, or select it.');
   }
 
   async ask(question: string, focus?: string[], again = false) {
@@ -546,11 +638,14 @@ export class Companion {
   private deviceEvent(m: DeviceStatus['models'][0]) {
     const d = this.state.device;
     if (d) this.set({ device: { ...d, models: d.models.map((x) => (x.id === m.id ? m : x)) } });
-    if (m.phase !== 'ready' || !this.state.waiting) return;
+    if (m.phase !== 'ready') return;
     const q = this.state.waiting;
     void call('settings.public', null).then((s) => {
       this.applySettings(s);
-      if (s.aiConfigured && this.state.waiting === q) void this.ask(q, undefined, true);
+      if (!s.aiConfigured) return;
+      if (q && this.state.waiting === q) void this.ask(q, undefined, true);
+      // Quotes were all there was without a model. Now it can be put in simple words.
+      if (this.state.panel && this.state.summary?.generatedBy === ON_DEVICE && !this.summing) void this.summarize(this.page.snapshot());
     }, () => undefined);
   }
 
@@ -669,6 +764,7 @@ export class Companion {
     if (g.phase === 'running' && !this.gaze && this.state.settings) {
       this.showSpider();
       this.gaze = new GazeSession(this.page, this.state.settings.gaze, g.calibration, this.o.layer, (gazeView) => this.set({ gazeView }), () => undefined);
+      this.gaze.readMs = (id) => this.coverage.seen.get(id)?.readMs;
       this.gaze.busy = () => this.state.menu || Boolean(this.state.crawl) || this.typing();
     } else if (g.phase !== 'running' && g.phase !== 'starting' && this.gaze) {
       void this.gaze.destroy();
@@ -715,17 +811,55 @@ export class Companion {
     void this.gaze?.save(true);
   }
 
-  async reviewAttention() {
-    const s = this.session;
-    if (!s) return;
-    const items = overlooked(s);
-    this.set({ overlooked: { items, notes: null } });
-    if (!items.length || !this.state.settings!.gaze.overlookedAnalysis) return;
-    const notes = await this.work('overlooked', 'analyzing', () => call('page.overlooked', { page: this.page.snapshot(), blockIds: items.map((b) => b.id) }));
-    if (notes) {
-      this.set({ overlooked: { items, notes } });
-      this.actor?.happen('discovering');
-    }
+  // ── What was read and what was missed ────────────────────────────────────
+
+  /** Keeps time per passage while the page is in use. It stays in this tab unless a camera session is saved. */
+  private watchReading() {
+    let last = 0, since = 0, wait = 2500, fresh = 0;
+    const look = () => requestIdleCallback(() => this.page.ensure(), { timeout: 2000 });
+    const step = () => {
+      const now = Date.now(), dt = Math.min(1000, now - last);
+      last = now;
+      // The spider scrolls the page while it walks; that is not the reader reading.
+      if (document.hidden || !this.siteEnabled || this.state.crawl || this.state.menu) return;
+      if (!this.page.blocks.length) {
+        // Look at a page only once someone has stayed on it for a moment.
+        since ||= now;
+        if (now - since < wait) return;
+        since = 0;
+        wait = Math.min(60_000, wait * 2); // a page without text is not worth looking at again and again
+        return void look();
+      }
+      if (this.page.stale && now - fresh > 10_000) {
+        fresh = now;
+        look();
+      }
+      const at = this.gaze?.where();
+      if (at === false || (!at && now - this.lastInput > 60_000)) return;
+      this.coverage.tick(dt, this.page.targets(), { w: innerWidth, h: innerHeight }, at);
+    };
+    const t = window.setInterval(step, 500), u = window.setInterval(() => !document.hidden && this.state.panel && this.state.tab === 'attention' && this.updateMissed(), 3000);
+    this.off.push(() => (clearInterval(t), clearInterval(u)));
+  }
+  private onScreen = () => new Set(this.page.targets().map((t) => t.id));
+  updateMissed() {
+    this.page.ensure();
+    this.set({ missed: missed({ title: document.title.split(/\s[-–—|]\s/)[0], blocks: this.page.blocks }, (id) => this.coverage.seen.get(id), this.onScreen(), this.known) });
+  }
+  /** The reader says they know a section, so it is no longer listed. */
+  dropMissed(ids: string[]) {
+    ids.forEach((id) => this.known.add(id));
+    this.updateMissed();
+  }
+  /** Passages on screen with their state, for drawing beside the text. */
+  marks() {
+    const v = verdicts(this.page.blocks, (id) => this.coverage.seen.get(id), this.onScreen());
+    return this.page.targets().filter((t) => readable(t)).map((t) => ({ rect: t.rect, state: this.known.has(t.id) ? ('read' as const) : v.get(t.id) || 'ahead' }));
+  }
+  readingTime = (id: string) => this.coverage.seen.get(id);
+  /** Measured reading time, for tests and the panel. */
+  get readingTotal() {
+    return this.coverage.total;
   }
 }
 

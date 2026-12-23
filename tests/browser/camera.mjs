@@ -40,15 +40,16 @@ try {
   check('attention works without calibration', true);
   check('it says the position is a guess', /Not calibrated/.test(await panel.innerText()));
   await wait(7000);
-  await panel.getByRole('button', { name: 'Heatmap and path' }).click(); await wait(700);
+  await panel.getByRole('button', { name: 'Path' }).click(); await wait(700);
   await shot(p0, 'attention-rough');
   const stats = (await panel.innerText()).replace(/\s+/g, ' ');
   const pc = Number(/Usable[^0-9]*([0-9]+) s/i.exec(stats)?.[1] || /([0-9]+) s[^a-z]*usable/i.exec(stats)?.[1] || 0);
   check('usable seconds add up without calibration', pc >= 4, stats.slice(0, 420));
+  await panel.getByRole('button', { name: 'Close panel' }).click();
   check('the heatmap key warns about the error', /not calibrated/i.test(await p0.locator('.heatkey').innerText()));
+  await shot(p0, 'heat-key');
   await p0.locator('.heatkey').getByRole('button', { name: 'Hide' }).click();
   check('hiding removes the heatmap', (await p0.locator('.heat').count()) === 0);
-  await panel.getByRole('button', { name: 'Close panel' }).click();
   await app.bringToFront();
   const badge = await x.ctx.serviceWorkers()[0].evaluate(() => chrome.action.getBadgeText({}));
   check('toolbar badge shows the camera is on', badge === 'CAM', badge);
@@ -107,6 +108,7 @@ try {
   check('stopping releases the camera and clears the badge', true);
   const ses = await until('session saved', async () => (await rpc('sessions.list'))[0]);
   check('attention was mapped to real page passages', ses.blocks.some((b) => b.ms > 300), ses.blocks.filter((b) => b.ms > 0).map((b) => [b.kind, b.title.slice(0, 24), Math.round(b.ms)]));
+  check('the session keeps reading time per passage', ses.blocks.some((b) => b.readMs > 300));
   check('session keeps numbers only, no images', !/data:image|base64|Blob/.test(JSON.stringify(ses)));
   await app.goto(app.url().replace(/#.*/, '#attention')); await wait(700); await app.bringToFront();
   check('the saved session shows a heatmap of the page', await app.locator('.pagemap canvas').first().evaluate((c) => c.height > 100));

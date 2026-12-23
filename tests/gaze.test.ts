@@ -2,7 +2,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { fit, OneEuro, predict, type CalSample, type Model } from '../src/gaze/calibration';
-import { AttentionTracker, classify, hit, overlooked, summarizeSession, type Target } from '../src/gaze/attention';
+import { AttentionTracker, classify, expectedMs, hit, summarizeSession, type Target } from '../src/gaze/attention';
+import { Coverage, missed, verdicts } from '../src/gaze/coverage';
 import { geometry, RoughMap } from '../src/gaze/rough';
 import { fixationsOf, spread } from '../src/ui/heat';
 import { AutoScroll, type ScrollInput } from '../src/gaze/autoscroll';
@@ -72,18 +73,6 @@ test('dwell, uncertainty and loss are counted separately; saccades do not count'
   assert.equal(classify(B), 'limited');
 });
 
-test('overlooked sections are only named when tracking was good enough', () => {
-  const a = track(), targets = [T('a', 0), T('b', 200)];
-  a.register([{ id: 'a', kind: 'paragraph', text: 'A', words: 60 }, { id: 'b', kind: 'paragraph', text: 'B', words: 60 }]);
-  for (let t = 0; t < 10_000; t += 50) a.sample({ t: t + 1, face: true, x: 500, y: 50, confidence: 0.8 }, targets, { x: 0, y: 0 });
-  assert.equal(overlooked(a.session).length, 0);
-  for (let t = 10_000; t < 20_000; t += 50) a.sample({ t: t + 1, face: true, x: 500, y: 50, confidence: 0.8 }, targets, { x: 0, y: 0 });
-  assert.deepEqual(overlooked(a.session).map((b) => b.id), ['b']);
-  assert.ok(summarizeSession(a.session).reliability > 0.95);
-  a.session.lostMs += 100_000;
-  assert.equal(overlooked(a.session).length, 0);
-});
-
 const S = (o: Partial<ScrollInput> = {}): ScrollInput => ({ now: 10_000, enabled: true, y: 0.8, dwellMs: 200, blockDone: false, lastManualAt: 0, selecting: false, interacting: false, mediaPlaying: false, atEnd: false, resumeDelayMs: 2500, ...o });
 
 test('auto-scroll moves only on evidence', () => {
@@ -144,11 +133,56 @@ test('fixations are kept in page positions, in order, and add up to the tracked 
   assert.equal(fixationsOf({ heat: { cell: 48, width: 100, bins: { '1,2': 700 } } })[0].y, 120);
 });
 
-test('rough tracking never names overlooked passages', () => {
-  const a = track(), targets = [T('a', 0), T('b', 200)];
-  a.register([{ id: 'a', kind: 'paragraph', text: 'A', words: 60 }, { id: 'b', kind: 'paragraph', text: 'B', words: 60 }]);
-  for (let t = 0; t < 20_000; t += 50) a.sample({ t: t + 1, face: true, x: 500, y: 50, confidence: 0.8 }, targets, { x: 0, y: 0 });
-  assert.equal(overlooked(a.session).length, 1);
-  a.session.rough = true;
-  assert.equal(overlooked(a.session).length, 0);
+// ── What was missed ─────────────────────────────────────────────────────────
+
+const para = (id: string, n: number, section: string) => ({ id, kind: 'paragraph' as const, text: `${section} number ${id} says that the harbour of ${section} was founded in 18${id.replace(/\D/g, '').padStart(2, '0')} because ships needed shelter there. ${'More words follow here. '.repeat((n - 20) / 4)}`, words: n, section: ['Harbours', section] });
+/** A page of ten passages, 400 px each, read in an 800 px window at the given pace. */
+const page = { title: 'Harbours', blocks: Array.from({ length: 10 }, (_, i) => para(`p${i}`, 100, `Part ${Math.floor(i / 2)}`)) };
+const at = (top: number) => page.blocks.map((b, i) => ({ id: b.id, kind: b.kind, words: b.words, rect: { left: 200, right: 900, top: i * 400 - top, bottom: i * 400 + 390 - top } })).filter((b) => b.rect.bottom > 0 && b.rect.top < 800);
+const V = { w: 1200, h: 800 }, shown = (top: number) => new Set(at(top).map((b) => b.id));
+const stay = (c: Coverage, top: number, ms: number, gaze?: { x: number; y: number; errorPx: number }) => { for (let t = 0; t < ms; t += 500) c.tick(500, at(top), V, gaze); };
+const need = expectedMs(page.blocks[0]);
+
+test('reading at a normal pace misses nothing, and reading time adds up to the time spent', () => {
+  const c = new Coverage();
+  for (let top = 0; top <= 3200; top += 40) stay(c, top, need / 10);
+  const r = missed(page, (id) => c.seen.get(id), shown(3200));
+  assert.equal(r.passages, 0, JSON.stringify(r.sections.map((s) => s.blockIds)));
+  const sum = [...c.seen.values()].reduce((n, s) => n + s.readMs, 0);
+  assert.ok(Math.abs(sum - c.total) < 1, `${sum} of ${c.total}`);
+});
+
+test('what was scrolled past is missed, without a camera; what is ahead or on screen is not', () => {
+  const c = new Coverage();
+  stay(c, 0, need * 2.2);
+  stay(c, 800, 1500); // passes p2 and p3
+  stay(c, 1600, need * 2.2);
+  const r = missed(page, (id) => c.seen.get(id), shown(1600));
+  assert.deepEqual(r.sections.flatMap((s) => s.blockIds).sort(), ['p2', 'p3']);
+  assert.equal(r.sections[0].section, 'Part 1');
+  assert.ok(page.blocks.find((b) => b.id === r.sections[0].blockId)!.text.includes(r.sections[0].quote), 'quotes the page');
+  assert.equal(r.ahead, 4);
+  // Going back to it shows it as unread until it had its time.
+  assert.equal(verdicts(page.blocks, (id) => c.seen.get(id), shown(800)).get('p2'), 'skipped');
+  stay(c, 800, need * 2.2);
+  assert.equal(missed(page, (id) => c.seen.get(id), new Set()).sections.flatMap((s) => s.blockIds).includes('p2'), false);
+});
+
+test('jumping ahead lists what was never on screen, and "I know this" removes it', () => {
+  const c = new Coverage();
+  stay(c, 0, need * 2.2);
+  stay(c, 3200, need);
+  const r = missed(page, (id) => c.seen.get(id), shown(3200));
+  assert.deepEqual(r.sections.flatMap((s) => s.blockIds).sort(), ['p2', 'p3', 'p4', 'p5', 'p6', 'p7']);
+  assert.ok(r.sections.every((s) => s.shownMs === 0));
+  assert.equal(missed(page, (id) => c.seen.get(id), shown(3200), new Set(['p2', 'p3'])).sections.length, 2);
+});
+
+test('gaze sharpens the result by no more than its error allows', () => {
+  const sharp = new Coverage(), rough = new Coverage();
+  stay(sharp, 0, need, { x: 500, y: 200, errorPx: 80 });
+  stay(rough, 0, need, { x: 500, y: 200, errorPx: 400 });
+  const s = (c: Coverage, id: string) => c.seen.get(id)!.readMs / need;
+  assert.ok(s(sharp, 'p0') > 0.9 && s(sharp, 'p1') < 0.15, `${s(sharp, 'p0')} ${s(sharp, 'p1')}`);
+  assert.ok(s(rough, 'p1') > 0.2, String(s(rough, 'p1')));
 });

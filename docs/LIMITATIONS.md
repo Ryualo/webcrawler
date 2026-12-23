@@ -1,9 +1,10 @@
 # Limitations
 
 **AI**
-- Quality depends on the model you choose. Without one there are no explanations, outlines or image descriptions.
+- Quality depends on the model you choose. Without one there are no summaries in other words, no outlines and no image descriptions, and explanations are limited to shortening long sentences and naming terms.
 - **The free on-device models are small.** They get facts wrong, the 0.8B one often. SPIDAR gives them the passages that matter, names those passages, and warns when an answer has figures the passages lack or does not come from the page. It cannot catch every mistake.
-- They are not used for outlines, research reports or image descriptions, which are too hard for them. Page summaries stay in the page's own sentences, because in tests the 2B model mixed up facts when it condensed a page.
+- They are not used for outlines, research reports or image descriptions, which are too hard for them.
+- **Summaries by these models are rewritten one passage at a time**, because they mix facts up when they condense a whole page. Each sentence is checked for names, figures and comparisons the passage lacks, then read back against the passage by the model itself. After two failed tries the page's own sentence is shown in quotation marks. In a trial of six claims each model judged five correctly, so a wrong sentence can still get through. The 0.8B model gets things wrong noticeably more often than the 2B one. Press a point to see the passage behind it. Without a graphics card a summary took between one and four minutes on four server cores; its points appear one by one.
 - **Speed depends on the computer.** On four server cores without a graphics card, the 2B model took 36 seconds to begin an answer about a long article and 74 to finish it. With WebGPU it should be much faster; that has not been measured.
 - Chrome's built-in AI is supported as documented, but has not been tested here.
 - Prices and context sizes are shown only when the provider reports them. Token use is estimated when it is not reported.
@@ -12,9 +13,15 @@
 - The on-device embedding model is small and works best in English. Links by similarity will sometimes be wrong or missing. An embedding model from a provider does better.
 - Contradictions are found by differing figures in similar sentences. Contradictions in words need "Name relationships with AI".
 
+**What you may have missed**
+- It is worked out from time on screen and a typical reading speed (about 240 words a minute). Someone who reads fast will see passages listed that they did read; **I know this** removes them.
+- Without the camera it cannot tell reading from looking away, except that it stops counting after a minute without any input.
+- Counting starts a few seconds after a page opens and starts over when you leave or reload it.
+- "Most important" is judged by where a sentence stands and which words it shares with the page, not by understanding it.
+
 **Camera Mode**
 - A webcam gives a rough estimate, often off by 100 pixels or more. It can suggest which section you looked at, not which word.
-- **Without calibration it is a guess** from the turn of head and eyes, centred on your own average. It tells the upper part of a page from the lower, and improves as you click, because people look at what they click. It is labelled rough everywhere and never names skipped sections.
+- **Without calibration it is a guess** from the turn of head and eyes, centred on your own average. It tells the upper part of a page from the lower, and improves as you click, because people look at what they click. It is labelled rough everywhere, and what you may have missed then rests mainly on time on screen.
 - Calibration errors are measured on the calibration dots. Real reading is usually somewhat worse.
 - The heatmap is smoothed to the size of the error. A red spot means "somewhere around here".
 - Glasses, low light, head movement, a second monitor or changing seat make it worse. Recalibrate after a change.
