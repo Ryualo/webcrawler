@@ -24,6 +24,7 @@
 - **Without calibration it is a guess** from the turn of head and eyes, centred on your own average. It tells the upper part of a page from the lower, and improves as you click, because people look at what they click. It is labelled rough everywhere, and what you may have missed then rests mainly on time on screen.
 - Calibration errors are measured on the calibration dots. Real reading is usually somewhat worse.
 - The heatmap is smoothed to the size of the error. A red spot means "somewhere around here".
+- More training helps up to a point. In a simulation a second round cut the error from about 64 to 54 pixels; real gains depend on the camera, the light and the reader, and have not been measured. Corrections learned from clicks last until the camera work ends.
 - Glasses, low light, head movement, a second monitor or changing seat make it worse. Recalibrate after a change.
 - "Estimated reading" is time on a passage compared with a typical reading speed. It says nothing about understanding, which is recorded only when you answer.
 - The heatmap follows the page's own scrolling. It is less exact in pages that scroll inside a box, and shifts if the page has changed since a saved session.

@@ -57,62 +57,112 @@ function peak(key: object, f: Fixation[], sigma: number): number {
   return max;
 }
 
+/** Page pixels per canvas pixel. The spots are far wider than this, so stretching it back looks the same and costs 64 times less. */
+const COARSE = 8;
+
+/** Paints part of the page, given in page pixels, onto a tiny canvas that is meant to be stretched. */
+function paint(c: HTMLCanvasElement, f: Fixation[], errorPx: number | null, area: { x: number; y: number; w: number; h: number }, cell = COARSE) {
+  const w = Math.max(1, Math.ceil(area.w / cell)), h = Math.max(1, Math.ceil(area.h / cell)), sigma = spread(errorPx), max = peak(f, f, sigma), r = sigma / cell, R = r * 3, e = -1 / (2 * r * r);
+  const field = new Float32Array(w * h), row = new Float32Array(Math.ceil(R * 2) + 2);
+  for (const p of f) {
+    const x = (p.x - area.x) / cell - 0.5, y = (p.y - area.y) / cell - 0.5;
+    if (x < -R || y < -R || x > w + R || y > h + R) continue;
+    const x0 = Math.max(0, Math.ceil(x - R)), x1 = Math.min(w - 1, Math.floor(x + R)), y0 = Math.max(0, Math.ceil(y - R)), y1 = Math.min(h - 1, Math.floor(y + R));
+    // A round spot is one curve across times the same curve down.
+    for (let i = x0; i <= x1; i++) row[i - x0] = Math.exp((i - x) ** 2 * e);
+    for (let j = y0; j <= y1; j++) {
+      const k = (p.ms / max) * Math.exp((j - y) ** 2 * e), at = j * w;
+      for (let i = x0; i <= x1; i++) field[at + i] += k * row[i - x0];
+    }
+  }
+  if (c.width !== w || c.height !== h) (c.width = w), (c.height = h);
+  const g = c.getContext('2d')!, img = g.createImageData(w, h), d = img.data;
+  for (let i = 0, o = 0; i < field.length; i++, o += 4) {
+    if (field[i] < 0.01) continue;
+    const l = Math.min(255, Math.round(field[i] ** 0.8 * 255)) * 4;
+    d[o] = LUT[l]; d[o + 1] = LUT[l + 1]; d[o + 2] = LUT[l + 2]; d[o + 3] = LUT[l + 3];
+  }
+  g.putImageData(img, 0, 0);
+}
+
+/**
+ * The heatmap over a live page. It lies in the page itself, so the browser
+ * scrolls it together with the text and no script runs for that. It covers one
+ * screen above and below, and is painted again only for new data or further on.
+ */
+export class HeatLayer {
+  private host = document.createElement('div');
+  private canvas = document.createElement('canvas');
+  private key = '';
+  private from = 0;
+  private to = 0;
+  private raf = 0;
+  /** How often it was painted, for tests. */
+  paints = 0;
+
+  constructor(private source: () => { s: Pick<ReadingSession, 'fixations' | 'heat' | 'calibrationErrorPx'>; fit: number } | null, open: boolean) {
+    this.host.style.cssText = 'all:initial;position:absolute;top:0;left:0;width:0;height:0;pointer-events:none;z-index:2147482999';
+    this.canvas.className = 'heat';
+    this.canvas.setAttribute('aria-hidden', 'true');
+    this.host.attachShadow({ mode: open ? 'open' : 'closed' }).append(this.canvas);
+    document.documentElement.append(this.host);
+    addEventListener('scroll', this.onScroll, { passive: true });
+    addEventListener('resize', this.update);
+    this.update();
+  }
+
+  /** Whether what is painted reaches a bit past the screen in both directions. */
+  private covers = (H: number) => {
+    const near = innerHeight * 0.3;
+    return this.to > 0 && (this.from === 0 || scrollY - near >= this.from) && (this.to >= H - 1 || scrollY + innerHeight + near <= this.to);
+  };
+  private onScroll = () => {
+    if (!this.covers(document.scrollingElement!.scrollHeight)) this.raf ||= requestAnimationFrame(this.update);
+  };
+
+  update = () => {
+    this.raf = 0;
+    const d = document.hidden ? null : this.source();
+    if (!d) return;
+    const f = fixationsOf(d.s), sc = document.scrollingElement!, W = sc.clientWidth, H = sc.scrollHeight, last = f[f.length - 1];
+const inside = this.covers(H);
+    if (!inside) (this.from = Math.max(0, Math.round(scrollY - innerHeight))), (this.to = Math.min(H, Math.round(scrollY + innerHeight * 2)));
+    const key = [this.from, this.to, W, d.fit, f.length, d.s.calibrationErrorPx, last && Math.round(last.ms / 60), last && Math.round(last.x / 6), last && Math.round(last.y / 6)].join();
+    if (key === this.key) return;
+    this.key = key;
+    this.paints++;
+    // The page's own layout may shift where an absolute element starts.
+    const at = this.host.getBoundingClientRect(), h = this.to - this.from;
+    paint(this.canvas, f, d.s.calibrationErrorPx, { x: 0, y: this.from / d.fit, w: W / d.fit, h: h / d.fit }, COARSE / d.fit);
+    this.canvas.dataset.paints = String(this.paints);
+    this.canvas.style.cssText = `position:absolute;display:block;left:${-(at.left + scrollX)}px;top:${this.from - (at.top + scrollY)}px;width:${W}px;height:${h}px;pointer-events:none`;
+  };
+
+  destroy() {
+    cancelAnimationFrame(this.raf);
+    removeEventListener('scroll', this.onScroll);
+    removeEventListener('resize', this.update);
+    this.host.remove();
+  }
+}
+
 const small = typeof document === 'undefined' ? null : document.createElement('canvas');
 
-export function drawHeat(c: HTMLCanvasElement, s: Pick<ReadingSession, 'fixations' | 'heat' | 'calibrationErrorPx'>, offset: { x: number; y: number }, scale: number, mode: HeatMode, dpr = 1) {
+/** The whole page in miniature, for the app. */
+export function drawHeat(c: HTMLCanvasElement, s: Pick<ReadingSession, 'fixations' | 'heat' | 'calibrationErrorPx'>, scale: number, mode: HeatMode, dpr = 1) {
   const g = c.getContext('2d')!, f = fixationsOf(s);
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, c.width, c.height);
   if (!f.length || mode === 'off' || !small) return;
-  const W = c.width / dpr, H = c.height / dpr;
-  const sigma = spread(s.calibrationErrorPx), max = peak(f, f, sigma);
-  // Work at a quarter of the resolution: the picture is smooth anyway.
-  const q = 0.25, w = Math.ceil(W * q), h = Math.ceil(H * q), k = scale * q, r = sigma * k;
-  const field = new Float32Array(w * h);
-  const at = (x: Fixation) => ({ x: (x.x - offset.x) * k, y: (x.y - offset.y) * k });
-  const spot = (x: number, y: number, amount: number, rad: number) => {
-    const R = rad * 3;
-    if (x < -R || y < -R || x > w + R || y > h + R) return;
-    const x0 = Math.max(0, Math.floor(x - R)), x1 = Math.min(w - 1, Math.ceil(x + R)), y0 = Math.max(0, Math.floor(y - R)), y1 = Math.min(h - 1, Math.ceil(y + R));
-    const e = -1 / (2 * rad * rad);
-    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) field[j * w + i] += amount * Math.exp(((i - x) ** 2 + (j - y) ** 2) * e);
-  };
-  for (const x of f) {
-    const p = at(x);
-    spot(p.x, p.y, x.ms / max, r);
-  }
-  // Trails between places the gaze moved through, always in the cool part of the scale.
-  const trail = new Float32Array(w * h), tr = Math.max(1.4, 9 * k), near = tr * 2.2;
-  for (let i = 1; i < f.length; i++) {
-    if (!linked(f[i - 1], f[i])) continue;
-    const a = at(f[i - 1]), b = at(f[i]), len = Math.hypot(b.x - a.x, b.y - a.y);
-    if (Math.min(a.y, b.y) > h || Math.max(a.y, b.y) < 0 || len < 1) continue;
-    const n = Math.min(400, Math.ceil(len / (tr * 0.6)));
-    for (let u = 0; u <= n; u++) {
-      const x = a.x + ((b.x - a.x) * u) / n, y = a.y + ((b.y - a.y) * u) / n;
-      for (let J = Math.max(0, Math.floor(y - near)); J <= Math.min(h - 1, y + near); J++)
-        for (let I = Math.max(0, Math.floor(x - near)); I <= Math.min(w - 1, x + near); I++) {
-          const v = 0.24 * Math.exp(-((I - x) ** 2 + (J - y) ** 2) / (2 * tr * tr)), z = J * w + I;
-          if (v > trail[z]) trail[z] = v;
-        }
-    }
-  }
-  small.width = w;
-  small.height = h;
-  const sg = small.getContext('2d')!, img = sg.createImageData(w, h);
-  for (let i = 0; i < field.length; i++) {
-    const v = Math.max(field[i], Math.min(0.34, field[i] * 0.5 + trail[i])), l = Math.min(255, Math.round(v ** 0.8 * 255)) * 4;
-    img.data.set(LUT.subarray(l, l + 4), i * 4);
-  }
-  sg.putImageData(img, 0, 0);
-  g.imageSmoothingEnabled = true;
+  paint(small, f, s.calibrationErrorPx, { x: 0, y: 0, w: c.width / dpr / scale, h: c.height / dpr / scale });
   g.imageSmoothingQuality = 'high';
-  g.drawImage(small, 0, 0, w, h, 0, 0, (w / q) * dpr, (h / q) * dpr);
-  if (mode === 'path') drawPath(g, f, offset, scale, dpr, H);
+  g.drawImage(small, 0, 0, small.width * COARSE * scale * dpr, small.height * COARSE * scale * dpr);
+  if (mode === 'path') drawPath(c, f, { x: 0, y: 0 }, scale, dpr);
 }
 
 /** Numbered stops in reading order. Only the longer rests get a number, or the page disappears under them. */
-function drawPath(g: CanvasRenderingContext2D, f: Fixation[], offset: { x: number; y: number }, scale: number, dpr: number, H: number) {
+export function drawPath(c: HTMLCanvasElement, f: Fixation[], offset: { x: number; y: number }, scale: number, dpr: number) {
+  const g = c.getContext('2d')!, H = c.height / dpr;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   const stops: Fixation[] = [];
   for (const x of f) {

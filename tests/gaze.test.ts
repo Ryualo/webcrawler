@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { fit, OneEuro, predict, type CalSample, type Model } from '../src/gaze/calibration';
 import { AttentionTracker, classify, expectedMs, hit, summarizeSession, type Target } from '../src/gaze/attention';
 import { Coverage, missed, verdicts } from '../src/gaze/coverage';
-import { geometry, RoughMap } from '../src/gaze/rough';
+import { Drift, geometry, RoughMap } from '../src/gaze/rough';
 import { fixationsOf, spread } from '../src/ui/heat';
 import { AutoScroll, type ScrollInput } from '../src/gaze/autoscroll';
 
@@ -185,4 +185,44 @@ test('gaze sharpens the result by no more than its error allows', () => {
   const s = (c: Coverage, id: string) => c.seen.get(id)!.readMs / need;
   assert.ok(s(sharp, 'p0') > 0.9 && s(sharp, 'p1') < 0.15, `${s(sharp, 'p0')} ${s(sharp, 'p1')}`);
   assert.ok(s(rough, 'p1') > 0.2, String(s(rough, 'p1')));
+});
+
+// ── Training ────────────────────────────────────────────────────────────────
+
+/** An eye with a bend in it, as webcams see: the miss differs from corner to corner. */
+const bent = (x: number, y: number, noise: number, shift = 0) => { const v = eye(x + shift + 0.05 * Math.sin(y * 5), y + shift + 0.05 * Math.sin(x * 6), noise); return v; };
+const round = (pts: number[][], noise: number, shift = 0): CalSample[] => pts.flatMap(([x, y], point) => { const wobble = [rnd() * noise, rnd() * noise]; return Array.from({ length: 16 }, () => { const v = bent(x, y, noise / 2, shift); v[0] += wobble[0]; v[1] += wobble[1]; return { v, x, y, point }; }); });
+const MAIN = [[0.5, 0.5], [0.06, 0.08], [0.94, 0.08], [0.94, 0.92], [0.06, 0.92], [0.5, 0.08], [0.94, 0.5], [0.5, 0.92], [0.06, 0.5], [0.28, 0.3], [0.72, 0.3], [0.72, 0.7], [0.28, 0.7]];
+const MORE = [[0.5, 0.42], [0.17, 0.18], [0.83, 0.18], [0.83, 0.82], [0.17, 0.82], [0.38, 0.12], [0.62, 0.12], [0.94, 0.3], [0.94, 0.7], [0.62, 0.9], [0.38, 0.9], [0.06, 0.7], [0.06, 0.3]];
+const spotsAll = [0.15, 0.35, 0.55, 0.75, 0.9].flatMap((x) => [0.15, 0.35, 0.55, 0.75, 0.9].map((y) => [x, y]));
+const missOf = (at: (v: number[]) => { x: number; y: number }, shift = 0) => spotsAll.reduce((n, [x, y]) => { const p = at(bent(x, y, 0, shift)); return n + Math.hypot((p.x - x) * 1440, (p.y - y) * 900); }, 0) / spotsAll.length;
+
+test('training again adds to the last round and is more exact than starting over', () => {
+  let once = 0, twice = 0;
+  for (let i = 0; i < 12; i++) {
+    const a = fit(round(MAIN, 0.012), screen) as Model, more = round(MORE, 0.012), alone = fit(more, screen) as Model, b = fit(more, screen, a.samples) as Model;
+    once += (missOf((v) => predict(a, v)) + missOf((v) => predict(alone, v))) / 2;
+    twice += missOf((v) => predict(b, v));
+  }
+  assert.ok(twice < once * 0.9, `${Math.round(once / 12)} px once, ${Math.round(twice / 12)} px twice`);
+  console.log(`# simulated training: ${Math.round(once / 12)} px after one round, ${Math.round(twice / 12)} px after two`);
+});
+
+test('an earlier round from another seat is dropped, and old rounds do not pile up', () => {
+  const a = fit(round(MAIN, 0.004, 0.5), screen) as Model, b = fit(round(MORE, 0.004), screen, a.samples) as Model;
+  assert.equal(b.report.points, 13);
+  let m = b;
+  for (let i = 0; i < 6; i++) m = fit(round(i % 2 ? MORE : MAIN, 0.004), screen, m.samples) as Model;
+  assert.ok(new Set(m.samples!.map((x) => x.point)).size <= 52);
+});
+
+test('clicks correct a calibrated map where they were made, and measure its error', () => {
+  const m = fit(round(MAIN, 0.004), screen) as Model, d = new Drift(), moved = 0.06;
+  const before = missOf((v) => predict(m, v), moved);
+  assert.equal(d.errorPx(screen), null);
+  for (let i = 0; i < 30; i++) { const x = 0.1 + 0.08 * ((i * 7) % 11), y = 0.1 + 0.08 * ((i * 4) % 11); d.learn(predict(m, bent(x, y, 0.002, moved)), { x, y }); }
+  const after = missOf((v) => d.fix(predict(m, v)), moved);
+  assert.ok(after < before * 0.5, `${Math.round(before)} px before, ${Math.round(after)} px after`);
+  assert.ok(d.errorPx(screen)! < before);
+  console.log(`# simulated clicks after moving: ${Math.round(before)} px before, ${Math.round(after)} px after 30`);
 });

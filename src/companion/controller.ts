@@ -763,7 +763,7 @@ export class Companion {
     this.set({ gaze: g });
     if (g.phase === 'running' && !this.gaze && this.state.settings) {
       this.showSpider();
-      this.gaze = new GazeSession(this.page, this.state.settings.gaze, g.calibration, this.o.layer, (gazeView) => this.set({ gazeView }), () => undefined);
+      this.gaze = new GazeSession(this.page, this.state.settings.gaze, g.calibration, this.o.layer, this.onGaze, () => undefined);
       this.gaze.readMs = (id) => this.coverage.seen.get(id)?.readMs;
       this.gaze.busy = () => this.state.menu || Boolean(this.state.crawl) || this.typing();
     } else if (g.phase !== 'running' && g.phase !== 'starting' && this.gaze) {
@@ -773,6 +773,18 @@ export class Companion {
       this.set({ gazeView: null });
       if (g.phase === 'error') this.actor?.happen('warning');
     } else if (this.gaze && g.calibration) this.gaze.tracker.session.calibrationErrorPx = g.calibration.errorPx;
+  }
+  private gazeAt = 0;
+  /** Estimates come many times a second. The panel only needs a few, and drawing all of them made slow computers stutter. */
+  private onGaze = (v: GazeView) => {
+    const p = this.state.gazeView, now = Date.now();
+    if (p && p.note === v.note && p.rough === v.rough && p.scroll === v.scroll && now - this.gazeAt < 500) return;
+    this.gazeAt = now;
+    this.set({ gazeView: v });
+  };
+  /** Whether the shadow tree may be looked into: only in tests. */
+  get open_() {
+    return Boolean(this.o.host?.shadowRoot);
   }
   private lastSession: ReadingSession | null = null;
   get session(): ReadingSession | null {

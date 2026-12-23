@@ -9,7 +9,7 @@ import type { Companion, State, Tab } from './controller';
 import { DeviceModels } from '../ui/setup';
 import { ON_DEVICE } from '../ai/onDevice';
 import { tidy } from '../page/keypoints';
-import { drawHeat, drawMarks, HEAT_CSS, MARKS, type HeatMode } from '../ui/heat';
+import { drawMarks, drawPath, fixationsOf, HEAT_CSS, HeatLayer, MARKS, type HeatMode } from '../ui/heat';
 import { dur } from '../ui/bits';
 
 const LEVELS: [ExplainLevel, string][] = [['simple', 'Simple'], ['detailed', 'Detailed'], ['technical', 'Technical'], ['steps', 'Steps'], ['example', 'Example']];
@@ -37,7 +37,17 @@ export function View({ c }: { c: Companion }) {
 
 function Heat({ c, s }: P) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // The page may be another width than when it was read; keep spots over the same part of it.
+  const fit = () => (c.state.shown && c.drawn?.heat.width ? document.documentElement.scrollWidth / c.drawn.heat.width : 1);
+  const spots = s.heat === 'heat' || s.heat === 'path', lines = s.heat !== 'heat';
   useEffect(() => {
+    if (!spots) return;
+    const l = new HeatLayer(() => (c.drawn ? { s: c.drawn, fit: fit() } : null), c.open_);
+    const t = setInterval(l.update, 500);
+    return () => (clearInterval(t), l.destroy());
+  }, [c, spots, s.shown]);
+  useEffect(() => {
+    if (!lines) return;
     let raf = 0;
     const draw = () => {
       raf = 0;
@@ -46,10 +56,10 @@ function Heat({ c, s }: P) {
       const k = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * k), h = Math.round(innerHeight * k);
       if (el.width !== w || el.height !== h) (el.width = w), (el.height = h);
       if (c.state.heat === 'missed') return drawMarks(el, c.marks(), k);
-      if (!ses) return;
-      // The page may be another width than when it was read; keep spots over the same part of it.
-      const fit = c.state.shown && ses.heat.width ? document.documentElement.scrollWidth / ses.heat.width : 1;
-      drawHeat(el, ses, { x: scrollX / fit, y: scrollY / fit }, fit, c.state.heat, k);
+      el.getContext('2d')!.setTransform(1, 0, 0, 1, 0, 0);
+      el.getContext('2d')!.clearRect(0, 0, w, h);
+      const z = fit();
+      if (ses) drawPath(el, fixationsOf(ses), { x: scrollX / z, y: scrollY / z }, z, k);
     };
     const ask = () => (raf ||= requestAnimationFrame(draw));
     ask();
@@ -58,7 +68,7 @@ function Heat({ c, s }: P) {
     addEventListener('resize', ask);
     return () => (clearInterval(t), removeEventListener('scroll', ask), removeEventListener('resize', ask), cancelAnimationFrame(raf));
   }, [c, s.heat, s.shown]);
-  return <canvas ref={ref} className="heat" aria-hidden="true" />;
+  return lines ? <canvas ref={ref} className="marks" aria-hidden="true" /> : null;
 }
 
 const HEAT_MODES: [HeatMode, string][] = [['off', 'Off'], ['missed', 'What I missed'], ['heat', 'Heatmap'], ['path', 'Path']];
@@ -458,6 +468,7 @@ function Attention({ c, s }: P) {
           <div className="row" style={{ justifyContent: 'space-between' }}><span role="status" style={{ fontWeight: 600 }}>{title}</span><span className="hint num">{silent ? '' : `Confidence ${Math.round((v?.confidence || 0) * 100)}%`}</span></div>
           <div className={`bar ${(v?.confidence || 0) < min ? 'low' : ''}`}><i style={{ width: `${(v?.confidence || 0) * 100}%` }} /></div>
           {help && <p className="hint">{help}</p>}
+          {v && !v.rough && !silent && <div className="row wrap"><span className="hint">Off by about {v.errorPx} px. Each round of training and each click makes it sharper.</span><button className="btn small" onClick={() => c.openApp('camera')}>Train more, 30 seconds</button></div>}
           {v?.rough && !silent && <div className="note warn stack tight"><p>{v.measured ? `Not calibrated. Checked against your clicks, it is off by about ${v.errorPx} px.` : 'Not calibrated, so this is a guess from your head and eyes. It improves as you click around the page.'}</p><div><button className="btn small" onClick={() => c.openApp('camera')}>Calibrate, 30 seconds</button></div></div>}
           <div className="row wrap" style={{ marginTop: 4 }}>
             <button className="btn small" aria-pressed={s.settings!.gaze.autoScroll} onClick={() => c.setAutoScroll(!s.settings!.gaze.autoScroll)}>Auto-scroll</button>

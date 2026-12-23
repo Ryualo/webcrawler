@@ -44,7 +44,7 @@ function PageMap({ s }: { s: ReadingSession }) {
     c.width = W * k * dpr; c.height = H * k * dpr;
     const heat = document.createElement('canvas');
     heat.width = c.width; heat.height = c.height;
-    drawHeat(heat, s, { x: 0, y: 0 }, k, mode, dpr);
+    drawHeat(heat, s, k, mode, dpr);
     g.scale(dpr, dpr);
     g.fillStyle = '#f3f5f7'; g.fillRect(0, 0, W * k, H * k);
     for (const b of blocks) {

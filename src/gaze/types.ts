@@ -9,8 +9,11 @@ export interface GazeStatus {
 }
 
 export interface CalibrationReport {
+  /** Over all rounds of training that were used. */
   points: number;
   samples: number;
+  /** How many times it was trained. */
+  round?: number;
   /** Held-out average error in screen pixels. */
   errorPx: number;
   /** Rough angle at a normal viewing distance. */

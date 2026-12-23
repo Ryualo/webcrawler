@@ -16,6 +16,8 @@ export interface Model {
   wx: number[];
   wy: number[];
   report: CalibrationReport;
+  /** What it was trained on, so the next round adds to it. Eye numbers only. */
+  samples?: CalSample[];
 }
 
 /** Eyes dominate; the curve and head terms correct them. */
@@ -82,25 +84,35 @@ export function clean(samples: CalSample[]): CalSample[] {
   return out;
 }
 
-/** Error is measured by leaving out one target at a time, never on training data. */
-export function fit(all: CalSample[], screen: ScreenBox): Model | { error: string } {
+/** Points remembered over all rounds of training. */
+const REMEMBER = 52;
+
+/**
+ * Error is measured by leaving out one target at a time, never on training
+ * data. Earlier rounds are used only when they make this round's points come
+ * out better; after moving to another seat they do not.
+ */
+export function fit(all: CalSample[], screen: ScreenBox, earlier: CalSample[] = []): Model | { error: string } {
   const s = clean(all), points = [...new Set(s.map((x) => x.point))].filter((p) => s.filter((x) => x.point === p).length >= 5);
   const use = s.filter((x) => points.includes(x.point));
   if (points.length < 5) return { error: `Only ${points.length} calibration points had a clear view of your eyes. Face the camera with light in front of you and try again.` };
-  let best = { lambda: 0.01, err: Infinity };
-  for (const lambda of [0.001, 0.01, 0.05, 0.2]) {
-    let sum = 0;
-    for (const p of points) {
-      const m = fitRaw(use.filter((x) => x.point !== p), lambda), held = use.filter((x) => x.point === p);
-      const mx = held.reduce((a, x) => a + predict(m, x.v).x, 0) / held.length, my = held.reduce((a, x) => a + predict(m, x.v).y, 0) / held.length;
-      sum += Math.hypot((mx - held[0].x) * screen.w, (my - held[0].y) * screen.h);
+  let best = { lambda: 0.01, err: Infinity, old: [] as CalSample[] };
+  for (const old of earlier.length ? [[], earlier] : [[]])
+    for (const lambda of [0.001, 0.01, 0.05, 0.2]) {
+      let sum = 0;
+      for (const p of points) {
+        const m = fitRaw([...old, ...use.filter((x) => x.point !== p)], lambda), held = use.filter((x) => x.point === p);
+        const mx = held.reduce((a, x) => a + predict(m, x.v).x, 0) / held.length, my = held.reduce((a, x) => a + predict(m, x.v).y, 0) / held.length;
+        sum += Math.hypot((mx - held[0].x) * screen.w, (my - held[0].y) * screen.h);
+      }
+      if (sum / points.length < best.err) best = { lambda, err: sum / points.length, old };
     }
-    if (sum / points.length < best.err) best = { lambda, err: sum / points.length };
-  }
-  const rel = best.err / Math.hypot(screen.w, screen.h);
+  const rel = best.err / Math.hypot(screen.w, screen.h), shift = best.old.reduce((n, x) => Math.max(n, x.point + 1), 0);
+  const samples = [...best.old, ...use.map((x) => ({ ...x, point: x.point + shift }))], ids = [...new Set(samples.map((x) => x.point))], drop = new Set(ids.slice(0, Math.max(0, ids.length - REMEMBER)));
   return {
-    ...fitRaw(use, best.lambda),
-    report: { points: points.length, samples: use.length, errorPx: Math.round(best.err), quality: rel < 0.06 ? 'good' : rel < 0.13 ? 'usable' : 'poor', at: Date.now(), screen }
+    ...fitRaw(samples, best.lambda),
+    samples: samples.filter((x) => !drop.has(x.point)),
+    report: { points: ids.length, samples: samples.length, errorPx: Math.round(best.err), quality: rel < 0.06 ? 'good' : rel < 0.13 ? 'usable' : 'poor', at: Date.now(), screen }
   };
 }
 

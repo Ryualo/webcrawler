@@ -23,7 +23,7 @@ app, popup ─────────────┤
 | `src/gaze` | `features`, `calibration`: face to screen point. `rough`: the same without calibration, corrected by clicks. `attention`: point to reading estimate. `coverage`: time on screen to read, skimmed or not read; works without the camera. `autoscroll`: whether the page may move |
 | `src/research` | Crawl rules, robots.txt, HTML extraction, change detection, reports |
 | `src/companion` | One controller per page, and its view |
-| `src/ui` | Shared parts. `heat`: the heatmap drawing, used on pages and in the app |
+| `src/ui` | Shared parts. `heat`: the heatmap drawing, used on pages and in the app. On a page it is a small canvas laid into the page and stretched, so scrolling runs no script |
 | `src/app` | The full-page app and popup |
 
 ## Decisions
