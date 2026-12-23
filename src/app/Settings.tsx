@@ -63,7 +63,6 @@ export function Settings() {
       <section className="stack"><div><h2>Attention</h2><p className="sub">Used only while Camera Mode runs. <a href="#camera">Set up Camera Mode</a></p></div>
         <Switch on={s.gaze.showCursor} set={(v) => edit((x) => (x.gaze.showCursor = v))} label="Show the estimated gaze" hint="The ring is as wide as the measured error." />
         <Switch on={s.gaze.autoScroll} set={(v) => edit((x) => (x.gaze.autoScroll = v))} label="Scroll as I read" hint="Moves only while your gaze is confidently low on the screen. Any input or lost tracking stops it, and Esc turns it off." />
-        <Switch on={s.gaze.overlookedAnalysis} set={(v) => edit((x) => (x.gaze.overlookedAnalysis = v))} label="Explain sections that got limited attention" hint="Sends those passages to your AI provider when you press Review." />
         <div className="half">
           <label><span className="label">Scroll speed, pixels per second</span><input className="field num" type="number" min={10} max={200} step={5} value={s.gaze.autoScrollSpeed} onChange={(e) => edit((x) => (x.gaze.autoScrollSpeed = n(e.target.value, 40)))} /></label>
           <label><span className="label">Resume after, in seconds</span><input className="field num" type="number" min={0.5} max={15} step={0.5} value={s.gaze.resumeDelayMs / 1000} onChange={(e) => edit((x) => (x.gaze.resumeDelayMs = n(e.target.value, 2.5) * 1000))} /></label>

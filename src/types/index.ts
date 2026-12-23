@@ -65,6 +65,8 @@ export interface WebSummaryResult {
   bulletSections?: string[];
   /** The page's own sentence behind each bullet. */
   bulletQuotes?: string[];
+  /** Sentences still being written. */
+  pending?: number;
 }
 
 export interface ChunkExplanationResult {
@@ -81,6 +83,7 @@ export interface ChunkExplanationResult {
   /** Page block the explanation belongs to, so the UI can jump back to it. */
   blockId?: string;
   generatedBy?: string;
+  caution?: string;
 }
 
 export type ExplainLevel = 'simple' | 'detailed' | 'technical' | 'steps' | 'example';

@@ -1,5 +1,5 @@
 /** One page's reading session while Camera Mode runs. Drawing uses real estimates only. */
-import { AttentionTracker, classify, expectedMs, type BlockAttention } from '../gaze/attention';
+import { AttentionTracker, expectedMs, type BlockAttention } from '../gaze/attention';
 import { AutoScroll, type ScrollDecision } from '../gaze/autoscroll';
 import type { CalibrationReport, GazeSample } from '../gaze/types';
 import { ViewportMap } from '../gaze/viewport';
@@ -38,6 +38,8 @@ export class GazeSession {
   private cursor: HTMLElement | null = null;
   private view: GazeView = { face: false, confidence: 0, block: null, scroll: 'off', rough: !this.report, errorPx: this.report?.errorPx ?? 300, measured: Boolean(this.report), at: 0 };
   busy = () => false;
+  /** Reading time per passage, kept by the companion whether or not the camera runs. */
+  readMs: (id: string) => number | undefined = () => undefined;
 
   constructor(private page: PageModel, private s: GazeSettings, private report: CalibrationReport | null, private layer: HTMLElement, private onView: (v: GazeView) => void, private onBlock: (b: BlockAttention) => void) {
     page.ensure();
@@ -80,6 +82,13 @@ export class GazeSession {
     return this.save(true);
   }
 
+  /** Where the reader looks right now. Null when the camera cannot tell, false when it sees them looking elsewhere. */
+  where(): { x: number; y: number; errorPx: number } | null | false {
+    if (['turned-away', 'outside', 'off-page', 'unfocused'].includes(this.view.note || '') && Date.now() - this.view.at < 1500) return false;
+    const l = this.lastSample;
+    return l && Date.now() - l.t < 700 ? { x: l.x, y: l.y, errorPx: this.view.errorPx } : null;
+  }
+
   private screenBox = () => ({ w: screen.width, h: screen.height, left: (screen as any).availLeft || 0, top: (screen as any).availTop || 0 });
   private onFocus = () => void call('gaze.hint', { screen: this.screenBox() }).catch(() => undefined);
   /** People look at what they press, which tells the tracker how far off it is. */
@@ -111,6 +120,7 @@ export class GazeSession {
     s.pageHeight = sc.scrollHeight;
     s.heat.width = sc.scrollWidth;
     for (const b of s.blocks) {
+      b.readMs = this.readMs(b.id);
       const r = this.page.rect(b.id);
       if (r) b.box = [r.left + sc.scrollLeft, r.top + sc.scrollTop, r.right - r.left, r.bottom - r.top].map(Math.round) as [number, number, number, number];
     }
@@ -187,4 +197,3 @@ export class GazeSession {
   };
 }
 
-export { classify };

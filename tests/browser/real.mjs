@@ -37,7 +37,7 @@ try {
   const menu = async () => (await seen()).some((e) => /\bmenu\b/.test(e.cls));
   check('the shadow root is closed, as installed', await p.evaluate(() => document.getElementById('spidar-v2-root').shadowRoot === null));
   await wait(900);
-  for (const [button, result] of [[/^Attention/, /Start camera/], [/^Ask/, /Send|Ask/], [/^Suggestions/, /Close panel/]]) {
+  for (const [button, result] of [[/^Attention/, /Start camera/], [/^What did I miss/, /Start camera/], [/^Ask/, /Send|Ask/], [/^Suggestions/, /Close panel/]]) {
     await press('spider-hit');
     await until('menu opens', menu);
     await press(button);
@@ -65,6 +65,14 @@ try {
   await until('a press elsewhere closes the menu', async () => !(await menu()));
   check('a press outside closes the menu', true);
   await wait(900);
+  await press('spider-hit'); await press(/^Ask a question/); await until('panel', () => has(/Close panel/));
+  await press(/^Explain/);
+  for (const level of ['Technical', 'Example']) {
+    await press(new RegExp(`^${level}`));
+    await until(`${level} explains`, async () => (await seen()).some((e) => /panel/.test(e.cls) && new RegExp(`${level} ?\\. `).test(e.text)), 8000);
+    check(`explanation level works: ${level}`, true);
+  }
+  await press(/Close panel/); await wait(900);
   await press('spider-hit'); await press(/^Read this page/);
   await until('reading starts', () => has(/Pause/));
   check('menu button works: Read this page', true);

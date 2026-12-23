@@ -33,7 +33,7 @@ async function main() {
       follow: () => c.toggleFollow(),
       heat: () => c.showSession(m.data),
       outline: () => void c.handoff('outline'),
-      state: () => ({ title: document.title, url: location.href, busy: Boolean(c.state.crawl || c.state.busy), follow: c.state.follow })
+      state: () => ({ title: document.title, url: location.href, busy: Boolean(c.state.crawl || c.state.busy), follow: c.state.follow, reading: c.readingTotal })
     };
     const run = m?.spidarCommand && f[m.spidarCommand];
     if (!run) return false;

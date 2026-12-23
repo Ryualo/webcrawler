@@ -5,11 +5,11 @@
  */
 import type { Fixation, ReadingSession } from '../gaze/attention';
 
-export type HeatMode = 'off' | 'heat' | 'path';
+export type HeatMode = 'off' | 'heat' | 'path' | 'missed';
 
 /** Position on the scale, then red, green, blue and opacity. */
 const STOPS: [number, number, number, number, number][] = [
-  [0, 0, 190, 255, 0], [0.07, 20, 200, 250, 0.3], [0.22, 40, 215, 215, 0.46], [0.42, 60, 210, 90, 0.56], [0.62, 240, 225, 40, 0.66], [0.82, 250, 130, 25, 0.74], [1, 225, 25, 25, 0.82]
+  [0, 0, 190, 255, 0], [0.1, 10, 195, 252, 0.05], [0.2, 30, 208, 232, 0.4], [0.42, 60, 210, 90, 0.56], [0.62, 240, 225, 40, 0.66], [0.82, 250, 130, 25, 0.74], [1, 225, 25, 25, 0.82]
 ];
 export const HEAT_CSS = `linear-gradient(90deg, ${STOPS.slice(1).map(([p, r, g, b]) => `rgb(${r},${g},${b}) ${Math.round(p * 100)}%`).join(', ')})`;
 
@@ -145,4 +145,43 @@ function drawPath(g: CanvasRenderingContext2D, f: Fixation[], offset: { x: numbe
     g.font = `600 ${Math.max(8, r * 0.95)}px "Spidar Sans", system-ui, sans-serif`;
     g.fillText(String(i + 1), cx, cy + 0.5);
   });
+}
+
+export type MarkState = 'read' | 'skimmed' | 'skipped' | 'ahead';
+/** Told apart by colour, by weight and, where it matters, by a word. */
+export const MARKS: Record<Exclude<MarkState, 'ahead'>, { colour: string; label: string }> = {
+  skipped: { colour: '#e0524a', label: 'Not read' },
+  skimmed: { colour: '#e39a2d', label: 'Skimmed' },
+  read: { colour: '#3d9fd3', label: 'Read' }
+};
+
+/** A bar beside each passage that was passed. The text itself stays readable. */
+export function drawMarks(c: HTMLCanvasElement, marks: { rect: { left: number; top: number; right: number; bottom: number }; state: MarkState }[], dpr = 1) {
+  const g = c.getContext('2d')!;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, c.width, c.height);
+  g.font = '600 11px "Spidar Sans", system-ui, sans-serif';
+  g.textBaseline = 'middle';
+  for (const { rect: r, state } of marks) {
+    if (state === 'ahead') continue;
+    const { colour, label } = MARKS[state], x = Math.max(2, r.left - 13), h = r.bottom - r.top, wide = state === 'read' ? 2 : 4;
+    g.fillStyle = colour;
+    if (state === 'skipped') {
+      g.globalAlpha = 0.1;
+      g.fillRect(x, r.top - 3, r.right - x + 6, h + 6);
+      g.globalAlpha = 1;
+    }
+    g.beginPath();
+    g.roundRect(x, r.top, wide, h, wide / 2);
+    g.fill();
+    if (state === 'read' || h < 16) continue;
+    // Beside the text when there is room, otherwise just above it.
+    const w = g.measureText(label).width + 12, side = x - w - 5 > 2, y = side ? Math.min(Math.max(r.top, 8), r.bottom - 18) : r.top - 19;
+    const left = side ? x - w - 5 : x;
+    g.beginPath();
+    g.roundRect(left, y, w, 18, 5);
+    g.fill();
+    g.fillStyle = state === 'skimmed' ? '#231500' : '#fff';
+    g.fillText(label, left + 6, y + 9.5);
+  }
 }

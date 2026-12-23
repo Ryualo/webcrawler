@@ -69,7 +69,6 @@ export interface GazeSettings {
   autoScroll: boolean;
   autoScrollSpeed: number;
   resumeDelayMs: number;
-  overlookedAnalysis: boolean;
 }
 
 export interface Settings {
@@ -149,7 +148,6 @@ export function defaultSettings(): Settings {
       autoScroll: false,
       autoScrollSpeed: 40,
       resumeDelayMs: 2500,
-      overlookedAnalysis: true
     },
     pausedSites: []
   };
@@ -221,7 +219,6 @@ export function normalizeSettings(raw: any): Settings {
       autoScroll: gz.autoScroll === true,
       autoScrollSpeed: num(gz.autoScrollSpeed, 10, 200, d.gaze.autoScrollSpeed),
       resumeDelayMs: num(gz.resumeDelayMs, 500, 15_000, d.gaze.resumeDelayMs),
-      overlookedAnalysis: gz.overlookedAnalysis !== false
     },
     pausedSites: (Array.isArray(raw.pausedSites) ? raw.pausedSites : []).map(String).filter(Boolean)
   };

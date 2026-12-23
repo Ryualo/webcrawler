@@ -14,8 +14,10 @@ export class PageModel {
   private url = location.href.split('#')[0];
   private targetsAt = 0;
   private cached: Target[] = [];
+  /** The page changed since it was last read. */
+  stale = false;
 
-  constructor(private root: () => HTMLElement | null, private on: { changed: () => void; navigated: () => void }) {}
+  constructor(private root: () => HTMLElement | null, private on: { changed: () => void; navigated: () => void; /** Whether anything on screen needs changes at once. */ active: () => boolean }) {}
 
   watch() {
     this.mo = new MutationObserver((ms) => {
@@ -24,7 +26,8 @@ export class PageModel {
       // Busy pages mutate constantly; wait for a lull, but not forever.
       clearTimeout(this.timer);
       this.timer = window.setTimeout(() => {
-        if (this.blocks.length) this.on.changed();
+        this.stale = true;
+        if (this.blocks.length && this.on.active()) this.on.changed();
       }, 900);
     });
     this.mo.observe(document.body, { childList: true, subtree: true, characterData: true });
@@ -54,6 +57,7 @@ export class PageModel {
     let blocks = extractBlocks(root);
     // A landmark may hold a teaser while the text lives elsewhere.
     if (root !== document.body && !this.root() && blocks.reduce((n, b) => n + b.words, 0) < 80) blocks = extractBlocks(document.body);
+    this.stale = false;
     this.blocks = blocks;
     this.byId = new Map(blocks.map((b) => [b.id, b]));
     this.extra = [...document.querySelectorAll<HTMLElement>('nav, [role="navigation"], header, footer, form')]
@@ -65,7 +69,7 @@ export class PageModel {
   }
 
   ensure() {
-    if (!this.blocks.length || this.blocks.some((b, i) => i < 5 && !b.el.isConnected)) this.refresh();
+    if (this.stale || !this.blocks.length || this.blocks.some((b, i) => i < 5 && !b.el.isConnected)) this.refresh();
     return this.blocks;
   }
 
@@ -110,12 +114,12 @@ export class PageModel {
   }
 
   /** The block a reader is most likely on without gaze: a third of the way down. */
-  focusBlock(pointerY: number | null): DomBlock | null {
+  focusBlock(pointerY: number | null, fits: (b: DomBlock) => boolean = (b) => b.kind !== 'heading'): DomBlock | null {
     const y = pointerY ?? innerHeight * 0.36;
     let best: DomBlock | null = null, d = Infinity;
     for (const t of this.targets()) {
       const b = this.byId.get(t.id);
-      if (!b || b.kind === 'heading') continue;
+      if (!b || !fits(b)) continue;
       const k = Math.max(t.rect.top - y, 0, y - t.rect.bottom);
       if (k < d) (best = b), (d = k);
     }

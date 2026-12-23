@@ -39,7 +39,8 @@ try {
   await p.getByRole('button', { name: 'Continue' }).click();
   await until('page scrolls along with the reading', () => p.evaluate(() => scrollY > 100));
   check('page scrolled along with the reading', true);
-  await p.getByRole('button', { name: 'Show summary' }).click();
+  // On a busy machine the walk can end by itself first, which opens the summary too.
+  await p.getByRole('button', { name: 'Show summary' }).click({ timeout: 4000 }).catch(() => undefined);
   await p.locator('.panel .lead').waitFor();
   await wait(600);
   await shot(p, 'summary');
@@ -48,6 +49,14 @@ try {
   check('reading saved sourced memory', (await x.rpc('memory.view')).neurons.every((n) => n.sources?.[0]?.url.startsWith(web.url)) && (await x.rpc('memory.count')) > 0, await x.rpc('memory.count'));
 
   await p.getByRole('tab', { name: 'Explain' }).click();
+  const offered = await p.locator('.panel').innerText();
+  check('a table is offered by its text, without the style rules inside it', /Table: Material/.test(offered) && !/junk-rule/.test(offered));
+  await p.locator('.panel').getByRole('button', { name: 'Detailed' }).click();
+  await until('a level explains at once', async () => (await p.locator('.panel article').count()) === 1 && /Detailed\. /.test(await p.locator('.panel article').innerText()));
+  await p.locator('.panel').getByRole('button', { name: 'Steps' }).click();
+  await until('another level explains the same passage', async () => /Steps\. /.test(await p.locator('.panel article').first().innerText()));
+  check('choosing a level explains, and again at another level', true);
+  await p.locator('.panel summary', { hasText: 'Passages on this page' }).click();
   await p.locator('.points button', { hasText: 'Humidity' }).first().click();
   await p.locator('article').filter({ hasText: 'supercontraction' }).last().waitFor();
   await until('explain error or answer', async () => /AI model|key/i.test(await p.locator('.panel').innerText()));
@@ -89,6 +98,40 @@ try {
   await command(x.app, p, 'follow');
   await wait(300);
   check('following works', (await command(x.app, p, 'state')).follow === true);
+
+  // What was missed: no camera, no model.
+  const q = await x.ctx.newPage();
+  await q.goto(web.url + '/long'); await q.locator('.spider-hit').waitFor({ state: 'attached' });
+  const see = (n) => q.evaluate((n) => { document.querySelectorAll('h2')[n].scrollIntoView(); dispatchEvent(new Event('scroll')); }, n);
+  const state = () => command(x.app, q, 'state');
+  await until('the page is known', async () => (await state()).reading > 0, 8000);
+  await see(0); await wait(6500); await see(3); await wait(1200); await see(6); await wait(6500);
+  await q.locator('.spider-hit').click();
+  await q.getByRole('button', { name: 'What did I miss?' }).click();
+  const miss = q.locator('.panel');
+  await until('missed sections are listed', async () => (await q.locator('.panel .missed').count()) > 0);
+  await wait(700); await shot(q, 'missed');
+  const listed = await q.locator('.panel .missed h3').allInnerTexts();
+  check('sections that were jumped over are listed without camera or model', ['Bergen', 'Malacca'].every((h) => listed.includes(h)) && !listed.includes('Halifax'), listed);
+  check('each says how long it was on screen', /Never on screen|On screen for \d+ s/.test(await q.locator('.panel .missed').first().innerText()), (await q.locator('.panel .missed').first().innerText()).replace(/\s+/g, ' ').slice(0, 260));
+  await see(2); await wait(900); await shot(q, 'missed-marks');
+  const red = await q.locator('.heat').evaluate((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 110 && d[i + 3] > 200) n++; return n; });
+  check('they are marked on the page', red > 200, red);
+  check('no key covers the text while the panel explains the colours', (await q.locator('.heatkey').count()) === 0);
+  const n0 = await q.locator('.panel .missed').count(), first = listed[0];
+  await q.locator('.panel .missed').first().getByRole('button', { name: 'I know this' }).click();
+  await until('a known section goes away', async () => !(await q.locator('.panel .missed h3').allInnerTexts()).includes(first));
+  check('“I know this” takes a section off the list', true, [n0, await q.locator('.panel .missed').count()]);
+  await miss.getByRole('button', { name: 'Take me through it' }).click();
+  await until('the spider walks', async () => (await q.locator('.hud').count()) && (await q.evaluate(() => [...(CSS.highlights.get('spidar-key') || [])].length > 0)), 15000);
+  await shot(q, 'missed-walk');
+  check('the spider takes the reader through what was missed', true, await q.locator('.hud').innerText().then((t) => t.replace(/\s+/g, ' ')));
+  await q.locator('.hud').getByRole('button', { name: 'Stop' }).click();
+  await until('it returns to the list', () => q.locator('.panel .missed').count());
+  await q.getByRole('button', { name: 'Close panel' }).click();
+  const key = await q.locator('.heatkey').boundingBox();
+  check('the key is one slim line at the bottom edge', key && key.height < 44 && key.y + key.height > 780, key);
+  await q.close(); await p.bringToFront();
 
   // Idle cost: once at rest the spider stops asking for frames.
   await command(x.app, p, 'follow');

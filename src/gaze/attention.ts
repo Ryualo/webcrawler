@@ -18,6 +18,8 @@ export interface BlockAttention {
   lastAt: number | null;
   /** Milliseconds it was on screen while tracking worked. */
   visibleMs: number;
+  /** Reading time it could claim, from time on screen and gaze together. Missing before 3.2. */
+  readMs?: number;
   /** Where it was on the page: left, top, width, height. */
   box?: [number, number, number, number];
 }
@@ -235,7 +237,7 @@ export interface Summary {
 export function summarizeSession(s: ReadingSession): Summary {
   const prose = s.blocks.filter((b) => b.kind !== 'nav' && b.kind !== 'form' && b.kind !== 'heading');
   const words = prose.reduce((n, b) => n + Math.max(b.words, 1), 0) || 1;
-  const read = prose.reduce((n, b) => n + Math.max(b.words, 1) * Math.min(1, b.ms / expectedMs(b)), 0);
+  const read = prose.reduce((n, b) => n + Math.max(b.words, 1) * Math.min(1, (b.readMs ?? b.ms) / expectedMs(b)), 0);
   const kinds = new Map<BlockKind, number>();
   for (const b of s.blocks) if (b.ms) kinds.set(b.kind, (kinds.get(b.kind) || 0) + b.ms);
   const total = s.trackedMs + s.uncertainMs + s.lostMs || 1;
@@ -247,12 +249,4 @@ export function summarizeSession(s: ReadingSession): Summary {
     unseen: prose.filter((b) => classify(b) === 'unknown').length,
     kinds: [...kinds].map(([kind, ms]) => ({ kind, ms })).sort((a, b) => b.ms - a.ms)
   };
-}
-
-/** Limited blocks worth raising: substantial, and only if tracking was good enough to say. */
-export function overlooked(s: ReadingSession, max = 5): BlockAttention[] {
-  const sum = summarizeSession(s);
-  // A rough estimate cannot tell which paragraph was skipped.
-  if (s.rough || s.trackedMs < 15_000 || sum.reliability < 0.5) return [];
-  return sum.limited.filter((b) => b.words >= 25 || ['image', 'table', 'code'].includes(b.kind)).slice(0, max);
 }

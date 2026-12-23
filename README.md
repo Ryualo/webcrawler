@@ -1,4 +1,4 @@
-# SPIDAR 3.1
+# SPIDAR 3.2
 
 A Chrome extension: a spider that reads pages with you. It summarizes and explains, keeps a memory with sources, researches a question across pages, and can estimate from your webcam which parts of a page you looked at.
 
@@ -12,9 +12,9 @@ Updating: pull or replace the folder, press **Reload** on the extension card, th
 
 ## Set up AI
 
-Summaries work at once: SPIDAR picks the page's key sentences and says so. For written answers there are three ways:
+Without AI, SPIDAR quotes the page's key sentences, says so, and still shows what you may have missed. For summaries in simple words, explanations and answers there are three ways:
 
-1. **Free, on your computer.** Ask a question on any page and press **Download**. The model needs no account or key, and nothing you read leaves the computer. Your question is answered when the download ends.
+1. **Free, on your computer.** Open **Summary**, **Explain** or **Ask** on any page and press **Download**. The model needs no account or key, and nothing you read leaves the computer. A waiting question is answered when the download ends.
 
    | Model | Download | |
    |---|---|---|
@@ -34,17 +34,22 @@ Summaries work at once: SPIDAR picks the page's key sentences and says so. For w
 
 Each kind of task has its own list of models, tried in order.
 
+## See what you missed
+
+Open the spider's menu and choose **What did I miss?** SPIDAR compares how long each passage was on screen with how long it takes to read, and lists the sections that went by too quickly, the most important first. **Take me through it** lets the spider walk you to each one; **Mark it on the page** draws a bar beside every passage. This needs no AI, no camera and no calibration.
+
 ## See where you looked
 
 Open the spider's menu, choose **Attention** and press **Start camera**. It works right away, roughly; calibrating takes about half a minute and lets it tell paragraphs apart.
 
-Under **Show on the page** choose **Heatmap** (red where your gaze rested longest, down to blue) or **Heatmap and path** (with numbered stops in order). Sessions are kept: the app's **Attention** page draws them on a miniature of the page, or over the real page again.
+Under **Show on the page** choose **Heatmap** (red where your gaze rested longest, down to blue) or **Path** (with numbered stops in order). Sessions are kept: the app's **Attention** page draws them on a miniature of the page, or over the real page again.
 
 ## Privacy
 
 - Keys, memory, notes and reading sessions stay in the extension's own storage. Web pages cannot read them. Keys are not encrypted on disk.
 - Page text goes only to the provider you set up, and only when you use a feature that needs it.
 - Camera frames are analysed on the device and discarded. None are stored or sent. The camera is off until you start it.
+- Time per passage is counted in the open tab and forgotten when you leave the page. It is saved only as part of a camera session. Pausing SPIDAR on a site stops it.
 - "Suggest sources" sends your question to Wikipedia and Crossref.
 - Version 2 copied keys and memory into the storage of every site you visited. Version 3 deletes those copies when you visit a site again. **If you used 2.x with an API key, replace that key.**
 

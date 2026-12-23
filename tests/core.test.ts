@@ -5,6 +5,7 @@ import { migrateLegacyConfig, normalizeSettings, toPublicSettings } from '../src
 import { bm25, buildPageContext } from '../src/page/context';
 import { answerOnDevice, summarizeOnDevice } from '../src/ai/onDevice';
 import { loopStart, supported, unsupported } from '../src/ai/grounding';
+import { aboutPage, copied, overview, reword, withoutPreamble } from '../src/ai/reword';
 import { withoutNumbers } from '../src/ai/tasks';
 import { DEVICE_MODELS, DEVICE_PROVIDER } from '../src/device/models';
 import { Sha256 } from '../src/device/sha256';
@@ -127,4 +128,36 @@ test('key phrases are names, compounds and figures, not sentence fragments', () 
   const bank = top('The European Central Bank raised its deposit rate by 25 basis points on Thursday.');
   assert.ok(bank.includes('25 basis points'), bank.join('|'));
   assert.ok(!top('Toughness measures how much energy a material absorbs before it breaks.').some((p) => /measures|how/.test(p)));
+});
+
+test('questions about the page itself are told apart from questions about its contents', () => {
+  for (const q of ['Tell me about this page', 'summarize this', 'tldr', 'What is this article about?', "what's this page about", 'give me the main points', 'What is this?', 'explain this page in simple words', 'Tell me about Myanmar']) assert.ok(aboutPage(q, 'Myanmar - Wikipedia'), q);
+  for (const q of ['How did Myanmar get its independence?', 'Who was Aung San?', 'What is photosynthesis?', 'When was Myanmar founded?', 'What does this page say about climate?']) assert.ok(!aboutPage(q, 'Myanmar - Wikipedia'), q);
+  const o = overview(country, 'Burma');
+  assert.equal(o[0].id, 'b1');
+  assert.ok(o.some((x) => x.section === 'Independence') && o.some((x) => x.section === 'Climate'));
+});
+
+test('a rewritten sentence must be new wording with the same facts', async () => {
+  const src = country[3].text;
+  assert.ok(copied('On 4 January 1948, the nation became an independent republic under the Burma Independence Act 1947.', src) > 0.8);
+  assert.ok(copied('Burma turned into its own country on 4 January 1948.', src) < 0.2);
+  const says = (...a: string[]) => { let i = 0; return async () => a[Math.min(i++, a.length - 1)]; };
+  assert.equal(await reword(says('The passage says that Burma turned into its own country in 1948.'), '', src), 'Burma turned into its own country in 1948.');
+  assert.equal(await reword(says('Burma became free in 1952.', 'Burma turned into its own country in 1948.'), '', src), 'Burma turned into its own country in 1948.', 'a wrong year is tried again');
+  assert.equal(await reword(says('Burma became free in 1952.'), '', src), null, 'and dropped if it stays wrong');
+  assert.equal(await reword(says('On 4 January 1948, the nation became an independent republic under the Burma Independence Act 1947.'), '', src), null, 'copying is not a summary');
+  assert.equal(await reword(says('Burma turned into its own country in 1948.'), '', src, async () => false), null, 'the model reads it back and disagrees');
+  assert.equal(withoutPreamble("The passage says Burma's economy grew fast."), "Burma's economy grew fast.");
+  const dense = 'Silk is comparable to steel at one sixth of the density. The artificial chains are shorter than native ones.';
+  assert.ok(!supported('Silk is denser than most metals but stronger, so it is useful.', dense));
+  assert.ok(!supported('The new proteins are stronger than natural ones.', dense));
+  assert.ok(!supported('The new fabric is stronger because its chains are shorter.', dense));
+  assert.ok(supported('It is larger than any other country here, and the water is under a new number of users.', 'It is the largest country in the region. A number of users share the water.'));
+  assert.ok(supported('The made chains are shorter than natural ones, rather than equal.', dense));
+  assert.equal(withoutPreamble('This page explains how silk works.'), 'This page explains how silk works.');
+  const silk = 'The fibres reached 70 percent of natural strength in 2023. Output rose by 20 percent.';
+  assert.deepEqual(unsupported('The fibres are 70 percent stronger than silk.', silk), ['70 percent stronger']);
+  assert.deepEqual(unsupported('The fibres have 70 percent of the strength of silk, and 20 percent more is made.', silk), []);
+  assert.equal(withoutPreamble('This page is about Myanmar, a country.'), 'This page is about Myanmar, a country.');
 });

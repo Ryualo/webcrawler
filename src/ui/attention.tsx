@@ -18,23 +18,24 @@ export function Quality({ s }: { s: ReadingSession }) {
   );
 }
 
-export function Stats({ s }: { s: ReadingSession }) {
+export function Stats({ s, read }: { s: ReadingSession; read?: number }) {
   const a = summarizeSession(s);
   return (
     <div className="num" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 14 }}>
       <div className="stat"><b>{dur(s.endedAt - s.startedAt)}</b><span className="hint">Session</span></div>
-      <div className="stat"><b>{Math.round(a.coverage * 100)}%</b><span className="hint">Estimated reading</span></div>
-      <div className="stat"><b>{s.rough || s.trackedMs < 15_000 ? '–' : a.limited.length}</b><span className="hint">Limited attention</span></div>
-      <div className="stat"><b>{a.revisited.length}</b><span className="hint">Revisited</span></div>
+      <div className="stat"><b>{Math.round((read ?? a.coverage) * 100)}%</b><span className="hint">{read === undefined ? 'Of the page read' : 'Read of what you passed'}</span></div>
+      {!s.rough && <div className="stat"><b>{a.revisited.length}</b><span className="hint">Passages revisited</span></div>}
     </div>
   );
 }
 
 const WORD = { read: 'Likely read', glanced: 'Glanced at', limited: 'Limited estimated attention', unknown: 'Not enough data' };
 
-/** In page order: estimated dwell against the time a typical reader needs. */
-export function Distribution({ s, onPick, limit = 200 }: { s: ReadingSession; onPick?: (id: string) => void; limit?: number }) {
-  const rows = s.blocks.filter((b) => b.kind !== 'nav' && b.kind !== 'form' && (b.kind !== 'heading' || b.ms > 0)).slice(0, limit);
+/** Estimated time against what a typical reader needs: in page order, or only the `top` longest. */
+export function Distribution({ s, onPick, top, time = (id) => { const b = s.blocks.find((x) => x.id === id); return b?.readMs ?? b?.ms ?? 0; } }: { s: ReadingSession; onPick?: (id: string) => void; top?: number; time?: (id: string) => number }) {
+  let rows = s.blocks.filter((b) => b.kind !== 'nav' && b.kind !== 'form' && b.kind !== 'heading').map((b) => ({ ...b, ms: time(b.id) })).filter((b) => b.ms >= 500);
+  if (top) rows = rows.sort((a, b) => b.ms - a.ms).slice(0, top);
+  if (!rows.length) return <p className="hint">Nothing yet. Times appear after a few seconds of reading.</p>;
   return (
     <ul className="stack tight">
       {rows.map((b) => {
