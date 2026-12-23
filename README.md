@@ -1,4 +1,4 @@
-# SPIDAR 3.3
+# SPIDAR 3.4
 
 A Chrome extension: a spider that reads pages with you. It summarizes and explains, keeps a memory with sources, researches a question across pages, and can estimate from your webcam which parts of a page you looked at.
 
@@ -9,6 +9,8 @@ A Chrome extension: a spider that reads pages with you. It summarizes and explai
 3. Choose **Load unpacked** and select this folder. The built extension is committed here, so no build is needed.
 
 Updating: pull or replace the folder, press **Reload** on the extension card, then reload open pages. Settings, keys and memory are kept.
+
+The first time, a 96-second film shows what SPIDAR does. You can skip it, and watch it again from **Settings → Introduction**. How it was made is in [video/README.md](video/README.md).
 
 ## Set up AI
 

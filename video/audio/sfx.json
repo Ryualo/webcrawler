@@ -1,0 +1,17 @@
+[
+ {"off":0.2,"kind":"whoosh","gain":0.4},{"line":"q2","off":1.0,"kind":"riser","gain":0.9},{"line":"q2","off":0.2,"kind":"skitter","s":1.6,"gain":0.6},
+ {"line":"name","off":-0.35,"kind":"boom"},
+ {"line":"companion","off":-0.4,"kind":"whoosh"},{"line":"companion","off":2.2,"kind":"click"},{"line":"companion","off":4.0,"kind":"skitter","s":1.4},
+ {"line":"read","off":-0.4,"kind":"whoosh","up":false},{"line":"read","off":0.8,"kind":"skitter","s":1.8},{"line":"read","off":3.4,"kind":"whoosh","gain":0.7},
+ {"line":"explain","off":-0.4,"kind":"whoosh"},{"line":"explain","off":1.5,"kind":"tick","note":86},{"line":"explain","off":2.2,"kind":"tick","note":89},{"line":"explain","off":2.9,"kind":"tick","note":93},{"line":"explain","off":3.65,"kind":"tick","note":96},{"line":"explain","off":4.65,"kind":"tick","note":98},
+ {"line":"ask","off":-0.4,"kind":"whoosh","up":false},{"line":"ask","off":-0.1,"kind":"type","n":18,"every":0.065},{"line":"ask","off":2.0,"kind":"click"},
+ {"line":"ai","off":-0.4,"kind":"whoosh"},{"line":"ai","off":2.4,"kind":"tick","note":93},
+ {"line":"memory","off":-0.4,"kind":"whoosh"},{"line":"memory","off":2.9,"kind":"tick","note":89},{"line":"memory","off":4.4,"kind":"tick","note":93},{"line":"memory","off":6.6,"kind":"tick","note":80},
+ {"line":"camera","off":-0.4,"kind":"boom","gain":0.6},{"line":"camera","off":-0.4,"kind":"whoosh","up":false},{"line":"camera","off":1.5,"kind":"whoosh","gain":0.7},{"line":"camera","off":2.4,"kind":"tick"},{"line":"camera","off":3.9,"kind":"tick"},{"line":"camera","off":5.4,"kind":"tick"},
+ {"line":"heat","off":-0.3,"kind":"riser","gain":0.5},{"line":"heat","off":-0.4,"kind":"whoosh"},{"line":"heat","off":0.2,"kind":"boom","gain":0.6},
+ {"line":"missed","off":-0.4,"kind":"whoosh","up":false},{"line":"missed","off":2.2,"kind":"click"},{"line":"missed","off":3.6,"kind":"skitter","s":1.5},
+ {"line":"scroll","off":-0.4,"kind":"whoosh"},{"line":"scroll","off":2.0,"kind":"whoosh","gain":0.4},
+ {"line":"research","off":-0.4,"kind":"whoosh"},{"line":"research","off":1.4,"kind":"tick","note":86},{"line":"research","off":1.9,"kind":"tick","note":89},{"line":"research","off":2.4,"kind":"tick","note":93},{"line":"research","off":2.9,"kind":"tick","note":96},{"line":"research","off":4.4,"kind":"whoosh","gain":0.7},
+ {"line":"all","off":-0.4,"kind":"whoosh"},{"line":"all","off":-0.4,"kind":"boom","gain":0.6},{"line":"end","off":-0.5,"kind":"riser"},
+ {"line":"end","off":-0.3,"kind":"boom"}
+]

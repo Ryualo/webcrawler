@@ -62,6 +62,9 @@ export const withoutNumbers = (s: string) =>
     .replace(/ {2,}/g, ' ')
     .trim();
 
+/** Drops a last sentence that was only begun. */
+export const wholeSentences = (t: string) => t.replace(/(?<=[.!?][”"’')]?)\s+[^\n.!?]*[,\w]$/, '');
+
 export class Tasks {
   constructor(private ai: Orchestrator, private memory: MemoryService, private search: (q: string) => Promise<WebSearchCitation[]>, private embedder?: Embedder) {}
 
@@ -179,7 +182,9 @@ export class Tasks {
         turns: [{ role: 'user', text: `Page: ${title}\n${short ? `Text around it: ${short}\n\nExplain this: ${text}` : `Passage: ${text}`}` }]
       })
     });
-    const said = withoutPreamble(meta.text) + (meta.truncated ? '…' : '');
+    // Small models sometimes stop in the middle of a last sentence. Leave it out rather than show half a thought.
+    const full = withoutPreamble(meta.text).trim(), whole = p.level === 'steps' ? full : wholeSentences(full);
+    const said = whole + (meta.truncated && whole === full ? '…' : '');
     // Comparisons are the model's own on purpose; figures never are.
     const odd = unsupported(said, `${text} ${short} ${title} ${block?.section.join(' ') || ''}`).filter((x) => /\d/.test(x) && (p.level !== 'steps' || !/^[1-9]$/.test(x)));
     return {

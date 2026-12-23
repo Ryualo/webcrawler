@@ -82,7 +82,8 @@ export function numericConflict(a: string, b: string): string | null {
       // The same text citing both figures is a comparison, not a conflict.
       const hasBoth = (t: string, q: Quantity) => quantities(t).some((z) => z.unit === q.unit && z.value === q.value);
       if (hasBoth(a, y) || hasBoth(b, x)) continue;
-      const show = (q: Quantity) => (q.unit === '%' ? `${q.value}%` : `${q.value} ${q.unit}`);
+      const plural = (q: Quantity) => q.unit === 'm' || (q.value !== 1 && /^(second|minute|hour|day|week|month|year|mile|ton|user|employee)$/.test(q.unit));
+      const show = (q: Quantity) => (q.unit === '%' ? `${q.value}%` : `${q.value} ${q.unit}${plural(q) ? 's' : ''}`);
       return `${show(x)} here, ${show(y)} there`;
     }
   return null;

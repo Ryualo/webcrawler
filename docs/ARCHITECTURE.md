@@ -24,7 +24,8 @@ app, popup ─────────────┤
 | `src/research` | Crawl rules, robots.txt, HTML extraction, change detection, reports |
 | `src/companion` | One controller per page, and its view |
 | `src/ui` | Shared parts. `heat`: the heatmap drawing, used on pages and in the app. On a page it is a small canvas laid into the page and stretched, so scrolling runs no script |
-| `src/app` | The full-page app and popup |
+| `src/app` | The full-page app and popup. `Intro`: the introduction film |
+| `src/media` | The film, its poster and captions. Made in `video/` |
 
 ## Decisions
 

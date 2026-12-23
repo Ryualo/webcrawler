@@ -18,6 +18,8 @@ ffmpeg -loop 1 -i portrait.jpg -t 12 -r 12 -vf "scale=900:-1,crop=640:480:'(iw-6
 
 Face detection on that video is real. A recorded face cannot follow calibration dots, so the test checks that calibration reports poor quality, then uses a hand-made mapping to test everything after it.
 
+The introduction is H.264. A Chromium built without that codec cannot play it, and the `app` part then checks the message instead of the film.
+
 ## Check by hand
 
 These cannot be tested without the real thing:

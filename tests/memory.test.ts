@@ -100,3 +100,7 @@ test('v2 vault imports once, without the built-in seed entries', async () => {
   assert.deepEqual(n.synapseEdges, []);
   assert.equal(kb.facts.length, 1);
 });
+
+test('a conflict in minutes is worded in the plural', () => {
+  assert.equal(numericConflict('An orb weaver needs about 30 minutes to build a new web.', 'An orb weaver needs about 50 minutes to build a new web.'), '30 minutes here, 50 minutes there');
+});
