@@ -25,10 +25,11 @@ test('v2 settings migrate; invented models and untouched providers do not', () =
 });
 
 test('damaged settings become valid ones', () => {
-  const s = normalizeSettings({ spider: { speed: 'fast' }, routes: { chat: [{ providerId: 'gone', model: 'x' }] }, gaze: { autoScroll: 'yes' } });
+  const s = normalizeSettings({ spider: { speed: 'fast' }, routes: { chat: [{ providerId: 'gone', model: 'x' }] }, gaze: { showCursor: 'yes', dwellMs: -5 } });
   assert.equal(s.spider.speed, 1);
   assert.equal(s.routes.chat.length, 0);
-  assert.equal(s.gaze.autoScroll, false);
+  assert.equal(s.gaze.showCursor, false);
+  assert.equal(s.gaze.dwellMs, 100);
 });
 
 test('what pages can read holds no provider data', () => {

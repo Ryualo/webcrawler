@@ -6,7 +6,7 @@ const PATHS: Record<string, string> = {
   read: 'M4 5h7v15H4zM13 5h7v15h-7z', eye: 'M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z', chat: 'M4 5h16v11H9l-5 4z',
   search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM16 16l5 5', brain: 'M6 7a2 2 0 100-4 2 2 0 000 4zM18 9a2 2 0 100-4 2 2 0 000 4zM12 21a2 2 0 100-4 2 2 0 000 4zM7.5 6.5l3.5 10.6M16.8 8.7l-3.8 8.6M8 5.3l8 1.4',
   gear: 'M12 9a3 3 0 100 6 3 3 0 000-6zM12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2L19 19M19 5l-2.8 2.8M7.8 16.2L5 19', cam: 'M3 7h11v10H3zM14 11l7-4v10l-7-4',
-  outline: 'M4 6h16M8 12h12M8 18h12M4 12h.01M4 18h.01', x: 'M6 6l12 12M18 6L6 18', pause: 'M8 5v14M16 5v14', play: 'M7 5l12 7-12 7z', save: 'M6 3h12v18l-6-5-6 5z',
+  minus: 'M6 12h12', scroll: 'M6 5l6 6 6-6M6 13l6 6 6-6', plus: 'M12 6v12M6 12h12', outline: 'M4 6h16M8 12h12M8 18h12M4 12h.01M4 18h.01', x: 'M6 6l12 12M18 6L6 18', pause: 'M8 5v14M16 5v14', play: 'M7 5l12 7-12 7z', save: 'M6 3h12v18l-6-5-6 5z',
   spot: 'M10 4a6 6 0 100 12 6 6 0 000-12zM14.5 14.5L20 20M10 7.5v3M10 12.8v.01', chart: 'M4 20V10M10 20V4M16 20v-7M21 20H3', library: 'M5 4v16M9 4v16M13 5l5 15M3 20h18', walk: 'M12 4v16M6 14l6 6 6-6', spark: 'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z', send: 'M4 12l16-8-6 16-3-6z', stop: 'M7 7h10v10H7z', down: 'M12 4v12M7 11l5 5 5-5M4 20h16'
 };
 export const Icon = ({ n }: { n: string }) => <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[n]} /></svg>;

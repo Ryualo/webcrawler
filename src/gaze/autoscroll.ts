@@ -1,49 +1,37 @@
 /**
- * Decides whether the page may move. Scrolling needs positive evidence that the
- * reader has reached the lower part of the screen; every doubt means stay put.
+ * How fast the page moves. With the camera: so that the line being read stays a
+ * little above the middle. Without: at reading pace. Every doubt means stay put.
  */
-export interface ScrollInput {
-  now: number;
-  enabled: boolean;
-  /** Latest estimate, viewport fraction 0..1, or null when lost or uncertain. */
-  y: number | null;
-  /** Milliseconds the gaze has rested on the same block. */
-  dwellMs: number;
-  /** True when the current block has had enough time to be read. */
-  blockDone: boolean;
-  lastManualAt: number;
-  selecting: boolean;
-  interacting: boolean;
-  mediaPlaying: boolean;
-  atEnd: boolean;
-  resumeDelayMs: number;
+
+/** Where the line being read should settle, as a share of the window. */
+export const REST = 0.42;
+
+/** Pixels per second for a reader at `y` (0 top, 1 bottom). `sure`: the word is known, not just the area. */
+export function followEyes(y: number | null, sure: boolean, height: number): number {
+  if (y === null) return 0;
+  // An unsure position is only believed when it is clearly low on the screen.
+  const over = y - (sure ? REST : 0.62);
+  return over <= 0 ? 0 : Math.min(height * 0.3, (over + (sure ? 0 : 0.08)) * height * 0.45);
 }
 
-export type ScrollDecision = { move: boolean; why: 'off' | 'lost' | 'manual' | 'selecting' | 'interacting' | 'media' | 'end' | 'reading' | 'settling' | 'moving' };
+export interface PaceTarget {
+  kind: string;
+  words: number;
+  rect: { top: number; bottom: number };
+}
 
-export class AutoScroll {
-  private lowSince: number | null = null;
-  private moving = false;
-
-  decide(i: ScrollInput): ScrollDecision {
-    const stop = (why: ScrollDecision['why']) => {
-      this.lowSince = null;
-      this.moving = false;
-      return { move: false, why };
-    };
-    if (!i.enabled) return stop('off');
-    if (i.selecting) return stop('selecting');
-    if (i.interacting) return stop('interacting');
-    if (i.mediaPlaying) return stop('media');
-    if (i.now - i.lastManualAt < i.resumeDelayMs) return stop('manual');
-    if (i.atEnd) return stop('end');
-    if (i.y === null) return stop('lost');
-    // Once moving, continue until the eyes are back in the upper half.
-    if (i.y < (this.moving ? 0.42 : 0.62)) return stop('reading');
-    if (!this.moving && i.dwellMs > 700 && !i.blockDone) return stop('reading');
-    this.lowSince ??= i.now;
-    if (!this.moving && i.now - this.lowSince < 600) return { move: false, why: 'settling' };
-    this.moving = true;
-    return { move: true, why: 'moving' };
+/**
+ * Pixels per second that bring up new text as fast as it is read: slower where
+ * the text is dense, quicker over gaps. Needs no camera.
+ */
+export function pace(targets: PaceTarget[], height: number, wpm: number): number {
+  const top = height * 0.12, bottom = height * 0.8;
+  let words = 0;
+  for (const t of targets) {
+    if (t.kind === 'nav' || t.kind === 'form') continue;
+    const h = t.rect.bottom - t.rect.top, part = Math.min(bottom, t.rect.bottom) - Math.max(top, t.rect.top);
+    // A picture takes about as long as ten words.
+    if (h > 0 && part > 0) words += (t.kind === 'image' || t.kind === 'video' ? 10 : t.words) * (part / h);
   }
+  return Math.max(4, Math.min(120, (wpm / 60) * ((bottom - top) / Math.max(words, 1))));
 }

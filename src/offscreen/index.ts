@@ -109,7 +109,10 @@ const cameraError = (e: any) =>
   })[e?.name as string] || `The camera could not start: ${e?.message || e}`;
 
 async function loadModel(): Promise<Model | null> {
-  if (!model) model = ((await db.get<any>('meta', 'gaze-calibration'))?.model as Model) || null;
+  if (!model) {
+    model = ((await db.get<any>('meta', 'gaze-calibration'))?.model as Model) || null;
+    if (model) drift.load((await db.get<any>('meta', 'gaze-clicks'))?.list || []);
+  }
   return model;
 }
 
@@ -212,8 +215,11 @@ function handle(r: ReturnType<FL['detectForVideo']>) {
   send({ face: true, measured: true, errorPx, x: fx.next(edge(p.x) * s.w, t) + (s.left || 0), y: fy.next(edge(p.y) * s.h, t) + (s.top || 0), confidence: vis.value * q * Math.max(0, 1 - out * 5), note: out > 0.12 ? 'outside' : undefined });
 }
 
+let keeping = 0;
+const keepClicks = () => (model ? db.put('meta', { id: 'gaze-clicks', list: drift.dump() }).catch(() => undefined) : undefined);
+
 /** A click shows where the eyes were. Only positions and eye numbers are used, never what was clicked. */
-function hint(p: { screen: ScreenBox; x?: number; y?: number; t?: number }) {
+function hint(p: { screen: ScreenBox; x?: number; y?: number; t?: number; read?: boolean }) {
   if (p.screen?.w > 0 && p.screen.h > 0) {
     if (p.screen.w !== screenBox.w || p.screen.h !== screenBox.h) rough.reset();
     screenBox = p.screen;
@@ -224,13 +230,21 @@ function hint(p: { screen: ScreenBox; x?: number; y?: number; t?: number }) {
   const v = near[0].v.map((_, i) => near.map((r) => r.v[i]).sort((a, b) => a - b)[near.length >> 1]);
   const s = model?.report.screen || screenBox, at = { x: (p.x - (s.left || 0)) / s.w, y: (p.y - (s.top || 0)) / s.h };
   if (at.x < -0.02 || at.x > 1.02 || at.y < -0.02 || at.y > 1.02) return null;
+  if (p.read) {
+    if (!model) return null;
+    drift.learnRead(predict(model, v), at);
+  } else if (model) drift.learn(predict(model, v), at);
   if (model) {
-    drift.learn(predict(model, v), at);
-    clickError = drift.errorPx(s);
+    clickError = drift.errorPx(s); // judged by clicks alone
+    clearTimeout(keeping);
+    keeping = window.setTimeout(keepClicks, 2000);
   }
   else rough.learn(geometry(v, s), at, s);
   return null;
 }
+
+/** Earlier rounds on the same screen. */
+const earlier = (s: ScreenBox) => (model?.report.screen.w === s.w && model.report.screen.h === s.h ? model.samples : undefined);
 
 async function calibrate(p: any): Promise<CalibrationReport | null> {
   if (p.action === 'begin') {
@@ -249,20 +263,27 @@ async function calibrate(p: any): Promise<CalibrationReport | null> {
     cal.point++;
     cal.target = { x: (p.x - (cal.screen.left || 0)) / cal.screen.w, y: (p.y - (cal.screen.top || 0)) / cal.screen.h, from: now + 550, to: now + 1650 };
     await new Promise((r) => setTimeout(r, 1700));
-    if (cal) cal.target = null;
-    return null;
+    if (!cal) return null;
+    cal.target = null;
+    // How far off it is with the dots seen so far, for the circle on screen.
+    if (cal.point < 6) return null;
+    const m = fit(cal.samples, cal.screen, earlier(cal.screen));
+    return 'error' in m ? null : m.report;
   }
-  const same = model?.report.screen.w === cal.screen.w && model.report.screen.h === cal.screen.h;
-  const r = fit(cal.samples, cal.screen, same ? model!.samples : undefined);
+  const known = earlier(cal.screen), before = known && (clickError ?? model!.report.errorPx);
+  const r = fit(cal.samples, cal.screen, known);
   cal = null;
   if ('error' in r) throw Object.assign(new Error(r.error), { code: 'calibration' });
-  r.report.round = ((same && model!.report.round) || 0) + 1;
+  r.report.round = ((known && model!.report.round) || 0) + 1;
+  r.report.before = before;
   model = r;
   clickError = null;
   drift.reset();
   fx.reset();
   fy.reset();
+  clearTimeout(keeping);
   await db.put('meta', { id: 'gaze-calibration', model: r, report: r.report });
+  await keepClicks();
   setStatus({ calibration: r.report });
   return r.report;
 }
@@ -285,6 +306,7 @@ const commands: Record<string, (p: any) => any> = {
     model = null;
     rough.reset();
     clickError = null;
+    clearTimeout(keeping);
     drift.reset();
     setStatus({ calibration: null });
     return null;

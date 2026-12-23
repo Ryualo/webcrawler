@@ -1,12 +1,12 @@
 /** One page's reading session while Camera Mode runs. Drawing uses real estimates only. */
-import { AttentionTracker, expectedMs, type BlockAttention } from '../gaze/attention';
-import { AutoScroll, type ScrollDecision } from '../gaze/autoscroll';
+import { AttentionTracker, type BlockAttention } from '../gaze/attention';
+import { Trust, WordReader, type Place } from '../gaze/reader';
 import type { CalibrationReport, GazeSample } from '../gaze/types';
 import { ViewportMap } from '../gaze/viewport';
 import type { GazeSettings } from '../core/settings';
 import { call } from '../core/rpc';
 import { uid } from '../core/util';
-import type { PageModel } from './page';
+import type { Marker, PageModel } from './page';
 
 export interface GazeView {
   face: boolean;
@@ -20,28 +20,33 @@ export interface GazeView {
   /** When the camera last sent anything. */
   at: number;
   block: string | null;
-  scroll: ScrollDecision['why'];
+  /** How many words the one being read is known to; null when it is not known. */
+  span: number | null;
 }
 
 export class GazeSession {
   readonly map = new ViewportMap();
   tracker: AttentionTracker;
-  private auto = new AutoScroll();
-  private lastManual = 0;
+  private reader = new WordReader();
+  private readAt = 0;
+  private place: (Place & { t: number }) | null = null;
+  private trust = new Trust();
+  private level: 'word' | 'near' | null = null;
+  /** Milliseconds one look at the words takes here. */
+  private cost = 0;
+  private markedAt = 0;
   private lastSample: { t: number; x: number; y: number } | null = null;
   private dwell: { id: string; since: number } | null = null;
-  private raf = 0;
-  private rafAt = 0;
-  private carry = 0;
   private savedAt = Date.now();
   private saver: number;
   private cursor: HTMLElement | null = null;
-  private view: GazeView = { face: false, confidence: 0, block: null, scroll: 'off', rough: !this.report, errorPx: this.report?.errorPx ?? 300, measured: Boolean(this.report), at: 0 };
-  busy = () => false;
+  /** Radius drawn, easing to the error as it falls. */
+  private ring = Math.min(360, this.report?.errorPx ?? 300);
+  private view: GazeView = { face: false, confidence: 0, block: null, span: null, rough: !this.report, errorPx: this.report?.errorPx ?? 300, measured: Boolean(this.report), at: 0 };
   /** Reading time per passage, kept by the companion whether or not the camera runs. */
   readMs: (id: string) => number | undefined = () => undefined;
 
-  constructor(private page: PageModel, private s: GazeSettings, private report: CalibrationReport | null, private layer: HTMLElement, private onView: (v: GazeView) => void, private onBlock: (b: BlockAttention) => void) {
+  constructor(private page: PageModel, private s: GazeSettings, private report: CalibrationReport | null, private layer: HTMLElement, private marker: Marker, private onView: (v: GazeView) => void, private onBlock: (b: BlockAttention) => void) {
     page.ensure();
     this.tracker = new AttentionTracker({ id: uid('read'), url: location.href.split('#')[0], title: document.title, now: Date.now(), errorPx: report?.errorPx ?? null, pageWidth: document.documentElement.scrollWidth }, s);
     this.register();
@@ -49,10 +54,8 @@ export class GazeSession {
     addEventListener('pointerdown', this.onPointer, { passive: true, capture: true });
     addEventListener('focus', this.onFocus);
     this.onFocus();
-    for (const e of ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const) addEventListener(e, this.manual, { passive: true, capture: true });
     this.saver = window.setInterval(() => void this.save(), 15_000);
     document.addEventListener('visibilitychange', this.onHide);
-    this.raf = requestAnimationFrame(this.tick);
   }
 
   register() {
@@ -66,17 +69,15 @@ export class GazeSession {
       this.cursor?.remove();
       this.cursor = null;
     }
-    if (s.autoScroll && !this.raf) this.raf = requestAnimationFrame(this.tick);
+    if (!s.showWord) this.unmark();
   }
 
   destroy() {
-    cancelAnimationFrame(this.raf);
-    this.raf = 0;
+    this.unmark();
     clearInterval(this.saver);
     removeEventListener('pointermove', this.map.learn);
     removeEventListener('pointerdown', this.onPointer, true);
     removeEventListener('focus', this.onFocus);
-    for (const e of ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const) removeEventListener(e, this.manual, true);
     document.removeEventListener('visibilitychange', this.onHide);
     this.cursor?.remove();
     return this.save(true);
@@ -85,8 +86,46 @@ export class GazeSession {
   /** Where the reader looks right now. Null when the camera cannot tell, false when it sees them looking elsewhere. */
   where(): { x: number; y: number; errorPx: number } | null | false {
     if (['turned-away', 'outside', 'off-page', 'unfocused'].includes(this.view.note || '') && Date.now() - this.view.at < 1500) return false;
-    const l = this.lastSample;
+    const l = this.lastSample, p = this.known();
+    if (p) return { x: p.x, y: p.y, errorPx: Math.max(30, Math.hypot(p.sdX, p.sdY)) };
     return l && Date.now() - l.t < 700 ? { x: l.x, y: l.y, errorPx: this.view.errorPx } : null;
+  }
+
+  private unmark() {
+    this.marker.clear('word');
+    this.marker.clear('near');
+  }
+  /** The word being read, when it is known well enough to act on. */
+  known(): Place | null {
+    return this.place && Date.now() - this.place.t < 700 && this.level ? this.place : null;
+  }
+
+  private follow(gaze: { x: number; y: number } | null, err: number, rough: boolean) {
+    const now = Date.now();
+    // Never more than about a tenth of the time, so a slow computer looks less often instead of stuttering.
+    if (now - this.readAt < Math.min(400, this.cost * 10)) return;
+    const dt = Math.min(0.5, (now - this.readAt) / 1000), began = performance.now();
+    this.readAt = now;
+    // Without calibration the camera misses by too much for words. Eyes off the text do not read on.
+    if (!gaze || rough) return void (this.level = this.trust.judge(null, dt).level);
+    const p = this.reader.step(this.page.words(), { ...gaze, errorPx: err }, dt);
+    this.cost += (performance.now() - began - this.cost) * 0.2;
+    this.place = p && { ...p, t: now };
+    const { level, teach } = this.trust.judge(p, dt);
+    this.level = level;
+    if (p && teach) {
+      // A word found by the pattern of reading shows where the eyes really were: training, while you read.
+      const at = this.map.toScreen(p.x, p.y);
+      void call('gaze.hint', { screen: this.screenBox(), ...at, t: now - 120, read: true }).catch(() => undefined);
+    }
+    if (now - this.markedAt < 180) return;
+    this.markedAt = now;
+    const k = this.s.showWord ? this.known() : null;
+    // Firm on the words when they are known, faint and wider when only the neighbourhood is.
+    if (k && level === 'word') this.marker.set('word', this.page.stretch(k.from, k.to));
+    else this.marker.clear('word');
+    if (k && level === 'near') this.marker.set('near', this.page.stretch({ id: k.from.id, i: Math.max(0, k.from.i - 3) }, { id: k.to.id, i: k.to.i + 3 }));
+    else this.marker.clear('near');
   }
 
   private screenBox = () => ({ w: screen.width, h: screen.height, left: (screen as any).availLeft || 0, top: (screen as any).availTop || 0 });
@@ -100,12 +139,6 @@ export class GazeSession {
   private onHide = () => {
     if (document.hidden) void this.save(true);
   };
-  private manual = (e: Event) => {
-    // SPIDAR's own arrow keys and clicks count too: any input means the reader is in charge.
-    if (e.type === 'keydown' && ['Shift', 'Control', 'Alt', 'Meta'].includes((e as KeyboardEvent).key)) return;
-    this.lastManual = Date.now();
-  };
-
   async save(force = false) {
     const s = this.tracker.session;
     this.layout();
@@ -140,7 +173,10 @@ export class GazeSession {
     // Further out is the toolbar or another window, which is not attention to this page.
     const slack = Math.max(60, Math.min(320, err * 1.1));
     const inside = raw && raw.x > -slack && raw.x < innerWidth + slack && raw.y > -slack && raw.y < innerHeight + slack;
-    const at = raw && { x: Math.max(4, Math.min(innerWidth - 4, raw.x)), y: Math.max(4, Math.min(innerHeight - 4, raw.y)) };
+    const near = raw && { x: Math.max(4, Math.min(innerWidth - 4, raw.x)), y: Math.max(4, Math.min(innerHeight - 4, raw.y)) };
+    this.follow(inside && g.confidence >= this.s.minConfidence ? near : null, err, Boolean(g.rough));
+    // Once the word is known, that is where they look.
+    const k = this.known(), at = k && near ? { x: k.x, y: k.y } : near;
     const v = { t: g.t, face: g.face, x: inside ? at!.x : null, y: inside ? at!.y : null, confidence: g.confidence };
     const sc = document.scrollingElement!;
     const b = this.tracker.sample(v, this.page.targets(), { x: sc.scrollLeft, y: sc.scrollTop });
@@ -150,50 +186,19 @@ export class GazeSession {
       this.dwell = { id: b.id, since: g.t };
       this.onBlock(b);
     } else if (!b && !sure) this.dwell = null;
-    if (this.s.showCursor) this.drawCursor(inside ? at : null, g.confidence);
-    this.view = { ...this.view, at: Date.now(), face: g.face, confidence: g.confidence, note: g.note || (raw && !inside ? 'off-page' : undefined), rough: Boolean(g.rough), errorPx: err, measured: Boolean(g.measured), block: b?.id ?? (sure ? this.view.block : null) };
+    if (this.s.showCursor) this.drawCursor(inside ? at : null, g.confidence, k ? Math.max(26, Math.hypot(k.sdX, k.sdY)) : Math.min(360, err));
+    this.view = { ...this.view, at: Date.now(), face: g.face, confidence: g.confidence, note: g.note || (raw && !inside ? 'off-page' : undefined), rough: Boolean(g.rough), errorPx: err, measured: Boolean(g.measured), block: b?.id ?? (sure ? this.view.block : null), span: k && this.level === 'word' ? k.span : null };
     this.onView(this.view);
   }
 
-  private drawCursor(at: { x: number; y: number } | null, c: number) {
+  private drawCursor(at: { x: number; y: number } | null, c: number, goal: number) {
     if (!this.cursor) {
       this.cursor = document.createElement('div');
       this.cursor.className = 'gaze-cursor';
       this.layer.appendChild(this.cursor);
     }
-    // The ring is as wide as the measured error, so it never looks more exact than it is.
-    const r = Math.max(24, Math.min(260, this.tracker.session.calibrationErrorPx ?? 120));
+    // As wide as the measured error, or, once reading gives the word away, as wide as the doubt that is left.
+    const r = (this.ring += (goal - this.ring) * 0.12);
     this.cursor.style.cssText = at ? `width:${r * 2}px;height:${r * 2}px;transform:translate(${at.x - r}px,${at.y - r}px);opacity:${(0.15 + c * 0.7).toFixed(2)}` : 'opacity:0';
   }
-
-  private tick = (now: number) => {
-    if (!this.s.autoScroll) {
-      this.raf = 0;
-      if (this.view.scroll !== 'off') this.onView((this.view = { ...this.view, scroll: 'off' }));
-      return;
-    }
-    this.raf = requestAnimationFrame(this.tick);
-    const dt = Math.min(0.1, (now - this.rafAt) / 1000);
-    this.rafAt = now;
-    const t = Date.now(), el = this.page.scroller(), fresh = this.lastSample && t - this.lastSample.t < 350 ? this.lastSample : null;
-    const cur = this.dwell && this.tracker.session.blocks.find((b) => b.id === this.dwell!.id);
-    const active = document.activeElement as HTMLElement | null;
-    const d = this.auto.decide({
-      now: t, enabled: !document.hidden, y: fresh ? fresh.y / innerHeight : null,
-      dwellMs: this.dwell ? t - this.dwell.since : 0, blockDone: Boolean(cur && cur.ms >= expectedMs(cur) * 0.7),
-      lastManualAt: this.lastManual, selecting: !getSelection()?.isCollapsed,
-      interacting: this.busy() || Boolean(active && (active.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName))),
-      mediaPlaying: [...document.querySelectorAll('video')].some((v) => !v.paused && (!v.muted || v.controls) && v.getBoundingClientRect().bottom > 0 && v.getBoundingClientRect().top < innerHeight),
-      atEnd: el.scrollTop + el.clientHeight >= el.scrollHeight - 2, resumeDelayMs: this.s.resumeDelayMs
-    });
-    if (d.move) {
-      // Whole pixels only; fractions carry over so slow speeds stay smooth.
-      this.carry += this.s.autoScrollSpeed * dt;
-      const px = Math.floor(this.carry);
-      this.carry -= px;
-      if (px) el.scrollTop += px;
-    } else this.carry = 0;
-    if (d.why !== this.view.scroll) this.onView((this.view = { ...this.view, scroll: d.why }));
-  };
 }
-

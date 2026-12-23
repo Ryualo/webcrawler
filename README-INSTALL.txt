@@ -1,4 +1,4 @@
-SPIDAR 3.4
+SPIDAR 3.5
 ==========
 1. Open chrome://extensions in Chrome, Edge or Brave (version 116 or later).
 2. Turn on "Developer mode".

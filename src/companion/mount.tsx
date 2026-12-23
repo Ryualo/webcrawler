@@ -26,7 +26,7 @@ export async function mountCompanion(root: () => HTMLElement | null = () => null
   ui.className = 'layer s';
   shadow.append(spider, ui);
   document.documentElement.append(host);
-  const c = new Companion({ layer: spider, host, root, panels: () => [...ui.querySelectorAll('.panel, .hud, .cam')].map((e) => e.getBoundingClientRect()) });
+  const c = new Companion({ layer: spider, host, root, panels: () => [...ui.querySelectorAll('.panel, .hud, .pace, .cam')].map((e) => e.getBoundingClientRect()) });
   const react = createRoot(ui);
   react.render(<View c={c} />);
   try {

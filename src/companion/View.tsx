@@ -26,6 +26,7 @@ export function View({ c }: { c: Companion }) {
       {s.menu && <Menu c={c} s={s} />}
       {s.selection && !s.menu && <SelectionBar c={c} s={s} />}
       {s.crawl && <Hud c={c} s={s} />}
+      {s.scroll && !s.crawl && <Pace c={c} s={s} />}
       {s.nudge && !s.panel && <Nudge c={c} s={s} />}
       {cam && <div className="pop cam" role="status"><span>{s.gaze.phase === 'starting' ? 'Camera starting' : 'Camera on'}</span><button className="btn small" onClick={() => c.camera(false)}>Stop</button></div>}
       {s.panel && <Panel c={c} s={s} />}
@@ -135,6 +136,7 @@ function Menu({ c, s }: P) {
       {go('chat', 'Ask a question', () => c.open('ask'))}
       {go('spark', 'Suggestions', () => c.open('notes'))}
       {go('read', s.follow ? 'Stop following' : 'Follow along', () => c.toggleFollow(), s.follow)}
+      {go(s.scroll ? 'stop' : 'scroll', s.scroll ? 'Stop auto-scroll' : 'Auto-scroll', () => c.toggleScroll(), Boolean(s.scroll))}
       <hr />
       {go('spot', 'What did I miss?', () => (c.open('attention'), c.setHeat('missed')))}
       {go('cam', 'Attention', () => c.open('attention'))}
@@ -176,6 +178,25 @@ function Hud({ c, s }: P) {
         <label className="row hint grow" style={{ justifyContent: 'center' }}>Speed<input type="range" min={0.5} max={3} step={0.25} defaultValue={speed} aria-valuetext={`${speed}×`} onChange={(e) => void c.setSpeed(Number(e.target.value))} style={{ width: 84, accentColor: 'var(--accent)' }} /><span className="num">{speed}×</span></label>
         {!k.missed && <button className="btn small main" onClick={() => c.skipToSummary()}>Show summary</button>}
       </div>
+    </div>
+  );
+}
+
+const SCROLL = { moving: 'Following your eyes', rest: 'Following your eyes', hold: 'Waiting for you', away: 'You looked away', lost: 'Looking for your eyes', camera: 'Starting the camera' };
+
+function Pace({ c, s }: P) {
+  const k = s.scroll!, v = s.gazeView, wpm = s.settings!.gaze.paceWpm, set = (n: number) => void c.setPace(Math.max(60, Math.min(800, n)));
+  const off = k.eyes && !['running', 'starting'].includes(s.gaze.phase), raw = k.eyes && s.gaze.phase === 'running' && !s.gaze.calibration;
+  const title = k.paused ? 'Paused' : off ? 'The camera is off' : k.eyes ? SCROLL[k.why] : k.why === 'hold' ? 'Waiting for you' : 'Auto-scroll';
+  const sub = !k.eyes ? `${wpm} words a minute` : off ? s.gaze.error || 'Allow it, or scroll without it' : raw ? 'Rough until you train it' : v?.span ? (v.span < 3 ? 'About at the marked word' : `Within about ${v.span} words`) : 'Finding your place';
+  return (
+    <div className="pop pace" style={s.heat === 'off' ? undefined : { bottom: 62 }} role="region" aria-label="Auto-scroll">
+      <button className="btn small icon" aria-label={k.paused ? 'Continue' : 'Pause'} onClick={() => c.pauseScroll()}><Icon n={k.paused ? 'play' : 'pause'} /></button>
+      <span className="grow stack" style={{ gap: 0, minWidth: 0 }}><b className="cut">{title}</b><span className="hint num cut">{sub}</span></span>
+      {off && <button className="btn small" onClick={() => c.scrollBy(false)}>No camera</button>}
+      {raw && <button className="btn small" onClick={() => c.openApp('camera')}>Train</button>}
+      {!k.eyes && <><button className="btn small icon" aria-label="Slower" onClick={() => set(wpm - 20)}><Icon n="minus" /></button><button className="btn small icon" aria-label="Faster" onClick={() => set(wpm + 20)}><Icon n="plus" /></button><button className="btn small icon" aria-label="Use my eyes" onClick={() => c.scrollBy(true)}><Icon n="eye" /></button></>}
+      <button className="btn small bare" onClick={() => c.toggleScroll(false)}>Stop</button>
     </div>
   );
 }
@@ -403,7 +424,6 @@ function Notes({ c, s }: P) {
   );
 }
 
-const WHY: Record<string, string> = { off: '', lost: 'Paused: eyes not tracked with confidence', manual: 'Paused: you moved the page', selecting: 'Paused: text selected', interacting: 'Paused: you are using a control', media: 'Paused: video playing', end: 'End of page', reading: 'Waiting while you read', settling: 'About to move', moving: 'Scrolling' };
 const NOTE: Record<string, [string, string]> = {
   'no-face': ['No face in view', 'Sit in front of the camera with some light on your face.'],
   'eyes-closed': ['Eyes not visible', 'Glasses glare, low light or looking far down can hide them.'],
@@ -471,10 +491,10 @@ function Attention({ c, s }: P) {
           {v && !v.rough && !silent && <div className="row wrap"><span className="hint">Off by about {v.errorPx} px. Each round of training and each click makes it sharper.</span><button className="btn small" onClick={() => c.openApp('camera')}>Train more, 30 seconds</button></div>}
           {v?.rough && !silent && <div className="note warn stack tight"><p>{v.measured ? `Not calibrated. Checked against your clicks, it is off by about ${v.errorPx} px.` : 'Not calibrated, so this is a guess from your head and eyes. It improves as you click around the page.'}</p><div><button className="btn small" onClick={() => c.openApp('camera')}>Calibrate, 30 seconds</button></div></div>}
           <div className="row wrap" style={{ marginTop: 4 }}>
-            <button className="btn small" aria-pressed={s.settings!.gaze.autoScroll} onClick={() => c.setAutoScroll(!s.settings!.gaze.autoScroll)}>Auto-scroll</button>
+            <button className="btn small" aria-pressed={Boolean(s.scroll)} onClick={() => c.toggleScroll()}>Auto-scroll</button>
             <button className="btn small" aria-pressed={s.follow} onClick={() => c.toggleFollow()}>Spider follows</button>
           </div>
-          {s.settings!.gaze.autoScroll && v && <p className="hint">{WHY[v.scroll]}</p>}
+          {v && !v.rough && !silent && <p className="hint">{v.span ? 'The marked words are its best estimate of where you are, and it is learning from them.' : 'Finding your place. Read a few lines and it narrows down to the words.'}</p>}
         </div>
       )}
       {ses && (

@@ -20,7 +20,7 @@ app, popup ─────────────┤
 | `src/page` | Reads a page into blocks with ids, kinds and sections. `keypoints`: which sentences matter. `context`: which passages answer a question |
 | `src/memory` | `graph`: similarity, links, conflicts, freshness. `service`: storage, search, merging |
 | `src/spider` | `body`: legs and gait. `behavior`: 13 states. `navigator`: where to stand. `renderer`: SVG. `actor`: ties them to a page |
-| `src/gaze` | `features`, `calibration`: face to screen point. `rough`: the same without calibration, corrected by clicks. `attention`: point to reading estimate. `coverage`: time on screen to read, skimmed or not read; works without the camera. `autoscroll`: whether the page may move |
+| `src/gaze` | `features`, `calibration`: face to screen point. `rough`: the same without calibration, corrected by clicks. `attention`: point to reading estimate. `coverage`: time on screen to read, skimmed or not read; works without the camera. `reader`: which word is being read, from gaze, word positions and the pattern of reading, and how far to trust that. `autoscroll`: how fast the page moves, by eye or at reading pace |
 | `src/research` | Crawl rules, robots.txt, HTML extraction, change detection, reports |
 | `src/companion` | One controller per page, and its view |
 | `src/ui` | Shared parts. `heat`: the heatmap drawing, used on pages and in the app. On a page it is a small canvas laid into the page and stretched, so scrolling runs no script |

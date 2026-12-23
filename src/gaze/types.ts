@@ -14,6 +14,8 @@ export interface CalibrationReport {
   samples: number;
   /** How many times it was trained. */
   round?: number;
+  /** What it was off by before the last round. */
+  before?: number;
   /** Held-out average error in screen pixels. */
   errorPx: number;
   /** Rough angle at a normal viewing distance. */

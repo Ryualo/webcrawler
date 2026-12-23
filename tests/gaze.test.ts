@@ -4,9 +4,10 @@ import { test } from 'node:test';
 import { fit, OneEuro, predict, type CalSample, type Model } from '../src/gaze/calibration';
 import { AttentionTracker, classify, expectedMs, hit, summarizeSession, type Target } from '../src/gaze/attention';
 import { Coverage, missed, verdicts } from '../src/gaze/coverage';
+import { WordReader, type TextBlock } from '../src/gaze/reader';
 import { Drift, geometry, RoughMap } from '../src/gaze/rough';
 import { fixationsOf, spread } from '../src/ui/heat';
-import { AutoScroll, type ScrollInput } from '../src/gaze/autoscroll';
+import { followEyes, pace } from '../src/gaze/autoscroll';
 
 const screen = { w: 1440, h: 900 };
 let seed = 1;
@@ -73,22 +74,12 @@ test('dwell, uncertainty and loss are counted separately; saccades do not count'
   assert.equal(classify(B), 'limited');
 });
 
-const S = (o: Partial<ScrollInput> = {}): ScrollInput => ({ now: 10_000, enabled: true, y: 0.8, dwellMs: 200, blockDone: false, lastManualAt: 0, selecting: false, interacting: false, mediaPlaying: false, atEnd: false, resumeDelayMs: 2500, ...o });
-
-test('auto-scroll moves only on evidence', () => {
-  const run = (o: Partial<ScrollInput>) => {
-    const a = new AutoScroll();
-    a.decide(S(o));
-    return a.decide(S({ ...o, now: 10_700 }));
-  };
-  assert.equal(run({}).move, true);
-  for (const [o, why] of [[{ y: null }, 'lost'], [{ enabled: false }, 'off'], [{ y: 0.3 }, 'reading'], [{ dwellMs: 1500 }, 'reading'], [{ selecting: true }, 'selecting'], [{ interacting: true }, 'interacting'], [{ mediaPlaying: true }, 'media'], [{ lastManualAt: 9000 }, 'manual'], [{ atEnd: true }, 'end']] as const)
-    assert.deepEqual(run(o), { move: false, why });
-  const a = new AutoScroll();
-  a.decide(S());
-  assert.equal(a.decide(S({ now: 10_700 })).move, true);
-  assert.equal(a.decide(S({ now: 10_750, y: null })).move, false);
-  assert.equal(a.decide(S({ now: 10_800 })).move, false);
+test('the page follows the eyes: only downwards, gently, and only on evidence', () => {
+  assert.equal(followEyes(null, false, 800), 0);
+  assert.equal(followEyes(0.3, true, 800), 0, 'reading near the top');
+  assert.equal(followEyes(0.55, false, 800), 0, 'an unsure position in the middle proves nothing');
+  assert.ok(followEyes(0.55, true, 800) > 20 && followEyes(0.8, false, 800) > 40);
+  assert.ok(followEyes(0.9, true, 800) > followEyes(0.6, true, 800) && followEyes(1, true, 800) <= 240);
 });
 
 /** Features of a face that looks at a point of the screen, from the camera's side: image x runs the other way. */
@@ -225,4 +216,74 @@ test('clicks correct a calibrated map where they were made, and measure its erro
   assert.ok(after < before * 0.5, `${Math.round(before)} px before, ${Math.round(after)} px after`);
   assert.ok(d.errorPx(screen)! < before);
   console.log(`# simulated clicks after moving: ${Math.round(before)} px before, ${Math.round(after)} px after 30`);
+});
+
+test('the measured error, and so the circle, falls over rounds of training', () => {
+  let first = 0, third = 0;
+  for (let i = 0; i < 8; i++) {
+    let m = fit(round(MAIN, 0.01), screen) as Model;
+    first += m.report.errorPx;
+    m = fit(round(MORE, 0.01), screen, m.samples) as Model;
+    m = fit(round(MAIN, 0.01), screen, m.samples) as Model;
+    third += m.report.errorPx;
+  }
+  assert.ok(third < first * 0.9, `${Math.round(first / 8)} px, then ${Math.round(third / 8)} px`);
+  console.log(`# simulated circle: ${Math.round(first / 8)} px after one round, ${Math.round(third / 8)} px after three`);
+});
+
+test('what clicks taught about each corner is kept for the next sitting, without its shift', () => {
+  const miss = (x: number, y: number) => ({ x: x + 0.05 + 0.04 * Math.sin(x * 6), y: y + 0.04 * Math.sin(y * 6) }), a = new Drift(), b = new Drift();
+  const pts = Array.from({ length: 30 }, (_, i) => ({ x: 0.1 + 0.08 * ((i * 7) % 11), y: 0.1 + 0.08 * ((i * 4) % 11) }));
+  assert.deepEqual(a.dump(), []);
+  for (const p of pts) a.learn(p, miss(p.x, p.y));
+  b.load(a.dump());
+  const off = (d: Drift) => pts.reduce((n, p) => { const q = d.fix(p), t = { x: p.x + 0.04 * Math.sin(p.x * 6), y: p.y + 0.04 * Math.sin(p.y * 6) }; return n + Math.hypot(q.x - t.x, q.y - t.y); }, 0) / pts.length;
+  assert.ok(off(b) < off(new Drift()) * 0.8, `${off(new Drift())} to ${off(b)}`);
+  assert.equal(b.errorPx(screen), null, 'no error is claimed for this sitting yet');
+  b.reset();
+  assert.deepEqual(b.dump(), []);
+});
+
+test('auto-scroll keeps reading pace: text passes as fast as it is read', () => {
+  const p = (top: number, h: number, words: number, kind = 'paragraph') => ({ kind, words, rect: { top, bottom: top + h } });
+  const dense = pace([p(0, 800, 500)], 800, 240);
+  assert.ok(Math.abs(dense - 240 / 60 / (500 / 800)) < 0.01, String(dense));
+  assert.ok(pace([p(0, 800, 250)], 800, 240) > dense * 1.9, 'lighter text goes faster');
+  assert.ok(Math.abs(pace([p(0, 800, 250)], 800, 480) - 2 * pace([p(0, 800, 250)], 800, 240)) < 0.01);
+  assert.equal(pace([p(0, 800, 900, 'nav')], 800, 240), 120, 'menus are not read');
+  assert.equal(pace([], 800, 240), 120);
+});
+
+// ── Which word ──────────────────────────────────────────────────────────────
+
+/** Someone reads a page of made-up words; the camera is off by `err` px on average, mostly in one direction. */
+function readAlong(err: number, said: number, seconds: number) {
+  const normal = () => rnd() + rnd() + rnd(), box: TextBlock[] = [];
+  let y = 60, w = 0, fix = 0, wx = 0, wy = 0;
+  for (let b = 0; b < 4; b++) { const words = []; let x = 200; for (let i = 0; i < 70 + 9 * b; i++) { const wide = 45 + rnd() * 30; if (x + wide > 860) (x = 200), (y += 28); words.push({ x, y, w: wide, h: 20 }); x += wide + 7; } y += 56; box.push({ id: `b${b}`, words }); }
+  const all = box.flatMap((b) => b.words.map((q, i) => ({ ...q, key: `${b.id}/${i}` }))), k = err / 1.25, bx = normal() * k * 0.75, by = normal() * k * 0.75, r = new WordReader(), miss: number[] = [], raw: number[] = [];
+  for (let t = 0; t < seconds && w < all.length - 1; t += 0.066) {
+    if ((fix -= 0.066) <= 0) (w = Math.min(all.length - 1, w + (rnd() > 0 ? 1 : 2))), (fix = 0.33 + rnd() * 0.12);
+    (wx = wx * 0.876 + normal() * k * 0.26), (wy = wy * 0.876 + normal() * k * 0.26);
+    const c = all[w], g = { x: c.x + c.w / 2 + bx + wx, y: c.y + 10 + by + wy }, e = r.step(box, { ...g, errorPx: said }, 0.066)!;
+    if (t < seconds / 2) continue;
+    miss.push(Math.abs(all.findIndex((q) => q.key === `${e.id}/${e.i}`) - w));
+    raw.push(Math.abs(all.reduce((m, q, j) => { const d = Math.hypot(q.x + q.w / 2 - g.x, q.y + 10 - g.y); return d < m.d ? { d, j } : m; }, { d: 1e9, j: 0 }).j - w));
+  }
+  const mid = (a: number[]) => a.sort((p, q) => p - q)[a.length >> 1];
+  return { reader: mid(miss), raw: mid(raw) };
+}
+
+test('the word being read is found though the camera misses by several lines', () => {
+  const runs = Array.from({ length: 9 }, () => readAlong(110, 200, 50)), mid = (f: (r: { reader: number; raw: number }) => number) => runs.map(f).sort((a, b) => a - b)[4];
+  assert.ok(mid((r) => r.reader) <= 3 && mid((r) => r.raw) >= 8, JSON.stringify(runs));
+  console.log(`# simulated reading, camera off by 110 px: nearest word is ${mid((r) => r.raw)} words off, with the pattern of reading ${mid((r) => r.reader)}`);
+});
+
+test('words matched while reading sharpen the eyes, but never count as a measurement', () => {
+  const d = new Drift();
+  for (let i = 0; i < 30; i++) { const p = { x: 0.2 + 0.02 * i, y: 0.3 + 0.01 * i }; d.learnRead(p, { x: p.x + 0.08, y: p.y - 0.06 }); }
+  const q = d.fix({ x: 0.5, y: 0.45 });
+  assert.ok(Math.hypot(q.x - 0.58, q.y - 0.39) < 0.04, JSON.stringify(q));
+  assert.equal(d.errorPx(screen), null);
 });

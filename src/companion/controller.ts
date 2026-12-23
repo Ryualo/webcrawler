@@ -2,6 +2,7 @@
  * Coordinates one page: reader intent → engine calls → spider behaviour → view
  * state. The React view renders `state` and calls methods; it decides nothing.
  */
+import { followEyes, pace } from '../gaze/autoscroll';
 import type { Suggestion } from '../core/api';
 import { call, onEvent, stream } from '../core/rpc';
 import type { PublicSettings } from '../core/settings';
@@ -46,6 +47,8 @@ export interface State {
   selection: { text: string; blockId?: string; rect: { left: number; top: number; right: number; bottom: number } } | null;
   level: ExplainLevel;
   follow: boolean;
+  /** Auto-scroll, on this page only: with the eyes, or at reading pace without the camera. */
+  scroll: { eyes: boolean; paused: boolean; why: 'moving' | 'rest' | 'hold' | 'away' | 'lost' | 'camera' } | null;
   gaze: GazeStatus;
   gazeView: GazeView | null;
   heat: HeatMode;
@@ -62,7 +65,7 @@ export interface State {
 
 const initial = (): State => ({
   settings: null, spider: 'idle', menu: false, panel: false, tab: 'summary', crawl: null, summary: null, explanations: [], explaining: null, chat: [], streaming: null,
-  suggestions: [], nudge: null, change: null, busy: null, error: null, selection: null, level: 'simple', follow: false,
+  suggestions: [], nudge: null, change: null, busy: null, error: null, selection: null, level: 'simple', follow: false, scroll: null,
   gaze: { phase: 'off', calibration: null }, gazeView: null, heat: 'off', shown: null, device: null, waiting: null, missed: null, toast: null, find: null
 });
 
@@ -100,7 +103,7 @@ export class Companion {
   private writing: AbortController | null = null;
 
   constructor(private o: CompanionOptions) {
-    this.page = new PageModel(o.root, { changed: () => this.pageChanged(), navigated: () => this.navigated(), active: () => Boolean(this.state.panel || this.gaze || this.state.follow || this.state.crawl || this.state.heat !== 'off') });
+    this.page = new PageModel(o.root, { changed: () => this.pageChanged(), navigated: () => this.navigated(), active: () => Boolean(this.state.panel || this.gaze || this.state.follow || this.state.scroll || this.state.crawl || this.state.heat !== 'off') });
   }
 
   subscribe = (f: () => void) => {
@@ -138,6 +141,7 @@ export class Companion {
 
   destroy() {
     this.off.forEach((f) => f());
+    this.toggleScroll(false);
     this.stopCrawl();
     this.asking?.abort();
     this.summing?.abort();
@@ -271,8 +275,8 @@ export class Companion {
 
   private onKey = (e: KeyboardEvent) => {
     if (e.key !== 'Escape') return;
-    if (this.state.settings?.gaze.autoScroll && this.gaze) void this.setAutoScroll(false);
     if (this.state.menu) this.toggleMenu(false);
+    else if (this.state.scroll) this.toggleScroll(false);
     else if (this.state.crawl) this.stopCrawl();
     else if (this.state.selection) this.set({ selection: null });
   };
@@ -288,6 +292,7 @@ export class Companion {
 
   private navigated() {
     this.epoch++;
+    this.toggleScroll(false);
     this.stopCrawl();
     this.asking?.abort();
     this.summing?.abort();
@@ -397,6 +402,7 @@ export class Companion {
 
   async read(scope: 'visible' | 'page' = 'page') {
     if (this.state.crawl) return;
+    this.toggleScroll(false);
     this.toggleMenu(false);
     this.showSpider();
     this.page.refresh();
@@ -705,6 +711,91 @@ export class Companion {
     }, 220);
   };
 
+  private scrollRaf = 0;
+  private lastHand = 0;
+  private hand = (e: Event) => {
+    if (e.type !== 'keydown' || !['Shift', 'Control', 'Alt', 'Meta'].includes((e as KeyboardEvent).key)) this.lastHand = Date.now();
+  };
+  /** The camera was started for scrolling, so it stops with it. */
+  private lent = false;
+  /** Moves the page with the reader's eyes. Their own input always comes first; then it carries on from there. */
+  toggleScroll(on = !this.state.scroll) {
+    if (on === Boolean(this.state.scroll)) return;
+    cancelAnimationFrame(this.scrollRaf);
+    const events = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
+    if (!on) {
+      for (const e of events) removeEventListener(e, this.hand, true);
+      this.set({ scroll: null });
+      if (this.lent) void this.camera(false);
+      this.lent = false;
+      return;
+    }
+    if (this.state.crawl) this.stopCrawl();
+    this.page.ensure();
+    const el = this.page.scroller(), end = () => el.scrollTop + el.clientHeight >= el.scrollHeight - 2;
+    if (end()) return this.toast(el.scrollHeight > el.clientHeight + 4 ? 'You are at the end of the page.' : 'This page is too short to scroll.');
+    for (const e of events) addEventListener(e, this.hand, { passive: true, capture: true });
+    this.lastHand = 0;
+    this.set({ scroll: { eyes: true, paused: false, why: this.gaze ? 'rest' : 'camera' } });
+    this.lendCamera();
+    let last = 0, carry = 0, speed = 0, looked = 0, goal = 0;
+    const tick = (now: number) => {
+      this.scrollRaf = requestAnimationFrame(tick);
+      const s = this.state.scroll!, dt = last ? Math.min(0.1, (now - last) / 1000) : 0, a = document.activeElement as HTMLElement | null;
+      last = now;
+      const busy = document.hidden || this.state.menu || this.typing() || !getSelection()?.isCollapsed || Date.now() - this.lastHand < (s.eyes ? this.state.settings!.gaze.resumeDelayMs : 1500) || Boolean(a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)));
+      if (now - looked > (s.eyes ? 60 : 400)) {
+        looked = now;
+        if (s.eyes) {
+          const at = this.gaze?.where(), word = this.gaze?.known();
+          goal = at ? followEyes((word?.y ?? at.y) / innerHeight, Boolean(word), innerHeight) : 0;
+          const why = !this.gaze ? 'camera' : busy ? 'hold' : at === false ? 'away' : !at ? 'lost' : goal > 0 ? 'moving' : 'rest';
+          if (why !== s.why) this.set({ scroll: { ...s, why } });
+        } else {
+          goal = pace(this.page.targets(), innerHeight, this.state.settings!.gaze.paceWpm);
+          if ((busy ? 'hold' : 'moving') !== s.why) this.set({ scroll: { ...s, why: busy ? 'hold' : 'moving' } });
+        }
+        if (end() && !busy) {
+          this.toggleScroll(false);
+          return this.toast('That was the end of the page.');
+        }
+      }
+      if (s.paused || busy) return void ((speed = 0), (carry = 0));
+      speed += (goal - speed) * Math.min(1, dt * (goal < speed ? 6 : 2)); // eases in, and stops sooner than it starts
+      carry += speed * dt;
+      const px = Math.floor(carry);
+      carry -= px;
+      if (px) el.scrollTo({ top: el.scrollTop + px, behavior: 'instant' });
+    };
+    this.scrollRaf = requestAnimationFrame(tick);
+  }
+  private lendCamera() {
+    if (this.gaze || this.state.gaze.phase === 'starting') return;
+    this.lent = true;
+    void this.camera(true);
+  }
+  /** Eyes, or a steady pace for when there is no camera. */
+  scrollBy(eyes: boolean) {
+    const s = this.state.scroll;
+    if (!s) return;
+    this.lastHand = 0;
+    this.set({ scroll: { ...s, eyes, paused: false, why: eyes ? 'camera' : 'moving' }, error: null });
+    if (eyes) this.lendCamera();
+    else if (this.lent) {
+      this.lent = false;
+      void this.camera(false);
+    }
+  }
+  pauseScroll() {
+    const s = this.state.scroll;
+    if (s) this.set({ scroll: { ...s, paused: !s.paused } });
+    this.lastHand = 0;
+  }
+  async setPace(wpm: number) {
+    this.lastHand = 0;
+    this.applySettings(await call('settings.pace', { wpm }));
+  }
+
   toggleFollow(on = !this.state.follow) {
     this.set({ follow: on });
     if (on) this.showSpider();
@@ -763,9 +854,8 @@ export class Companion {
     this.set({ gaze: g });
     if (g.phase === 'running' && !this.gaze && this.state.settings) {
       this.showSpider();
-      this.gaze = new GazeSession(this.page, this.state.settings.gaze, g.calibration, this.o.layer, this.onGaze, () => undefined);
+      this.gaze = new GazeSession(this.page, this.state.settings.gaze, g.calibration, this.o.layer, this.marker, this.onGaze, () => undefined);
       this.gaze.readMs = (id) => this.coverage.seen.get(id)?.readMs;
-      this.gaze.busy = () => this.state.menu || Boolean(this.state.crawl) || this.typing();
     } else if (g.phase !== 'running' && g.phase !== 'starting' && this.gaze) {
       void this.gaze.destroy();
       this.lastSession = this.gaze.tracker.session;
@@ -778,7 +868,7 @@ export class Companion {
   /** Estimates come many times a second. The panel only needs a few, and drawing all of them made slow computers stutter. */
   private onGaze = (v: GazeView) => {
     const p = this.state.gazeView, now = Date.now();
-    if (p && p.note === v.note && p.rough === v.rough && p.scroll === v.scroll && now - this.gazeAt < 500) return;
+    if (p && p.note === v.note && p.rough === v.rough && (p.span === null) === (v.span === null) && now - this.gazeAt < 500) return;
     this.gazeAt = now;
     this.set({ gazeView: v });
   };
@@ -811,13 +901,6 @@ export class Companion {
     }
   }
   setHeat = (heat: HeatMode) => this.set({ heat, ...(heat === 'off' ? { shown: null } : {}) });
-  /** Only for this page; the default lives in Settings. */
-  setAutoScroll(on: boolean) {
-    const s = this.state.settings!;
-    const next = { ...s, gaze: { ...s.gaze, autoScroll: on } };
-    this.set({ settings: next });
-    this.gaze?.configure(next.gaze);
-  }
   answer(question: string, answer: 'clear' | 'partly' | 'unclear', blockId?: string) {
     this.gaze?.tracker.answer({ question, answer, blockId, at: Date.now() });
     void this.gaze?.save(true);

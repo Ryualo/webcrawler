@@ -57,6 +57,9 @@ try {
   // Calibration with a face that ignores the dots.
   await app.getByRole('button', { name: 'Calibrate' }).click();
   await app.locator('.calib').waitFor(); await wait(1500); await shot(app, 'calibration');
+  const ring = await until('the circle shows how far off it is', async () => (await app.locator('.learn').count()) && (await app.locator('.learn').boundingBox()), 30000).catch(() => null);
+  const said = await app.locator('.calib').innerText(); await shot(app, 'calibration-ring');
+  check('while training, the circle is as wide as the measured error', Boolean(ring) && /off by about \d+ px/.test(said), said.slice(-40));
   await until('calibration ends', async () => !(await app.locator('.calib').count()), 45000);
   const g1 = await rpc('gaze.status'), err = await app.locator('.note.bad').count();
   check('calibration that cannot work is not called good', err > 0 || g1.calibration?.quality === 'poor', g1.calibration || (await app.locator('.note.bad').allInnerTexts()));
@@ -95,7 +98,7 @@ try {
   check('the path lines up with the page on dense screens', place.dpr === 2 && place.w === place.iw && place.h === place.ih && place.px === place.iw * 2, place);
   // Auto-scroll: only after it is switched on, and input stops it at once.
   check('auto-scroll stayed off by default', (await p0.evaluate(() => scrollY)) === 0);
-  await p0.getByRole('button', { name: 'Auto-scroll' }).click();
+  await p0.locator('.panel').getByRole('button', { name: 'Auto-scroll', exact: true }).click();
   await p0.mouse.move(200, 400);
   await until('page scrolls while gaze is low on the screen', () => p0.evaluate(() => scrollY > 15), 25000);
   check('auto-scroll moves the page', true, await p0.evaluate(() => scrollY));
@@ -104,8 +107,8 @@ try {
   const y2 = await p0.evaluate(() => scrollY);
   check('manual scrolling pauses it immediately', y2 - y1 < 3, [y1, y2]);
   await p0.keyboard.press('Escape');
-  await until('Escape turns it off', async () => (await rpc('settings.get')).settings.gaze.autoScroll === false);
-  check('Escape turns auto-scroll off', true);
+  await until('Escape turns it off', async () => !(await p0.locator('.pace').count()));
+  check('Escape turns auto-scroll off and leaves the camera alone', (await rpc('gaze.status')).phase === 'running');
   await p0.locator('.cam').getByRole('button', { name: 'Stop' }).click();
   await until('camera stops', async () => (await rpc('gaze.status')).phase === 'off');
   await until('badge clears', async () => (await x.ctx.serviceWorkers()[0].evaluate(() => chrome.action.getBadgeText({}))) === '');

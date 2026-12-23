@@ -15,7 +15,7 @@ const REASON: Record<string, string> = { 'no-face': 'No face in view. Move in fr
 export function Camera() {
   const { data: g } = useApi('gaze.status', null, ['gaze']), act = useAction();
   const video = useRef<HTMLVideoElement>(null), stream = useRef<MediaStream | null>(null);
-  const [sample, setSample] = useState<GazeSample | null>(null), [cal, setCal] = useState<{ i: number; hold: boolean } | null>(null), [cams, setCams] = useState<number | null>(null), [denied, setDenied] = useState(false), [spots, setSpots] = useState(POINTS);
+  const [sample, setSample] = useState<GazeSample | null>(null), [cal, setCal] = useState<{ i: number; hold: boolean; off: number | null } | null>(null), [cams, setCams] = useState<number | null>(null), [denied, setDenied] = useState(false), [spots, setSpots] = useState(POINTS);
   const run = g?.phase === 'running', stop = useRef(false);
 
   useEffect(() => {
@@ -48,13 +48,14 @@ export function Camera() {
     await new Promise((r) => setTimeout(r, 700));
     try {
       await call('gaze.calibrate', { action: 'begin', screen: box() });
+      let off: number | null = c ? sample?.errorPx || c.errorPx : null;
       for (let i = 0; i < spots.length; i++) {
-        setCal({ i, hold: false });
+        setCal({ i, hold: false, off });
         await new Promise((r) => setTimeout(r, 420));
         if (stop.current) break;
-        setCal({ i, hold: true });
+        setCal({ i, hold: true, off });
         const p = map.toScreen(spots[i][0] * innerWidth, spots[i][1] * innerHeight);
-        await call('gaze.calibrate', { action: 'sample', ...p });
+        off = (await call('gaze.calibrate', { action: 'sample', ...p }))?.errorPx ?? off;
       }
       if (stop.current) await call('gaze.calibrate', { action: 'cancel' });
       else await call('gaze.calibrate', { action: 'finish' });
@@ -70,7 +71,7 @@ export function Camera() {
     return () => { removeEventListener('keydown', k); document.removeEventListener('fullscreenchange', f); };
   }, [!!cal]);
 
-  const at = sample?.x != null && sample.y != null ? map.toViewport(sample.x, sample.y) : null, c = g?.calibration, rad = Math.min(260, sample?.errorPx || c?.errorPx || 80);
+  const at = sample?.x != null && sample.y != null ? map.toViewport(sample.x, sample.y) : null, c = g?.calibration, rad = Math.min(360, sample?.errorPx || c?.errorPx || 80);
   if (!inExtension()) return <div className="page text"><h1>Camera Mode</h1><p className="sub">Camera Mode needs the installed extension, which keeps the video on your device. It is not available in this preview.</p></div>;
   return (
     <div className="page">
@@ -85,13 +86,13 @@ export function Camera() {
           {run && <p className="hint" role="status">{sample ? (sample.note ? REASON[sample.note] : sample.rough ? 'Face found. The circle is a rough guess of where you look; calibrate to sharpen it.' : `Tracking, confidence ${Math.round(sample.confidence * 100)}%.`) : <Dots label="Loading the face model" />}</p>}
         </div>
         <div className="stack">
-          <div className="box stack tight"><h3>Calibration</h3>{c ? <><p>Average error about <b className="num">{c.errorPx} px</b>, measured on points left out of the fit. Trained on {c.points} points.</p><p className="hint">{c.quality === 'good' ? 'Good for telling paragraphs apart.' : c.quality === 'usable' ? 'Good for sections, rough for single paragraphs.' : 'Too rough to rely on. Try more light, less movement, and sit closer.'} Made {ago(c.at)}.</p><button className="btn small bare danger" style={{ justifySelf: 'start' }} onClick={() => call('gaze.forget', null)}>Start over</button></> : <p className="hint">Follow a dot with your eyes for about half a minute. Keep your head fairly still, with light in front of you.</p>}</div>
+          <div className="box stack tight"><h3>Calibration</h3>{c ? <><p>Average error about <b className="num">{c.errorPx} px</b>, measured on points left out of the fit. Trained on {c.points} points.</p>{c.before ? <p className="hint">{c.errorPx < c.before * 0.95 ? `The last round made it sharper: ${c.before} px before, ${c.errorPx} px now.` : `The last round did not make it sharper (${c.before} px before). Try more light, sit closer, or keep your head stiller.`}</p> : null}<p className="hint">{c.quality === 'good' ? 'Good for telling paragraphs apart.' : c.quality === 'usable' ? 'Good for sections, rough for single paragraphs.' : 'Too rough to rely on. Try more light, less movement, and sit closer.'} Made {ago(c.at)}.</p><button className="btn small bare danger" style={{ justifySelf: 'start' }} onClick={() => call('gaze.forget', null)}>Start over</button></> : <p className="hint">Follow a dot with your eyes for about half a minute. Keep your head fairly still, with light in front of you.</p>}</div>
           <div className="box stack tight"><h3>Privacy</h3><p className="hint">Frames are analysed on this device and discarded at once. No image or video is saved or sent. SPIDAR keeps the calibration numbers and, per page, how long passages were probably looked at. You can delete both.</p></div>
           <div className="box stack tight"><h3>Accuracy</h3><p className="hint">Webcam gaze is an estimate. Glasses, low light, moving your head, or a second screen reduce it. Recalibrate when you change seat or screen.</p><a href="#settings">Attention settings</a></div>
         </div>
       </div>
       {run && !cal && at && sample!.confidence > 0.2 && <div className="gaze-cursor" style={{ position: 'fixed', left: at.x - rad, top: at.y - rad, width: 2 * rad, height: 2 * rad, borderRadius: '50%', border: '1.5px solid var(--accent)', opacity: 0.2 + sample!.confidence * 0.5, pointerEvents: 'none' }} />}
-      {cal && <div className="calib"><p className="hint" style={{ maxWidth: 320, opacity: cal.i ? 0 : 1, marginTop: 130 }}>Look at the dot until it moves. Press Esc to stop.</p><div className={`dot ${cal.hold ? 'hold' : ''}`} style={{ left: `${spots[cal.i][0] * 100}%`, top: `${spots[cal.i][1] * 100}%` }} /><span className="faint" style={{ position: 'fixed', bottom: 14, left: '50%' }} aria-live="polite">{cal.i + 1}/{spots.length}</span></div>}
+      {cal && <div className="calib"><p className="hint" style={{ maxWidth: 320, opacity: cal.i ? 0 : 1, marginTop: 130 }}>Look at the dot until it moves. The circle is how far off SPIDAR still is. Press Esc to stop.</p>{cal.off !== null && <div className="learn" style={{ left: `${spots[cal.i][0] * 100}%`, top: `${spots[cal.i][1] * 100}%`, width: 2 * Math.min(cal.off, 420), height: 2 * Math.min(cal.off, 420) }} />}<div className={`dot ${cal.hold ? 'hold' : ''}`} style={{ left: `${spots[cal.i][0] * 100}%`, top: `${spots[cal.i][1] * 100}%` }} /><span className="faint" style={{ position: 'fixed', bottom: 14, left: '50%' }} aria-live="polite">{cal.i + 1}/{spots.length}{cal.off !== null && ` · off by about ${cal.off} px`}</span></div>}
     </div>
   );
 }

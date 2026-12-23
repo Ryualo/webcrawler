@@ -20,11 +20,14 @@
 - "Most important" is judged by where a sentence stands and which words it shares with the page, not by understanding it.
 
 **Camera Mode**
-- A webcam gives a rough estimate, often off by 100 pixels or more. It can suggest which section you looked at, not which word.
+- A webcam gives a rough estimate, often off by 100 pixels or more. By itself it can suggest which section you looked at, not which word.
 - **Without calibration it is a guess** from the turn of head and eyes, centred on your own average. It tells the upper part of a page from the lower, and improves as you click, because people look at what they click. It is labelled rough everywhere, and what you may have missed then rests mainly on time on screen.
+- **The marked word is an estimate**, worked out from your eyes, the words' positions and the usual pattern of reading. In simulated reading with a camera that is off by 80 to 160 px, a firm mark was within three words in more than 9 of 10 moments. It was shown about 40% of the time at 80 px, 20% at 120 px and 7% at 160 px, and hardly ever beyond 200 px. No real reader has been measured. It takes some seconds of steady reading to appear; skimming, jumping about and very short texts give it little to go on. It needs a calibration.
+- **What it learns from reading is weaker than a click**, because the match itself can be wrong. It counts for a quarter of a click and never changes the error that is reported.
+- **Auto-scroll with the eyes only moves down.** Without calibration it only reacts when you look clearly low on the page.
 - Calibration errors are measured on the calibration dots. Real reading is usually somewhat worse.
 - The heatmap is smoothed to the size of the error. A red spot means "somewhere around here".
-- More training helps up to a point. In a simulation a second round cut the error from about 64 to 54 pixels; real gains depend on the camera, the light and the reader, and have not been measured. Corrections learned from clicks last until the camera work ends.
+- More training helps up to a point. In a simulation a second round cut the error from about 64 to 54 pixels; real gains depend on the camera, the light and the reader, and have not been measured. What clicks and reading taught it is kept on this computer until you delete the calibration.
 - Glasses, low light, head movement, a second monitor or changing seat make it worse. Recalibrate after a change.
 - "Estimated reading" is time on a passage compared with a typical reading speed. It says nothing about understanding, which is recorded only when you answer.
 - The heatmap follows the page's own scrolling. It is less exact in pages that scroll inside a box, and shifts if the page has changed since a saved session.

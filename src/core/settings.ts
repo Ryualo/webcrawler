@@ -66,8 +66,10 @@ export interface GazeSettings {
   dwellMs: number;
   minConfidence: number;
   showCursor: boolean;
-  autoScroll: boolean;
-  autoScrollSpeed: number;
+  /** Marks the word or phrase being read. */
+  showWord: boolean;
+  /** Words a minute for auto-scroll without the camera. */
+  paceWpm: number;
   resumeDelayMs: number;
 }
 
@@ -145,8 +147,8 @@ export function defaultSettings(): Settings {
       dwellMs: 350,
       minConfidence: 0.45,
       showCursor: false,
-      autoScroll: false,
-      autoScrollSpeed: 40,
+      showWord: true,
+      paceWpm: 220,
       resumeDelayMs: 2500,
     },
     pausedSites: []
@@ -216,8 +218,8 @@ export function normalizeSettings(raw: any): Settings {
       dwellMs: num(gz.dwellMs, 100, 3000, d.gaze.dwellMs),
       minConfidence: num(gz.minConfidence, 0.1, 0.95, d.gaze.minConfidence),
       showCursor: gz.showCursor === true,
-      autoScroll: gz.autoScroll === true,
-      autoScrollSpeed: num(gz.autoScrollSpeed, 10, 200, d.gaze.autoScrollSpeed),
+      showWord: gz.showWord !== false,
+      paceWpm: num(gz.paceWpm, 60, 800, d.gaze.paceWpm),
       resumeDelayMs: num(gz.resumeDelayMs, 500, 15_000, d.gaze.resumeDelayMs),
     },
     pausedSites: (Array.isArray(raw.pausedSites) ? raw.pausedSites : []).map(String).filter(Boolean)
