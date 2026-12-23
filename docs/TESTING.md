@@ -20,8 +20,6 @@ Face detection on that video is real. A recorded face cannot follow calibration 
 
 `reader` simulates the eyes: they read a real page's words in the real extension while the camera is off by a set amount (`OFF=130`, in pixels). It tests the marking and the scrolling, not anyone's webcam.
 
-The introduction is H.264. A Chromium built without that codec cannot play it, and the `app` part then checks the message instead of the film.
-
 ## Check by hand
 
 These cannot be tested without the real thing:

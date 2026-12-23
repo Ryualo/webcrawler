@@ -8,7 +8,6 @@ import { inExtension } from '../core/rpc';
 import { Icon, Mark } from '../ui/bits';
 import { Camera } from './Camera';
 import { Attention, Chats, Notes } from './Library';
-import { FirstIntro, IntroButton } from './Intro';
 import { Memory } from './Memory';
 import { Outline } from './Outline';
 import { Popup } from './Popup';
@@ -22,7 +21,7 @@ const VIEWS: Record<string, [string, string, React.FC]> = {
 };
 
 function Welcome() {
-  return <div className="page text"><FirstIntro /><div className="stack"><Mark size={64} /><h1>SPIDAR is installed</h1><p className="sub">A spider now sits in the corner of the pages you visit. Click it to read the page, ask a question or save a passage. It reads nothing until you ask.</p></div><div className="stack"><h2>Three things to know</h2><Item t="Get free written answers">Summaries work at once by picking the page’s key sentences. For written answers, download a free AI model that runs on this computer, or add your own key. <a href="#settings">Choose in Settings</a></Item><Item t="Memory stays here">What you save is stored on this device with its source, and you can edit, export or delete it.</Item><Item t="The camera is off">Camera Mode is optional and starts only when you turn it on.</Item></div><div className="row wrap"><a className="btn main" href="#read">Try it on a sample</a><a className="btn" href="#settings">Add a model</a><IntroButton /></div></div>;
+  return <div className="page text"><div className="stack"><Mark size={64} /><h1>SPIDAR is installed</h1><p className="sub">A spider now sits in the corner of the pages you visit. Click it to read the page, ask a question or save a passage. It reads nothing until you ask.</p></div><div className="stack"><h2>Three things to know</h2><Item t="Get free written answers">Summaries work at once by picking the page’s key sentences. For written answers, download a free AI model that runs on this computer, or add your own key. <a href="#settings">Choose in Settings</a></Item><Item t="Memory stays here">What you save is stored on this device with its source, and you can edit, export or delete it.</Item><Item t="The camera is off">Camera Mode is optional and starts only when you turn it on.</Item></div><div className="row wrap"><a className="btn main" href="#read">Try it on a sample</a><a className="btn" href="#settings">Add a model</a></div></div>;
 }
 const Item = ({ t, children }: { t: string; children: React.ReactNode }) => <div><h3>{t}</h3><p className="hint">{children}</p></div>;
 

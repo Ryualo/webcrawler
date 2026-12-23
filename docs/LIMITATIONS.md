@@ -40,12 +40,6 @@
 - Extensions cannot run on browser pages, the Chrome Web Store or the built-in PDF viewer. Frames inside a page are not read.
 - On very long pages the spider visits headings and main passages, not every line. The summary still uses the whole page up to the model's limit.
 
-**The introduction film**
-- It is about a minute and a half and in English, with a synthetic voice and English captions.
-- Chrome may hold back sound until you click, so a play button waits instead. With "reduce motion" on, it never starts by itself.
-- It needs H.264, which Chrome and Edge have. A plain Chromium build may not; it says so and you carry on without it.
-- The eye and the scroll-with-your-gaze scene are illustrations, and say so. The other SPIDAR screens were filmed from the extension, with waiting times cut.
-
 **Changed from 2.x**
 - The Cloud Run server, and the Google search grounding that ran on it, are gone, because keys and page text passed through it. Research replaces the search.
 - IQ, retention and learning-level figures were invented numbers and have been removed.

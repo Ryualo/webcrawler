@@ -3,7 +3,6 @@ import { call, inExtension, onEvent } from '../core/rpc';
 import { BUILT_IN, DEVICE_PROVIDER, modelName, type DeviceStatus } from '../device/models';
 import { DeviceModels } from '../ui/setup';
 import { PROVIDER_PRESETS, TASK_KINDS, type ModelInfo, type ModelRef, type ProviderConfig, type Settings as S, type TaskKind } from '../core/settings';
-import { IntroButton } from './Intro';
 import { Seg, Switch, useAction, useApi } from '../ui/bits';
 
 type Edit = (f: (s: S) => void) => void;
@@ -71,7 +70,6 @@ export function Settings() {
           <label><span className="label">Dwell that counts, in ms</span><input className="field num" type="number" min={100} max={3000} step={50} value={s.gaze.dwellMs} onChange={(e) => edit((x) => (x.gaze.dwellMs = n(e.target.value, 350)))} /></label>
           <label><span className="label">Lowest confidence used, %</span><input className="field num" type="number" min={10} max={95} step={5} value={Math.round(s.gaze.minConfidence * 100)} onChange={(e) => edit((x) => (x.gaze.minConfidence = n(e.target.value, 45) / 100))} /></label>
         </div></section>
-      <section className="stack"><div><h2>Introduction</h2><p className="sub">The film from your first visit, a minute and a half on what SPIDAR does.</p></div><div><IntroButton /></div></section>
       <Usage />
     </div>
   );
