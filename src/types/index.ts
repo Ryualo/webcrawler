@@ -1,30 +1,4 @@
-/**
- * SPIDAR v2.7 - Core Types
- * Long-Legged Biomimetic Crawler, Multi-Phrase Scanner, Second Brain Neural Graph & Cline-Style Multi-Provider AI
- */
-
-export interface SpiderLegJoints {
-  kx: string;
-  ky: string;
-  ax: string;
-  ay: string;
-  fx: string;
-  fy: string;
-  isTouchingWord?: boolean;
-  targetWord?: string;
-  highlightStyle?: 'cyan_box' | 'pink_highlight' | 'amber_touch';
-}
-
-export interface LegDefinition {
-  id: string;
-  side: number; // -1 for left, 1 for right
-  index: number; // 0..3
-  group: number; // 0 or 1 for alternating gait
-  hip: { x: number; y: number };
-  knee: { x: number; y: number };
-  ankle: { x: number; y: number };
-  foot: { x: number; y: number };
-}
+/** Shared data shapes for reading, memory, chat and outlines. */
 
 export interface DetectedPhrase {
   id: string;
@@ -68,72 +42,6 @@ export interface ContextualLine {
   triplet?: KnowledgeTriplet;
 }
 
-export interface DomWordTarget {
-  id: string;
-  word: string;
-  lineIndex: number;
-  paragraphIndex: number;
-  lineText: string;
-  contextType: ContextualLine['contextType'];
-  contextReason: string;
-  offsetTop: number;
-  offsetLeft: number;
-  width: number;
-  height: number;
-  highlightStyle?: 'cyan_box' | 'pink_highlight';
-  secondaryWordOffset?: { dx: number; dy: number; word: string };
-}
-
-export interface LegTargetVector {
-  legId?: string;
-  dx: number;
-  dy: number;
-  phrase?: string;
-  style?: 'cyan_box' | 'pink_highlight';
-}
-
-export interface DownwardCrawlWaypoint {
-  x: number;
-  y: number;
-  progress: number;
-  milestoneType: 'crawl' | 'touch_keyword' | 'scan_heading' | 'page_scroll';
-  keyword?: SalientKeyword;
-  lineIndex?: number;
-  lineContext?: ContextualLine;
-  targetScrollTop?: number;
-  legReachVectors?: {
-    leftFrontDx: number;
-    leftFrontDy: number;
-    rightFrontDx: number;
-    rightFrontDy: number;
-    leftMidDx?: number;
-    leftMidDy?: number;
-    rightMidDx?: number;
-    rightMidDy?: number;
-    multiLegTargets?: LegTargetVector[];
-  };
-  targetLegs?: {
-    leftFoot: { x: number; y: number };
-    rightFoot: { x: number; y: number };
-  };
-}
-
-export interface CrawlEngineState {
-  x: number;
-  y: number;
-  tiltDeg: number;
-  progress: number; // 0 to 1
-  isComplete: boolean;
-  activeKeyword: SalientKeyword | null;
-  activeLineIndex: number | null;
-  activeLineContext: ContextualLine | null;
-  isTouchingKeyword: boolean;
-  legTouchProgress: number; // 0 to 1 during touch
-  legReachVectors?: DownwardCrawlWaypoint['legReachVectors'];
-  currentScrollY: number;
-  targetScrollY: number;
-}
-
 export interface WebSummaryResult {
   title: string;
   coreThesis: string;
@@ -151,6 +59,12 @@ export interface WebSummaryResult {
     contextLinesIdentified?: number;
   };
   generatedBy: string;
+  /** Page blocks supporting each bullet, same order as executiveBullets. */
+  bulletBlocks?: string[][];
+  /** Heading each bullet comes from; empty strings where there is none. */
+  bulletSections?: string[];
+  /** The page's own sentence behind each bullet. */
+  bulletQuotes?: string[];
 }
 
 export interface ChunkExplanationResult {
@@ -161,7 +75,15 @@ export interface ChunkExplanationResult {
   whyItMatters: string;
   keyPhrases: string[];
   neuronId?: string;
+  level?: ExplainLevel;
+  steps?: string[];
+  terms?: { term: string; meaning: string }[];
+  /** Page block the explanation belongs to, so the UI can jump back to it. */
+  blockId?: string;
+  generatedBy?: string;
 }
+
+export type ExplainLevel = 'simple' | 'detailed' | 'technical' | 'steps' | 'example';
 
 export type NeuronCategory =
   | 'manual_deep_read'
@@ -182,6 +104,8 @@ export interface NeuronSynapseEdge {
   relation: NeuronRelationType;
   weight: number;
   note?: string;
+  /** Who asserted the link. Only the user or a model may claim more than similarity. */
+  basis?: 'similarity' | 'numbers' | 'model' | 'user' | 'legacy';
 }
 
 /**
@@ -200,9 +124,25 @@ export interface MemoryNeuron {
   sourceTab: string;
   timestamp: number;
   category?: NeuronCategory;
-  retentionDepth?: number; // e.g. 98 for manual spider deep-read
   fullSentences?: string[];
   metrics?: string[];
+  /** Every place this item was read. Items are never stored without one. */
+  sources?: MemorySource[];
+  origin?: 'page' | 'user' | 'ai' | 'research' | 'import';
+  /** 0..1. How far to trust the item, from its origin and independent sources. */
+  confidence?: number;
+  /** Model that wrote the insight, when a model did. */
+  model?: string;
+  updatedAt?: number;
+  lastSeenAt?: number;
+  editedByUser?: boolean;
+}
+
+export interface MemorySource {
+  url: string;
+  title: string;
+  at: number;
+  quote?: string;
 }
 
 export interface MemoryFact {
@@ -270,11 +210,8 @@ export interface StructuredOutline {
 
 export interface NeuralKnowledgeBase {
   version: string;
-  appletId: string;
   createdAt: number;
   updatedAt: number;
-  learningLevel: number;
-  comprehensionIq: number;
   totalConversations: number;
   totalTabsScanned: number;
   totalLinesAnalyzed: number;
@@ -287,85 +224,11 @@ export interface NeuralKnowledgeBase {
   manuallyReadTabs?: string[];
 }
 
-export type AiProviderId =
-  | 'qwen-free'
-  | 'gemini'
-  | 'openai'
-  | 'anthropic'
-  | 'openrouter'
-  | 'qwen-local'
-  | 'openai-compatible'
-  | 'local';
-
-export type ReasoningEffort = 'low' | 'medium' | 'high';
-
-export interface CustomHeader {
-  id: string;
-  key: string;
-  value: string;
-}
-
-export interface ModelCapabilityInfo {
-  id: string;
-  name: string;
-  provider: AiProviderId;
-  contextWindow: number; // e.g. 128000, 200000, 1000000
-  maxOutputTokens: number;
-  supportsStreaming: boolean;
-  supportsReasoning: boolean;
-  supportsVision: boolean;
-  inputPricePerMillion?: number; // USD per 1M tokens
-  outputPricePerMillion?: number; // USD per 1M tokens
-  description?: string;
-}
-
-export interface ProviderProfileConfig {
-  provider: AiProviderId;
-  baseUrl: string;
-  apiKey: string;
-  selectedModel: string;
-  availableModels: string[];
-  customHeaders: CustomHeader[];
-  setAzureApiVersion: boolean;
-  azureApiVersion: string;
-  useAzureIdentityAuth: boolean;
-  reasoningEffort: ReasoningEffort;
-  temperature: number;
-  maxTokens: number;
-  streamingEnabled: boolean;
-}
-
-export interface ApiConfig {
-  provider: AiProviderId;
-  baseUrl: string;
-  apiKey: string;
-  selectedModel: string;
-  availableModels: string[];
-  temperature: number;
-  maxTokens: number;
-  spiderSpeed?: number; // 0.4x to 3.0x multiplier (default 1.0)
-  customHeaders?: CustomHeader[];
-  setAzureApiVersion?: boolean;
-  azureApiVersion?: string;
-  useAzureIdentityAuth?: boolean;
-  reasoningEffort?: ReasoningEffort;
-  streamingEnabled?: boolean;
-}
-
-export interface ConnectionTestResult {
-  ok: boolean;
-  status: 'connected' | 'invalid_key' | 'rate_limit' | 'model_unavailable' | 'connection_error';
-  message: string;
-  latencyMs?: number;
-  discoveredModels?: string[];
-  modelVerified?: string;
-}
-
 export interface WebSearchCitation {
   title: string;
   url: string;
   snippet: string;
-  sourceType?: 'google_search' | 'web_page' | 'academic' | 'active_tab';
+  sourceType?: 'web_page' | 'memory' | 'active_tab';
 }
 
 export interface TrainedNeuronSummary {
@@ -373,7 +236,6 @@ export interface TrainedNeuronSummary {
   title: string;
   insight: string;
   keyPhrases: string[];
-  iqGain?: number;
   wasMerged?: boolean;
 }
 
@@ -381,17 +243,19 @@ export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
+  /** What the reader should double-check about this answer. */
+  caution?: string;
   timestamp: number;
   usedMemoryFacts?: string[];
   activatedNeurons?: string[];
-  citedLines?: number[];
+  citedBlocks?: string[];
   webSources?: WebSearchCitation[];
   modelUsed?: string;
-  cognitiveMode?: 'manual_deep_read' | 'qwen_direct' | 'second_brain_recall' | 'context_clarification';
+  cognitiveMode?: 'model' | 'on_device' | 'memory' | 'context_clarification';
   trainedNeuron?: TrainedNeuronSummary;
   isStreaming?: boolean;
   errorState?: string;
 }
 
-export type DraggablePopupId = 'qa' | 'chunk' | 'vault' | 'phrases' | 'settings';
+
 

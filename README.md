@@ -1,0 +1,66 @@
+# SPIDAR 3.1
+
+A Chrome extension: a spider that reads pages with you. It summarizes and explains, keeps a memory with sources, researches a question across pages, and can estimate from your webcam which parts of a page you looked at.
+
+## Install
+
+1. Open `chrome://extensions` (Chrome, Edge or Brave, version 116 or later).
+2. Turn on Developer mode.
+3. Choose **Load unpacked** and select this folder. The built extension is committed here, so no build is needed.
+
+Updating: pull or replace the folder, press **Reload** on the extension card, then reload open pages. Settings, keys and memory are kept.
+
+## Set up AI
+
+Summaries work at once: SPIDAR picks the page's key sentences and says so. For written answers there are three ways:
+
+1. **Free, on your computer.** Ask a question on any page and press **Download**. The model needs no account or key, and nothing you read leaves the computer. Your question is answered when the download ends.
+
+   | Model | Download | |
+   |---|---|---|
+   | Qwen 3.5 2B | 1.3 GB | Better answers. Wants about 4 GB of free memory |
+   | Qwen 3.5 0.8B | 533 MB | Faster, wrong more often |
+
+   They come from Docker Hub, are checked against a fixed SHA-256, and can be paused or deleted in Settings.
+2. **Chrome's built-in AI**, where the browser offers it. SPIDAR uses it by itself if it is already there.
+3. **Your own provider.** Open **Settings → AI providers**, add one, paste a key, load its model list and choose models. Outlines, research reports and image descriptions need this.
+
+| Provider | Needs |
+|---|---|
+| Anthropic, OpenAI, Google Gemini, OpenRouter | API key |
+| Local server (Ollama, LM Studio) | The address. Ollama also needs `OLLAMA_ORIGINS=chrome-extension://*` |
+| Any OpenAI-compatible address, Azure included | Address, and a key if it asks for one |
+| Pollinations | Nothing. Third party, so page text goes to it |
+
+Each kind of task has its own list of models, tried in order.
+
+## See where you looked
+
+Open the spider's menu, choose **Attention** and press **Start camera**. It works right away, roughly; calibrating takes about half a minute and lets it tell paragraphs apart.
+
+Under **Show on the page** choose **Heatmap** (red where your gaze rested longest, down to blue) or **Heatmap and path** (with numbered stops in order). Sessions are kept: the app's **Attention** page draws them on a miniature of the page, or over the real page again.
+
+## Privacy
+
+- Keys, memory, notes and reading sessions stay in the extension's own storage. Web pages cannot read them. Keys are not encrypted on disk.
+- Page text goes only to the provider you set up, and only when you use a feature that needs it.
+- Camera frames are analysed on the device and discarded. None are stored or sent. The camera is off until you start it.
+- "Suggest sources" sends your question to Wikipedia and Crossref.
+- Version 2 copied keys and memory into the storage of every site you visited. Version 3 deletes those copies when you visit a site again. **If you used 2.x with an API key, replace that key.**
+
+## Included software
+
+[wllama](https://github.com/ngxson/wllama) and llama.cpp (MIT) run the language models. The Qwen models (Apache-2.0) are downloaded on request and not part of this repository. MediaPipe (Apache-2.0) finds the face and compares texts.
+
+## Develop
+
+```
+npm install
+npm run build          # dist/, and the copy in this folder
+npm run dev            # web preview on http://localhost:3000
+npm run lint           # types
+npm test               # unit and integration tests
+npm run test:browser   # the built extension in Chromium
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TESTING.md](docs/TESTING.md) and [docs/LIMITATIONS.md](docs/LIMITATIONS.md).

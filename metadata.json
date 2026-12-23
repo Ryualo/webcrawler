@@ -1,8 +1,6 @@
 {
-  "name": "Remix SPIDAR v2.0 - Cyber-Arachnid Web Analyzer",
-  "description": "Analyze tabs with downward spider crawling, keyword leg-touching, local zero-key learning memory, and OpenAI-compatible provider support.",
+  "name": "SPIDAR 3.0",
+  "description": "A browser companion that reads pages with you, keeps a sourced memory, researches a question and, optionally, estimates attention on your device.",
   "requestFramePermissions": [],
-  "majorCapabilities": [
-    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
-  ]
+  "majorCapabilities": []
 }

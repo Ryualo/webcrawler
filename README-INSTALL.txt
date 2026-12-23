@@ -1,13 +1,11 @@
-SPIDAR v2.7 - Cyber-Arachnid Web Analyzer & Second Brain Extension
-====================================================================
-Version: 2.7.0 (Manifest V3 — Unified React Architecture)
+SPIDAR 3.1
+==========
+1. Open chrome://extensions in Chrome, Edge or Brave (version 116 or later).
+2. Turn on "Developer mode".
+3. Choose "Load unpacked" and select this folder (the one with manifest.json).
+4. The welcome page opens. For free written answers, ask a
+   question on any page and press Download, or add your own AI provider.
 
-SHARED SINGLE-SOURCE-OF-TRUTH UI PARITY:
-- Content Script (content.js + styles.css): Compiled from src/contentScript.tsx & Tailwind CSS, mounting the shared React <SpidarCompanionOverlay />, <SpiderSvg />, <IntelligenceCard />, <NeuralBrainGraph />, and <NeuralVaultModal /> inside a Shadow DOM container (#spidar-v2-root) on any webpage.
-- Toolbar Popup (popup.html): Mounts the compiled React application in popup surface mode (<ExtensionPopupSurface />).
-- Extension Options (options.html): Mounts the compiled React application in options surface mode (<ExtensionOptionsPanel />).
-
-HOW TO INSTALL UNPACKED IN CHROME / BRAVE / EDGE:
-1. Extract this ZIP archive to a local folder (manifest.json is at the root of this folder).
-2. Open chrome://extensions and enable "Developer mode" (top-right toggle).
-3. Click "Load unpacked" and select the extracted folder directly.
+Updating: replace the folder, press Reload on the extension card, then reload
+open pages.
+Settings, API keys and memory are carried over.
