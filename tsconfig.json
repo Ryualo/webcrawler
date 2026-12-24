@@ -29,6 +29,7 @@
   },
   "exclude": [
     "dist", "dist-test",
+    "infinite",
     "assets",
     "wasm",
     "*.js",
