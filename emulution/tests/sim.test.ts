@@ -26,7 +26,7 @@ test("populations persist for many generations without corrupt state", () => {
 
 test("a collapsed group is recorded as an extinction and reseeded from bank and fresh genomes", () => {
   const sim = world(20, "collapse", { predators: false });
-  for (let k = 0; k < sim.n; k++) sim.energy[sim.active[k]] = 0.001;
+  for (let k = 0; k < sim.n; k++) sim.energy[sim.active[k]] = -500;
   const era = sim.epoch;
   sim.run(3);
   assert.equal(sim.epoch, era + 1);

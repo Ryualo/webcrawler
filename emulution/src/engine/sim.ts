@@ -254,7 +254,7 @@ export class Sim {
     this.memKeep[s] = g(T.memory) < 0.04 ? 0 : 1 - 0.03 / (0.1 + 2.4 * g(T.memory)); // per thought
     this.learnRate[s] = g(T.plasticity) < 0.04 ? 0 : 0.4 * g(T.plasticity);
     this.lifespan[s] = 210 * (1.35 - 0.6 * tempo) * (0.8 + 0.25 * mass);
-    this.upkeep[s] = (pred ? 0.42 : 0.62) * (0.45 + 0.55 * mass) * (0.65 + 0.7 * tempo)
+    this.upkeep[s] = (pred ? 0.5 : 0.62) * (0.45 + 0.55 * mass) * (0.65 + 0.7 * tempo)
       + 0.2 * sight * (0.7 + 0.6 * g(T.field)) + 0.14 * smell + 0.07 * g(T.hearing) + 0.09 * g(T.memory) + 0.09 * g(T.plasticity)
       + 0.14 * mem + 0.16 * spikes + 0.18 * jaw + 0.13 * flag + 0.07 * feelers;
   }
@@ -395,7 +395,7 @@ export class Sim {
     this.alive[s] = 0;
     this.totals.deaths++;
     this.totals[cause]++;
-    this.addItem(MEAT, this.x[s], this.y[s], 24 * this.mass[s] + Math.max(0, this.energy[s]) * 0.55);
+    this.addItem(MEAT, this.x[s], this.y[s], 14 * this.mass[s] + Math.max(0, this.energy[s]) * 0.4);
     this.bank.offer(this, s);
     const sp = this.species.get(this.speciesOf[s]);
     if (sp && --sp.count === 0) {
@@ -704,7 +704,7 @@ export class Sim {
     if (this.predator[s] === this.predator[o]) this.foe[o] = this.marker[s];
     if (this.spike[o] > 0.5) this.hurt(s, this.spike[o] * (1 - this.armour[s]), this.x[o], this.y[o]);
     if (this.predator[s]) {
-      const drawn = Math.min(hit * 1, this.eMax[s] - this.energy[s]);
+      const drawn = Math.min(hit * 0.8, this.eMax[s] - this.energy[s]);
       this.energy[s] += drawn;
       this.foraged[s] += drawn;
       this.reward[s] += (hit / 12) * (this.traits[s * TRAIT_COUNT + T.appetite] / 128);
@@ -817,7 +817,7 @@ export class Sim {
     if (this.config.predators && predators === 0 && this.tick > 100 && prey > this.cap * 0.15) { this.collapse(true); return; }
     if (this.tick % 20 === 0) {
       if (prey < this.cap * 0.1) this.immigrate(false);
-      if (this.config.predators && predators < Math.max(4, this.cap * 0.025) && prey > this.cap * 0.15) this.immigrate(true);
+      if (this.config.predators && predators < Math.max(3, this.cap * 0.012) && prey > this.cap * 0.15) this.immigrate(true);
     }
   }
 
