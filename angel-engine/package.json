@@ -1,0 +1,38 @@
+{
+  "name": "angel-engine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Angel Engine: an independently developed adaptive chess engine and personal chess intelligence platform",
+  "scripts": {
+    "dev": "vite",
+    "build:wasm": "node scripts/build-wasm.mjs",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:engine": "cargo test --release --manifest-path engine-native/Cargo.toml",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "build:starter": "node scripts/run.mjs build-starter",
+    "calibrate": "node scripts/run.mjs calibrate"
+  },
+  "dependencies": {
+    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource/marcellus": "^5.3.1",
+    "chess.js": "^1.4.0",
+    "idb": "^8.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "fake-indexeddb": "^6.2.9",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
