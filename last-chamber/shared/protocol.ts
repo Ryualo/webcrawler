@@ -90,9 +90,10 @@ export interface ChatMessage {
   reaction?: Reaction;
 }
 
+/** `gen` ties answers and candidates to the offer they belong to, so stale ones can be dropped. */
 export type SignalData =
-  | { description: { type: 'offer' | 'answer' | 'pranswer' | 'rollback'; sdp?: string } }
-  | { candidate: { candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null; usernameFragment?: string | null } | null }
+  | { gen: number; description: { type: 'offer' | 'answer' | 'pranswer' | 'rollback'; sdp?: string } }
+  | { gen: number; candidate: { candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null; usernameFragment?: string | null } | null }
   | { reset: true };
 
 export interface IceServer {

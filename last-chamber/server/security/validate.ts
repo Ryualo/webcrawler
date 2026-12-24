@@ -21,17 +21,19 @@ function signal(v: unknown): SignalData | null {
   const d = v as Record<string, any> | null;
   if (!d || typeof d !== 'object') return null;
   if (d.reset === true) return { reset: true };
+  const gen = int(d.gen) ? d.gen : 0;
   if (d.description) {
     const { type, sdp } = d.description;
     if (!['offer', 'answer', 'pranswer', 'rollback'].includes(type) || !(sdp === undefined || str(sdp, 14_000))) return null;
     // Voice only: this channel is not a tunnel for other media.
     if (sdp && /^m=(?!audio )/m.test(sdp)) return null;
-    return { description: { type, sdp } };
+    return { gen, description: { type, sdp } };
   }
-  if (d.candidate === null) return { candidate: null };
+  if (d.candidate === null) return { gen, candidate: null };
   const c = d.candidate;
   if (c && typeof c === 'object' && (c.candidate === undefined || str(c.candidate, 600))) {
     return {
+      gen,
       candidate: {
         candidate: c.candidate,
         sdpMid: str(c.sdpMid, 32) ? c.sdpMid : null,
