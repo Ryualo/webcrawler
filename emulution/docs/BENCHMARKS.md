@@ -54,7 +54,7 @@ Light mode, where organisms think half as often, supported 205 living organisms 
 - The 3D view needs 20 to 22 draw calls, for 100 or for 1,000 organisms.
 - Ten times as many organisms cost at most a third more per frame.
 - Low takes roughly a quarter of the time of High.
-- Simulation and drawing run in separate threads. In the browser test, 9× speed measured between 8.0× and 9.6× while software rendering kept the frame rate low.
+- Simulation and drawing run in separate threads. In the browser test, 9× speed measured between 8.0× and 9.7× while software rendering kept the frame rate low.
 
 After an edit to the land, updating the 3D scene takes 13 ms on Low and 39 ms on High. Building it again took 48 and 121 ms.
 

@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import assert from "node:assert/strict";
-import { enter, finish, held, open, out, ready, root, time, toast, until } from "./harness.mjs";
+import { enter, finish, held, open, out, ready, root, settled, time, toast, until } from "./harness.mjs";
 
 const tests = {
   async "starts, runs in a worker, obeys speed and pause"() {
@@ -31,7 +31,7 @@ const tests = {
     await page.evaluate(() => { emulution.setSpeed(0); emulution.pause(true); });
     await page.waitForTimeout(500);
     const [id, x, y] = await page.evaluate(() => { const s = emulution.stage.scene; emulution.stage.goTo(s.rows[1], s.rows[2], 2); return [s.rows[0]]; });
-    await page.waitForTimeout(1500);
+    await settled(page);
     const at = await page.evaluate((id) => { const s = emulution.stage.scene, i = s.indexOf(id); return emulution.stage.active.project(s.rows[i * 14 + 1], s.rows[i * 14 + 2]); }, id);
     void x; void y;
     await page.mouse.click(at[0], at[1]); // a real click on the canvas

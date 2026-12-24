@@ -57,6 +57,8 @@ export const ready = (page) => page.waitForFunction(() => window.emulution?.stag
 export const enter = async (page) => { await page.click(".start"); await page.waitForFunction(() => window.emulution.playing); };
 export const time = (page) => page.evaluate(() => window.emulution.stats.time);
 export const until = (page, f, arg, ms = 15000) => page.waitForFunction(f, arg, { timeout: ms });
+/** The camera glides by frames, so on a busy machine a fixed pause is not enough. */
+export const settled = (page) => until(page, () => { const { cam, goal } = emulution.stage; return Math.abs(cam.x - goal.x) < 0.3 && Math.abs(cam.y - goal.y) < 0.3 && Math.abs(cam.zoom / goal.zoom - 1) < 0.003; }, null, 25000);
 export const toast = (page, re) => until(page, (s) => new RegExp(s).test(document.querySelector(".toasts")?.textContent ?? ""), re.source);
 
 export const finish = async () => { await browser.close(); server.close(); };
