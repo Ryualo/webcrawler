@@ -2,20 +2,20 @@
  {
   "climate": "temperate",
   "seed": "p1",
-  "n": 175,
+  "n": 170,
   "generation": 96
  },
  {
   "climate": "temperate",
   "seed": "p2",
-  "n": 182,
-  "generation": 95
+  "n": 146,
+  "generation": 96
  },
  {
   "climate": "verdant",
   "seed": "p1",
   "n": 260,
-  "generation": 95
+  "generation": 96
  },
  {
   "climate": "verdant",
@@ -26,25 +26,25 @@
  {
   "climate": "arid",
   "seed": "p1",
-  "n": 118,
+  "n": 111,
   "generation": 95
  },
  {
   "climate": "arid",
   "seed": "p2",
-  "n": 103,
+  "n": 96,
   "generation": 94
  },
  {
   "climate": "glacial",
   "seed": "p1",
-  "n": 94,
-  "generation": 95
+  "n": 104,
+  "generation": 94
  },
  {
   "climate": "glacial",
   "seed": "p2",
-  "n": 82,
+  "n": 111,
   "generation": 94
  }
 ]

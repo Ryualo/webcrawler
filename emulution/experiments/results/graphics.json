@@ -1,0 +1,160 @@
+{
+ "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+ "results": [
+  {
+   "quality": "low",
+   "organisms": 100,
+   "view": "2D whole world",
+   "frameMs": 78.1,
+   "submitMs": 0.14
+  },
+  {
+   "quality": "low",
+   "organisms": 100,
+   "view": "2D close",
+   "frameMs": 90.7,
+   "submitMs": 0.05
+  },
+  {
+   "quality": "low",
+   "organisms": 100,
+   "view": "3D",
+   "frameMs": 64.8,
+   "submitMs": 0.81,
+   "calls": 20,
+   "triangles": 254926,
+   "geometries": 22,
+   "textures": 3
+  },
+  {
+   "quality": "low",
+   "organisms": 1000,
+   "view": "2D whole world",
+   "frameMs": 97.2,
+   "submitMs": 0.31
+  },
+  {
+   "quality": "low",
+   "organisms": 1000,
+   "view": "2D close",
+   "frameMs": 119.6,
+   "submitMs": 0.16
+  },
+  {
+   "quality": "low",
+   "organisms": 1000,
+   "view": "3D",
+   "frameMs": 86.2,
+   "submitMs": 0.95,
+   "calls": 21,
+   "triangles": 314856,
+   "geometries": 22,
+   "textures": 3
+  },
+  {
+   "quality": "medium",
+   "organisms": 100,
+   "view": "2D whole world",
+   "frameMs": 206.6,
+   "submitMs": 0.12
+  },
+  {
+   "quality": "medium",
+   "organisms": 100,
+   "view": "2D close",
+   "frameMs": 192,
+   "submitMs": 0.12
+  },
+  {
+   "quality": "medium",
+   "organisms": 100,
+   "view": "3D",
+   "frameMs": 138,
+   "submitMs": 0.77,
+   "calls": 21,
+   "triangles": 719988,
+   "geometries": 35,
+   "textures": 4
+  },
+  {
+   "quality": "medium",
+   "organisms": 1000,
+   "view": "2D whole world",
+   "frameMs": 189.4,
+   "submitMs": 0.28
+  },
+  {
+   "quality": "medium",
+   "organisms": 1000,
+   "view": "2D close",
+   "frameMs": 196.6,
+   "submitMs": 0.14
+  },
+  {
+   "quality": "medium",
+   "organisms": 1000,
+   "view": "3D",
+   "frameMs": 165.5,
+   "submitMs": 1.08,
+   "calls": 22,
+   "triangles": 887198,
+   "geometries": 35,
+   "textures": 4
+  },
+  {
+   "quality": "high",
+   "organisms": 100,
+   "view": "2D whole world",
+   "frameMs": 308.3,
+   "submitMs": 0.17
+  },
+  {
+   "quality": "high",
+   "organisms": 100,
+   "view": "2D close",
+   "frameMs": 391.8,
+   "submitMs": 0.1
+  },
+  {
+   "quality": "high",
+   "organisms": 100,
+   "view": "3D",
+   "frameMs": 357.1,
+   "submitMs": 1.2,
+   "calls": 21,
+   "triangles": 1335148,
+   "geometries": 35,
+   "textures": 6
+  },
+  {
+   "quality": "high",
+   "organisms": 1000,
+   "view": "2D whole world",
+   "frameMs": 353.3,
+   "submitMs": 0.37
+  },
+  {
+   "quality": "high",
+   "organisms": 1000,
+   "view": "2D close",
+   "frameMs": 393.8,
+   "submitMs": 0.13
+  },
+  {
+   "quality": "high",
+   "organisms": 1000,
+   "view": "3D",
+   "frameMs": 408.4,
+   "submitMs": 1.6,
+   "calls": 22,
+   "triangles": 1581398,
+   "geometries": 35,
+   "textures": 6
+  }
+ ],
+ "heapMB": [
+  6.473396,
+  6.73286
+ ],
+ "worldMinutes": 19.905000000000005
+}

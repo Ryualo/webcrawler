@@ -29,7 +29,8 @@ function build(parts: [THREE.BufferGeometry, string, (m: THREE.Matrix4) => void]
 }
 const at = (x: number, y: number, z: number, sx = 1, sy = sx, sz = sx, rz = 0, ry = 0) => (m: THREE.Matrix4) =>
   m.compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, rz)), new THREE.Vector3(sx, sy, sz));
-const lump = (r = 1, d = 1) => { const g = new THREE.IcosahedronGeometry(r, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.22 * noise(5, p.getX(i) * 2.3 + 9, p.getY(i) * 2.3 + p.getZ(i) * 1.7); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } return g; };
+let roundness = 1; // subdivisions of rounded scenery; 0 on low quality
+const lump = (r = 1, d = roundness) => { const g = new THREE.IcosahedronGeometry(r, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.22 * noise(5, p.getX(i) * 2.3 + 9, p.getY(i) * 2.3 + p.getZ(i) * 1.7); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } return g; };
 const cone = (r: number, h: number, n = 7) => new THREE.ConeGeometry(r, h, n), trunk = (a: number, b: number, h: number, n = 6) => new THREE.CylinderGeometry(a, b, h, n);
 
 /** Unit-size scenery: about 1 wide, standing on y = 0. */
@@ -235,9 +236,41 @@ export class DeepRenderer implements Renderer {
     return h + (h > 1 ? noise(3, x * 0.03, y * 0.03) * Math.min(3, h * 0.2) : 0);
   }
 
-  setTerrain(t: Terrain, ground: ImageData, decor: Decor[]) {
+  private shapes = new Map<string, THREE.BufferGeometry>();
+  private shape(name: (typeof DECOR)[number]): THREE.BufferGeometry {
+    const key = name + roundness;
+    let g = this.shapes.get(key);
+    if (!g) this.shapes.set(key, (g = SCENERY[name]()));
+    return g;
+  }
+
+  private built: { quality: Quality; seed: string; res: number } | null = null;
+  private groundTex: THREE.DataTexture | null = null; private heightTex: THREE.DataTexture | null = null;
+  /** After an edit to the land: moves the existing vertices and repaints, instead of building the scene again. */
+  private refresh(t: Terrain, ground: ImageData, decor: Decor[]) {
+    const old = this.t!.height;
     this.t = t; this.decor = decor; this.ground = ground;
-    for (const m of [this.land, this.water, this.grass, ...this.trees.map((x) => x.mesh)]) if (m) { this.scene.remove(m); (m as any).dispose?.(); m.geometry.dispose(); }
+    const geo = this.land!.geometry, p = geo.attributes.position, tile = TILES / t.size;
+    let moved = false;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), u = Math.min(TILES - 1, Math.max(0, Math.round(x * tile - 0.5))), v = Math.min(TILES - 1, Math.max(0, Math.round(z * tile - 0.5)));
+      let same = true;
+      for (let dy = -1; dy < 2 && same; dy++) for (let dx = -1; dx < 2; dx++) { const k = Math.min(TILES - 1, Math.max(0, v + dy)) * TILES + Math.min(TILES - 1, Math.max(0, u + dx)); if (old[k] !== t.height[k]) { same = false; break; } }
+      if (!same) { p.setY(i, this.heightAt(x, z)); moved = true; }
+    }
+    if (moved) { p.needsUpdate = true; geo.computeVertexNormals(); (this.heightTex!.image.data as Float32Array).set(t.height); this.heightTex!.needsUpdate = true; }
+    const d = this.groundTex!.image.data as Uint8Array;
+    for (let i = 0; i < d.length; i++) if (i % 4 !== 3) d[i] = ground.data[i];
+    this.groundTex!.needsUpdate = true;
+    this.trees.forEach((x, k) => { x.list = decor.filter((o) => o.kind === k); });
+    this.grassAt.set(1e9, 0); this.itemFocus.set(1e9, 0);
+  }
+
+  setTerrain(t: Terrain, ground: ImageData, decor: Decor[]) {
+    if (this.t && this.built && this.built.quality === this.quality && this.built.seed === t.spec.seed && this.t.size === t.size && this.t.spec.climate === t.spec.climate && this.built.res === ground.width) { this.refresh(t, ground, decor); return; }
+    this.t = t; this.decor = decor; this.ground = ground;
+    this.heightTex?.dispose();
+    for (const m of [this.land, this.water, this.grass, ...this.trees.map((x) => x.mesh)]) if (m) { this.scene.remove(m); (m as any).dispose?.(); (m.material as THREE.Material).dispose(); if (![...this.shapes.values()].includes(m.geometry)) m.geometry.dispose(); }
     (this.land?.material as THREE.MeshLambertMaterial | undefined)?.map?.dispose();
     const Q = QUALITY[this.quality], n = Q.segments, geo = new THREE.PlaneGeometry(t.size, t.size, n, n);
     geo.rotateX(-Math.PI / 2);
@@ -281,11 +314,13 @@ export class DeepRenderer implements Renderer {
           #include <colorspace_fragment>
         }`,
     }));
+    this.groundTex = tex; this.heightTex = ht; this.built = { quality: this.quality, seed: t.spec.seed, res: ground.width };
     this.water.position.y = 0.4;
     this.scene.add(this.land, this.water);
 
+    roundness = this.quality === "low" ? 0 : 1;
     this.trees = DECOR.map((name, k) => {
-      const list = decor.filter((d) => d.kind === k), mesh = new THREE.InstancedMesh(SCENERY[name](), this.sway(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: false }), /rock|boulder|cactus/.test(name) ? 0 : 0.012), Math.max(1, list.length));
+      const list = decor.filter((d) => d.kind === k), mesh = new THREE.InstancedMesh(this.shape(name), this.sway(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: false }), /rock|boulder|cactus/.test(name) ? 0 : 0.012), Math.max(24, Math.ceil(list.length * 1.25))); // room for what new land may bring
       mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = Q.shadows;
       this.scene.add(mesh);
       return { mesh, list };
@@ -308,10 +343,13 @@ export class DeepRenderer implements Renderer {
     const f = this.focus, t = this.t!, d = new THREE.Color();
     if (Math.hypot(f.x - this.grassAt.x, f.z - this.grassAt.y) < range * 0.12) return;
     this.grassAt.set(f.x, f.z);
+    const reach = { low: 1.05, medium: 1.25, high: 1.5 }[this.quality];
     for (const { mesh, list } of this.trees) {
       let n = 0;
+      const room = mesh.instanceMatrix.count;
       for (const o of list) {
-        if (Math.abs(o.x - f.x) > range * 1.5 || Math.abs(o.y - f.z) > range * 1.5) continue;
+        if (n >= room) break;
+        if (Math.abs(o.x - f.x) > range * reach || Math.abs(o.y - f.z) > range * reach) continue;
         this.m.compose(this.v.set(o.x, this.heightAt(o.x, o.y) - 0.5, o.y), this.q.setFromAxisAngle(this.up, o.turn), this.s.setScalar(o.size * 0.95));
         mesh.setMatrixAt(n, this.m);
         mesh.setColorAt(n++, d.setScalar(o.shade));

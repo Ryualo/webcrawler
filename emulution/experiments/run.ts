@@ -1,10 +1,10 @@
 // The validation experiments behind docs/EXPERIMENTS.md. Every one has a control and fixed seeds.
-//   node experiments/run.ts [name ...]     names: evolve ablation learning environments society compete simple stability
+//   node experiments/run.ts [name ...]     names: evolve ablation learning environments strategies society compete simple stability light
 // Results are written to experiments/results/<name>.json. A 95% interval that excludes 0 counts as an effect.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { parallel } from "./pool.ts";
 import { f, loadAncestors, mean, paired, randomGenes, sd, verdict } from "./lib.ts";
-import { LESION, TRAITS, T, type Climate } from "../src/engine/index.ts";
+import { LESION, PROFILE, TRAITS, type Climate } from "../src/engine/index.ts";
 
 const LIB = new URL("./lib.ts", import.meta.url).href;
 const run = <R = any>(jobs: { fn: string; args: unknown[] }[]) => parallel<R>(LIB, jobs);
@@ -35,7 +35,7 @@ const all: Record<string, () => Promise<void>> = {
 
   // What does each ability contribute to evolved organisms? Same genomes, same worlds, one ability removed.
   async ablation() {
-    const { prey } = ANC(), seeds = ["a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8"], out: any = {};
+    const { prey } = ANC(), seeds = Array.from({ length: 24 }, (_, i) => `a${i + 1}`), out: any = {};
     for (const [label, opt] of [["dense food", { density: 420 }], ["sparse food", { density: 90 }]] as const) {
       const cases = { intact: 0, ...LESION };
       const r = await run<number[]>(Object.values(cases).flatMap((lesion) => seeds.map((s) => ({ fn: "forage", args: [prey, s, { ...opt, lesion, seconds: 120 }] }))));
@@ -48,7 +48,7 @@ const all: Record<string, () => Promise<void>> = {
 
   // Does lifetime learning help, and whom? Identical genomes with learning on and off; intake measured after a learning period.
   async learning() {
-    const seeds = Array.from({ length: 12 }, (_, i) => `l${i}`), tweak = { plasticity: 200, curiosity: 150 }, out: any = {};
+    const seeds = Array.from({ length: 48 }, (_, i) => `l${i}`), tweak = { plasticity: 200, curiosity: 150 }, out: any = {};
     for (const [who, genes] of [["naive founders", randomGenes(11, false, 40)], ["evolved ancestors", ANC().prey]] as const) {
       const job = (lesion: number) => seeds.map((s) => ({ fn: "forage", args: [genes, s, { lesion, tweak, seconds: 220, from: 100, sameBody: true }] }));
       const r = await run<number[]>([...job(0), ...job(LESION.learning)]);
@@ -76,10 +76,36 @@ const all: Record<string, () => Promise<void>> = {
     save("environments", { climates, stats });
   },
 
+  // Do lineages hold different, inherited strategies? Same body for everyone, two unfamiliar worlds, learning off.
+  async strategies() {
+    const climates: Climate[] = ["temperate", "archipelago", "arid", "glacial", "verdant", "volcanic"], reps = [1, 2, 3], founders = loadAncestors();
+    const pops = await run(climates.flatMap((c) => reps.map((k) => ({ fn: "evolve", args: [`str-${k}`, c, 700, CONFIG, founders, 30] }))));
+    const r = await run<number[][]>(pops.flatMap((p) => ["x", "y"].map((w) => ({ fn: "behave", args: [p.prey, `strategy-${w}`] }))));
+    const corr = (a: number[], b: number[]) => { const ma = mean(a), mb = mean(b); return mean(a.map((v, i) => (v - ma) * (b[i] - mb))) / Math.sqrt(mean(a.map((v) => (v - ma) ** 2)) * mean(b.map((v) => (v - mb) ** 2)) || 1); };
+    const out: any = {};
+    console.log("behaviour      same genome in two worlds   same, shuffled   F between climates (5,12)");
+    PROFILE.forEach((name, q) => {
+      const x = pops.flatMap((_, i) => r[i * 2].map((v) => v[q])), y = pops.flatMap((_, i) => r[i * 2 + 1].map((v) => v[q])), shuffled = y.map((_, i) => y[(i * 7 + 13) % y.length]);
+      const unit = pops.map((_, i) => mean([...r[i * 2], ...r[i * 2 + 1]].map((v) => v[q]))), rows = climates.map((_, c) => reps.map((_, k) => unit[c * 3 + k]));
+      const F = (sd(rows.map(mean)) ** 2 * 3) / Math.max(1e-9, mean(rows.map((v) => sd(v) ** 2)));
+      out[name] = { repeatability: corr(x, y), chance: corr(x, shuffled), F, n: x.length };
+      console.log(`${name.padEnd(14)} r = ${f(out[name].repeatability).padStart(5)}                   ${f(out[name].chance).padStart(5)}            ${f(F, 1)}`);
+    });
+    save("strategies", out);
+  },
+
+  // What does thinking half as often cost, and what does it save?
+  async light() {
+    const seeds = ["q1", "q2", "q3", "q4"], founders = loadAncestors(), go = (thinkEvery: number) => seeds.map((s) => ({ fn: "evolve", args: [s, "temperate", 900, { maxOrganisms: 400, thinkEvery }, founders, 1] }));
+    const r = await run([...go(2), ...go(4)]), at = (k: number) => mean(r.slice(k * 4, k * 4 + 4).flatMap((x) => x.history.slice(-40).map((p: any) => p.prey + p.predators)));
+    console.log(`living organisms, thinking 5 times a second: ${f(at(0), 0)}; 2.5 times a second: ${f(at(1), 0)}; extinctions ${r.map((x) => x.epoch - 1).join(" ")}`);
+    save("light", { standard: at(0), light: at(1) });
+  },
+
   // Is sharing directed at relatives, and do calls carry information? Compared with what chance contact would give.
   async society() {
     const founders = loadAncestors();
-    const r = await parallel<any>(new URL("./society.ts", import.meta.url).href, ["temperate", "verdant", "arid", "volcanic"].flatMap((c) => ["s1", "s2"].map((s) => ({ fn: "observe", args: [c, s, founders, 500] }))));
+    const r = await parallel<any>(new URL("./society.ts", import.meta.url).href, ["temperate", "verdant", "arid", "volcanic"].flatMap((c) => ["s1", "s2", "s3", "s4", "s5"].map((s) => ({ fn: "observe", args: [c, s, founders, 500] }))));
     for (const x of r) console.log(`${x.climate.padEnd(10)} ${x.seed}: gifts/min per 100 ${f(x.giftRate, 1).padStart(6)} | kinship given ${f(x.kinGiven)} vs met ${f(x.kinMet)} | call A: danger ${f(x.callDanger)} calm ${f(x.callCalm)} | turn response to calls r=${f(x.response, 2)}`);
     const d = paired(r.map((x) => x.kinGiven), r.map((x) => x.kinMet));
     console.log("kinship of receivers vs those met:", ci(d));
@@ -89,7 +115,7 @@ const all: Record<string, () => Promise<void>> = {
 
   // Head to head: half the population lacks one ability, everything else equal. Final share above 0.5 means the ability pays for itself.
   async compete() {
-    const { prey, predators } = ANC(), seeds = ["c1", "c2", "c3", "c4", "c5", "c6"], names = ["memory", "learning", "sharing", "hearing", "hidden"] as const, out: any = {};
+    const { prey, predators } = ANC(), seeds = Array.from({ length: 20 }, (_, i) => `c${i + 1}`), names = ["memory", "learning", "sharing", "hearing", "hidden"] as const, out: any = {};
     const r = await run<number[]>(names.flatMap((n) => seeds.map((s, i) => ({ fn: "compete", args: [[...prey, ...prey], predators, s, i % 2 ? "arid" : "temperate", LESION[n], 360] }))));
     names.forEach((n, k) => {
       const share = seeds.map((_, i) => r[k * seeds.length + i].at(-1)!).map((v) => (Number.isFinite(v) ? v : 0.5)), d = paired(share, share.map(() => 0.5));
@@ -117,6 +143,5 @@ const all: Record<string, () => Promise<void>> = {
     save("stability", r.map((x) => ({ climate: x.climate, generation: x.generation, epoch: x.epoch, totals: x.totals, history: x.history.map((p: any) => ({ t: p.t, prey: p.prey, predators: p.predators, diversity: p.diversity, species: p.species })) })));
   },
 };
-void T;
 const names = process.argv.slice(2);
 for (const n of names.length ? names : Object.keys(all)) { const t = performance.now(); console.log(`\n== ${n}`); await all[n](); console.log(`   (${f((performance.now() - t) / 1000, 0)} s)`); }
