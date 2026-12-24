@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "last-chamber",
+  "main": "server/index.ts",
+  "compatibility_date": "2026-11-01",
+  // The Worker serves the built client and the API from one origin.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "LIMITER", "class_name": "Limiter" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Limiter"] }],
+  // Match history. Before the first deploy: `npx wrangler d1 create last-chamber`, then paste
+  // the id it prints here. See docs/DEPLOYMENT.md.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "last-chamber", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "observability": { "enabled": true }
+}
