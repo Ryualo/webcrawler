@@ -72,5 +72,6 @@ export class Water {
     r.render(scene, c);
   }
 
-  dispose() { this.rt?.dispose(); this.mesh.geometry.dispose(); }
+  release() { this.rt?.dispose(); this.rt = null; }
+  dispose() { this.release(); this.mesh.geometry.dispose(); }
 }

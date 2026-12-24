@@ -37,12 +37,29 @@ export function PauseMenu() {
         <nav aria-label="Pause menu">
           <Item autoFocus onClick={() => game().resume()}>Resume</Item>
           <Item onClick={() => set({ panel: 'settings' })}>Settings</Item>
-          <Item onClick={() => void game().exit()}>Save and exit</Item>
+          <Item onClick={() => void game().exit(false)}>Save and exit</Item>
+          <Item onClick={() => void game().exit()}>Return to main menu</Item>
         </nav>
         <p className={error ? 'error' : 'help'} role="status">{error || 'Your world is saved whenever you pause.'}</p>
         <Keys />
       </div>
       {panel === 'settings' && <SettingsPanel />}
+    </div>
+  );
+}
+
+export function Ended() {
+  const error = useStore((s) => s.error), last = useStore((s) => s.saves[0]);
+  return (
+    <div className="menu">
+      <div className="menu-main">
+        <h2 className="paused">{error || 'Your world is saved.'}</h2>
+        <nav aria-label="After leaving">
+          <Item autoFocus onClick={() => set({ screen: 'menu' })}>Return to main menu</Item>
+          {last && <Item onClick={() => void game().continueWorld()} note={last.place}>Continue</Item>}
+        </nav>
+        {!error && <p className="help">You can close this tab.</p>}
+      </div>
     </div>
   );
 }

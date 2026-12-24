@@ -3,7 +3,7 @@ import { Game } from '../game/Game';
 import { get, set, useStore } from '../state/store';
 import { bind } from './game';
 import { Hud } from './Hud';
-import { Loading, MainMenu, PauseMenu, Unsupported } from './Menus';
+import { Ended, Loading, MainMenu, PauseMenu, Unsupported } from './Menus';
 
 export function App() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -24,6 +24,7 @@ export function App() {
       {screen === 'menu' && <MainMenu />}
       {(screen === 'playing' || screen === 'paused') && <Hud />}
       {screen === 'paused' && <PauseMenu />}
+      {screen === 'ended' && <Ended />}
       {lost && <div className="lost" role="alert">The graphics driver restarted. Waiting for it to come back…</div>}
     </main>
   );

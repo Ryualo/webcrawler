@@ -7,7 +7,7 @@ import type { Reading } from '../interact/stories';
 import type { SaveMeta } from '../save/saves';
 import { loadSettings, Settings } from './settings';
 
-export type Screen = 'boot' | 'unsupported' | 'menu' | 'loading' | 'playing' | 'paused';
+export type Screen = 'boot' | 'unsupported' | 'menu' | 'loading' | 'playing' | 'paused' | 'ended';
 export type Panel = 'none' | 'world' | 'audio' | 'settings' | 'credits';
 
 export interface Perf {

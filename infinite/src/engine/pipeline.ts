@@ -141,6 +141,7 @@ export class Pipeline {
   }
 
   dispose() {
+    this.quad.geometry.dispose();
     if (this.scene) { this.scene.depthTexture?.dispose(); this.scene.dispose(); }
     for (const t of [...this.ao, ...this.bloom]) t.dispose();
     this.shaft?.dispose();

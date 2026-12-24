@@ -233,7 +233,7 @@ export class Session {
     r.env.strain = this.director.strain;
 
     const cx = Math.floor(b.x / CHUNK), cz = Math.floor(b.z / CHUNK);
-    memory.tick(dt, cx, cz, travel.interior ? null : this.weights, player.yaw, player.speed, player.sprinting);
+    memory.tick(dt, cx, cz, travel.interior ? null : this.weights, player.yaw, Math.min(player.pace, 40), player.sprinting);
     if (travel.interior && this.state.interiors[travel.interior] && !travel.inside) { const i = this.state.interiors[travel.interior]; i.t += dt; i.last = memory.now; }
 
     this.senseT -= dt;
@@ -320,7 +320,8 @@ export class Session {
     const p: PlaceMemory = { id, name, kind, biome, at: m.now, x: Math.round(x), z: Math.round(z), visits: 1, ...(interior ? { interior: true } : {}) };
     this.state.places.push(p);
     this.wantThumb.push(p);
-    this.ev.notice('Found', name);
+    if (interior) this.ev.region(name);
+    else this.ev.notice('Found', name);
     if (kind === 'mega' || interior) this.audio.pad(biome);
     this.ev.dirty();
   }
@@ -328,10 +329,8 @@ export class Session {
   private arrive(id: string) {
     const i = this.travel.current();
     if (!i) return;
-    const first = !this.state.interiors[id];
     this.memory.enter(id, i.data.theme, i.data.name);
     this.place = i.data.name;
-    if (first) this.ev.region(i.data.name);
     this.note(id, i.data.name, i.data.theme, biomeOf(this.weights), 0, 0, true);
     this.placeSeen.set(id, this.memory.now);
   }

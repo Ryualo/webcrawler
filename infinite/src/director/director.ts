@@ -38,10 +38,10 @@ export class Director {
   /** 0..1: how well the player believes they know this world. */
   private familiarity(): number {
     const m = this.m, s = m.s;
-    const seen = smoothstep(6, 90, m.uniqueChunks);
-    const back = smoothstep(1, 40, m.revisits);
-    const time = smoothstep(120, 2700, s.stats.play);
-    const inside = smoothstep(0, 7, Object.values(s.interiors).reduce((n, i) => n + i.visits, 0));
+    const seen = smoothstep(4, 50, m.uniqueChunks);
+    const back = smoothstep(0, 22, m.revisits);
+    const time = smoothstep(60, 1500, s.stats.play);
+    const inside = smoothstep(0, 5, Object.values(s.interiors).reduce((n, i) => n + i.visits, 0));
     const care = smoothstep(0, 25, s.stats.interactions);
     return clamp01(seen * 0.26 + back * 0.24 + time * 0.28 + inside * 0.12 + care * 0.1);
   }

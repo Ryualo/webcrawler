@@ -7,7 +7,7 @@ import type { Door } from './doors';
 
 /** Height of the part people look at, and how generous the aim is. */
 const SHAPE: Record<ObjectKind, [number, number, number]> = {
-  bench: [0.2, 0.6, 0.75], chair: [0.2, 0.9, 0.3], clock: [0.8, 3.3, 0.35], sign: [0.8, 2.4, 0.4], suitcase: [0.1, 0.5, 0.35], shoes: [0.02, 0.15, 0.25], note: [0, 0.05, 0.25], photo: [0, 0.05, 0.25], book: [0, 0.1, 0.25],
+  bench: [0.2, 0.6, 0.75], chair: [0.2, 0.9, 0.3], clock: [0.8, 3.3, 0.35], sign: [0.8, 2.4, 0.4], suitcase: [0.1, 0.5, 0.35], shoes: [0.02, 0.15, 0.25], note: [0.3, 0.66, 0.34], photo: [0.3, 0.66, 0.34], book: [0.3, 0.66, 0.34],
   phone: [0.8, 1.6, 0.35], mirror: [0.3, 1.9, 0.5], orb: [0.3, 1.5, 0.6], radio: [0.45, 0.9, 0.35], umbrella: [0.1, 0.9, 0.5], reddoor: [0.3, 2, 0.5],
 };
 const REACH: Partial<Record<ObjectKind, number>> = { clock: 4.2, sign: 3.6, orb: 3.4, mirror: 3.4 };

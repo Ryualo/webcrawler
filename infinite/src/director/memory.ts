@@ -109,8 +109,8 @@ export class Memory {
     m.at = this.now;
   }
   sawStructure(id: string, o: Omit<StructureMemory, 'seen' | 'at'>) {
-    const m = (this.s.structures[id] ??= { ...o, seen: 0, at: 0 });
-    if (this.now - m.at > 20) m.seen++;
+    const m = (this.s.structures[id] ??= { ...o, seen: 0, at: this.now });
+    if (m.seen === 0 || this.now - m.at > 20) m.seen++;
     m.at = this.now;
   }
   sawTree(cx: number, cz: number, i: number, species: number, dt: number) {

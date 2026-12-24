@@ -10,10 +10,10 @@ export function Hud() {
       {!s.journal && !s.reading && <div className={`reticle${s.prompt ? ' on' : ''}`} />}
       {s.prompt && !s.journal && !s.reading && <p className="prompt"><kbd>E</kbd> {s.prompt.verb}<span>{s.prompt.title}</span></p>}
       {s.seated && !s.reading && <p className="prompt"><kbd>E</kbd> Stand</p>}
-      {s.settings.clock && <div className="clock">{s.clock}</div>}
+      {s.settings.clock && !s.journal && <div className="clock">{s.clock}</div>}
       {s.region && <div className="region" key={s.regionAt}>{s.region}</div>}
       <div className="notices" aria-live="polite">{s.notice && <p key={s.notice.id}><small>{s.notice.label}</small>{s.notice.text}</p>}</div>
-      {s.hint && <p className="hint"><kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>E</kbd> interact <kbd>J</kbd> journal</p>}
+      {s.hint && !s.journal && !s.reading && <p className="hint"><kbd>W A S D</kbd> walk <kbd>Shift</kbd> run <kbd>E</kbd> interact <kbd>J</kbd> journal</p>}
       {!s.locked && <p className="unlocked">{s.fallback ? 'Hold the mouse button and drag to look around' : 'Click to look around'}</p>}
       {s.reading && <Reader />}
       {s.journal && <Journal />}

@@ -25,6 +25,8 @@ export class PlayerController {
   sprinting = false;
   /** Distance walked, drives footsteps. */
   travelled = 0;
+  /** Metres per second actually covered, as opposed to attempted. */
+  pace = 0;
   private stepAcc = 0;
   private bobT = 0;
   private bobK = 0;
@@ -102,6 +104,7 @@ export class PlayerController {
     if (this.stuck > 2) this.teleport(this.safe.x, this.safe.y + 0.1, this.safe.z);
 
     const moved = Math.hypot(b.x - x0, b.z - z0);
+    this.pace = dt > 0 ? moved / dt : 0;
     if (b.grounded) {
       this.travelled += moved;
       this.stepAcc += moved;

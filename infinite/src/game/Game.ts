@@ -199,7 +199,7 @@ export class Game {
   }
 
   /** Back to the menu. The world is saved first, always. */
-  async exit() {
+  async exit(toMenu = true) {
     if (this.busy || !this.live) return;
     this.busy = true;
     await this.save();
@@ -211,7 +211,11 @@ export class Game {
     });
     this.audio.setPaused(false);
     this.busy = false;
-    set({ screen: 'menu', region: '', clock: '', error: failed, saves: await this.saves.list().catch(() => []) });
+    set({ screen: toMenu ? 'menu' : 'ended', region: '', clock: '', error: failed, saves: await this.saves.list().catch(() => []) });
+    if (toMenu) return;
+    // Leave the browser as we found it. Tabs opened by hand cannot be closed by a page, so say goodbye on screen too.
+    if (document.fullscreenElement) await document.exitFullscreen().catch(() => {});
+    if (window.opener) window.close();
   }
 
   /** Show the chosen seed behind the menu. */
@@ -309,7 +313,7 @@ export class Game {
 
     const r = this.renderer;
     if (s.screen === 'playing') ses.step(dt, this.input);
-    else if (!this.live || s.screen === 'menu' || s.screen === 'boot') ses.cinematic(dt, this.t);
+    else if (!this.live || s.screen === 'menu' || s.screen === 'ended' || s.screen === 'boot') ses.cinematic(dt, this.t);
     else if (s.screen === 'loading') { ses.stream(dt); if (ses.progress() >= 1) ses.step(1 / 120, this.input); }
     else if (s.screen === 'paused') {
       // Nothing moves. Redraw now and then so that changed settings can be seen.

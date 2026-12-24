@@ -96,7 +96,19 @@ export class Renderer {
     canvas.addEventListener('webglcontextrestored', this.onRestored);
   }
 
-  private onLost = (e: Event) => { e.preventDefault(); this.lost = true; this.onContext(true); };
+  private onLost = (e: Event) => {
+    e.preventDefault();
+    this.lost = true;
+    // Let go of everything while the old context is gone. It is uploaded again on the next draw.
+    for (const s of [this.scene, this.shadows.scene]) s.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); });
+    const u = this.shared;
+    for (const t of [u.uTexA, u.uTexB, u.uNoise, u.uGround, this.mats.own.uLeaf, this.mats.own.uLoaded]) t.value?.dispose();
+    this.pipeline.dispose();
+    this.shadows.dispose();
+    this.water.release();
+    this.mats.dispose();
+    this.onContext(true);
+  };
   private onRestored = () => {
     this.lost = false;
     this.ground.invalidate();
