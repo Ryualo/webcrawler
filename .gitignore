@@ -7,3 +7,4 @@ dist-test/
 !.env.example
 *.log
 test-results/
+__pycache__/

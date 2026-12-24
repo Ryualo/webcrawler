@@ -1,0 +1,75 @@
+{
+  "display": {
+    "map_size": 700,
+    "fps": 60,
+    "time_scale": 1.0,
+    "fullscreen": false,
+    "show_debug": true,
+    "show_neural_network": true,
+    "show_statistics": true
+  },
+  "simulation": {
+    "max_total_creatures": 50,
+    "predator_limit": 100,
+    "prey_limit": 75,
+    "initial_predators": 10,
+    "initial_prey": 15,
+    "predator_reproduction_cost": 30,
+    "prey_reproduction_cost": 20,
+    "mutation_rate": 0.15,
+    "elite_survival_threshold": 5,
+    "apex_survival_threshold": 10
+  },
+  "creatures": {
+    "predator": {
+      "base_speed": 2.8,
+      "base_energy": 60.0,
+      "energy_decay": 0.05,
+      "vision_range": 200,
+      "smell_range": 350,
+      "attack_range": 15,
+      "kill_energy_gain": 40
+    },
+    "prey": {
+      "base_speed": 2.5,
+      "base_energy": 60.0,
+      "energy_decay": 0.03,
+      "vision_range": 180,
+      "food_energy_gain": 15,
+      "panic_multiplier": 1.4
+    }
+  },
+  "environment": {
+    "enabled": true,
+    "terrain_types": ["grassland", "forest", "water", "mountain"],
+    "biome_size": 100,
+    "weather_enabled": true,
+    "hazards_enabled": true,
+    "resource_regeneration": true
+  },
+  "audio": {
+    "enabled": true,
+    "master_volume": 0.7,
+    "sfx_volume": 0.5,
+    "ambient_volume": 0.3,
+    "event_sounds": true
+  },
+  "achievements": {
+    "enabled": true,
+    "notifications": true,
+    "save_progress": true
+  },
+  "data": {
+    "save_directory": "evolution_vault",
+    "auto_save_interval": 300,
+    "export_statistics": true,
+    "max_history_length": 1000
+  },
+  "neural_network": {
+    "input_size": 5,
+    "hidden_size": 12,
+    "output_size": 2,
+    "activation": "tanh",
+    "weight_init": "random_normal"
+  }
+}

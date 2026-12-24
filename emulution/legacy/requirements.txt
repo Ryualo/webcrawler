@@ -1,0 +1,16 @@
+# Core Dependencies
+pygame>=2.5.0
+numpy>=1.24.0
+
+# Data Processing & Analysis
+pandas>=2.0.0
+matplotlib>=3.7.0
+
+# Optional: Enhanced Analytics
+scipy>=1.10.0
+
+# Optional: Sound Generation
+pygame-mixer>=2.0.0
+
+# Development
+pytest>=7.4.0
