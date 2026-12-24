@@ -140,6 +140,16 @@ const tests = {
     await page.evaluate(() => emulution.stage.setView("deep")); await until(page, () => emulution.stage.deep, null, 20000); // the lazily loaded part too
     await context.close();
   },
+  async "runs where storage, workers and offline support are refused"() {
+    const { page, clean, context } = await open({ locked: true });
+    await enter(page);
+    const a = await time(page); await page.waitForTimeout(3000);
+    assert.ok((await time(page)) > a, "the world runs in the page itself");
+    assert.equal(await page.evaluate(() => emulution.client.threaded), false);
+    await page.evaluate(() => emulution.stage.setView("deep")); await until(page, () => emulution.stage.deep, null, 25000);
+    clean();
+    await context.close();
+  },
   async "fits phones"() {
     for (const [width, height] of [[360, 640], [844, 390]]) {
       const { page, clean, context } = await open({ width, height, touch: true });

@@ -43,7 +43,12 @@ export async function open(o = {}) {
   const page = await context.newPage(), problems = [];
   page.on("pageerror", (e) => problems.push(e.message));
   page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) problems.push(m.text()); });
-  await page.addInitScript((q) => { if (!localStorage.getItem("emulution.settings")) localStorage.setItem("emulution.settings", JSON.stringify({ quality: q, recommended: q, tour: false, adaptive: false })); }, o.quality ?? "low");
+  if (!o.locked) await page.addInitScript((q) => { if (!localStorage.getItem("emulution.settings")) localStorage.setItem("emulution.settings", JSON.stringify({ quality: q, recommended: q, tour: false, adaptive: false })); }, o.quality ?? "low");
+  if (o.locked) await page.addInitScript(() => { // what a sandboxed frame without an origin of its own does
+    const refuse = (on, name) => Object.defineProperty(on, name, { get() { throw new DOMException(`${name} is not allowed here`, "SecurityError"); } });
+    refuse(Navigator.prototype, "serviceWorker"); refuse(window, "localStorage"); refuse(window, "indexedDB");
+    window.Worker = class { constructor() { throw new DOMException("no workers here", "SecurityError"); } };
+  });
   await page.goto(base);
   await ready(page);
   return { context, page, problems, clean: () => assert.deepEqual(problems, []) };

@@ -362,4 +362,6 @@ export class App {
 const app = new App();
 void app.start(document.getElementById("app")!).catch((e: Error) => { console.error(e); toast(`Something went wrong while starting: ${e.message}`, undefined, 20_000); });
 (window as any).emulution = app; // for the browser tests and the curious
-if ("serviceWorker" in navigator && import.meta.env?.PROD && location.protocol.startsWith("http")) navigator.serviceWorker.register(new URL("sw.js", document.baseURI)).catch(() => { /* works online without it */ });
+try { // a sandboxed frame throws as soon as the property is read
+  if ("serviceWorker" in navigator && import.meta.env?.PROD && location.protocol.startsWith("http")) navigator.serviceWorker.register(new URL("sw.js", document.baseURI)).catch(() => { /* works online without it */ });
+} catch { /* works online without it */ }
