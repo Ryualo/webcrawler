@@ -106,7 +106,7 @@ export class Host {
   private publishStats() {
     const s = this.sim!, { prey, predators } = s.counts(), a = assess(s), tally = new Map<number, number>();
     for (let k = 0; k < s.n; k++) { const p = s.personality[s.active[k]]; tally.set(p, (tally.get(p) ?? 0) + 1); }
-    for (const x of ACHIEVEMENTS) if (!this.unlocked.has(x.id) && x.test(s)) { this.unlocked.add(x.id); s.log("achievement", `${x.name}: ${x.text}`, 4); }
+    for (const x of ACHIEVEMENTS) if (!this.unlocked.has(x.id) && x.test(s)) { this.unlocked.add(x.id); s.log("achievement", `Milestone reached: ${x.name.toLowerCase()}`, 4); }
     const stats: Stats = {
       time: s.time, prey, predators, plants: s.itemCount, capacity: s.cap, generation: s.maxGeneration, epoch: s.epoch,
       species: [...s.species.values()].filter((q) => q.extinctAt < 0).length, diversity: s.diversity(),
@@ -190,6 +190,7 @@ export class Host {
     switch (c.type) {
       case "save": return { bytes: await pack(encodeWorld(s)), info: worldInfo(s) };
       case "inspect": s.watch.id = c.id; if (c.id) this.send({ type: "inspect", data: this.inspection() }); return;
+      case "find": { for (let k = 0; k < s.n; k++) if (s.speciesOf[s.active[k]] === c.species) return s.id[s.active[k]]; return 0; }
       case "gene": {
         const i = s.slotOf(c.id);
         if (i < 0) throw new Error("This organism is no longer alive.");
@@ -203,9 +204,9 @@ export class Host {
       }
       case "insert": {
         const { genome, meta } = decodeGene(c.gene);
+        s.makeRoom(c.count);
         let placed = 0;
         for (let k = 0; k < c.count; k++) if (s.spawn(genome, c.x + (k % 3) * 24 - 24, c.y + Math.floor(k / 3) * 24, 1e9) >= 0) placed++;
-        if (!placed) throw new Error("The world is full. Wait for some space, or start a world with more capacity.");
         s.log("arrival", `${placed} ${meta.species || "imported organism"}${placed > 1 ? "s" : ""} arrive`, 3);
         return placed;
       }

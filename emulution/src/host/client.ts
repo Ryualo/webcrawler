@@ -2,11 +2,10 @@
 import type { Command, Reply } from "./protocol.ts";
 
 type Listener = (r: Reply) => void;
-type OmitCall<C> = C;
 export class Client {
   threaded = false;
   private calls = new Map<number, { ok: (v: any) => void; fail: (e: Error) => void }>();
-  private next = 1;
+  private next = 2;
   private post: (c: Command, call: number) => void = () => {};
   private listener: Listener;
   private base = new URL("./", document.baseURI).href;
@@ -16,7 +15,7 @@ export class Client {
   async start(): Promise<void> {
     try {
       const w = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
-      await new Promise<void>((ok, fail) => { w.onerror = (e) => fail(new Error(e.message)); w.onmessage = () => ok(); w.postMessage({ call: 0, command: { type: "ack" }, base: this.base }); setTimeout(ok, 1500); });
+      await new Promise<void>((ok, fail) => { w.onerror = (e) => fail(new Error(e.message)); w.onmessage = () => ok(); w.postMessage({ call: 1, command: { type: "ack" }, base: this.base }); setTimeout(() => fail(new Error("no answer")), 8000); });
       w.onerror = (e) => console.error("simulation worker:", e.message);
       w.onmessage = (e) => this.receive(e.data);
       this.post = (command, call) => w.postMessage({ call, command, base: this.base }, command.type === "load" ? [command.bytes.buffer as ArrayBuffer] : []);
@@ -43,6 +42,6 @@ export class Client {
     if (r.type === "frame") this.post({ type: "ack" }, 0);
     this.listener(r);
   }
-  tell(c: OmitCall<Command>) { this.post(c, 0); }
+  tell(c: Command) { this.post(c, 0); }
   ask<T = unknown>(c: Command): Promise<T> { return new Promise((ok, fail) => { const n = this.next++; this.calls.set(n, { ok, fail }); this.post(c, n); }); }
 }

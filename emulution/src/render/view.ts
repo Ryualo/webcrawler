@@ -13,6 +13,7 @@ export interface Renderer {
   project(x: number, y: number, lift?: number): [number, number] | null;
   unproject(px: number, py: number): [number, number] | null;
   setQuality(q: Quality): void;
+  finish(): void;
   dispose(): void;
 }
 

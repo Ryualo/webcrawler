@@ -142,7 +142,7 @@ export class DeepRenderer implements Renderer {
           vec3 base = skin(vLook2.z, vLook2.w); base = pow(base, vec3(2.0)); vec3 dark = base * 0.36, pale = mix(base, vec3(1.0, 0.96, 0.86), 0.45);
           vec3 n = normalize(vN), v = normalize(cameraPosition - vW), l = normalize(uSun), c = base; float gloss = 0.5;
           #if PART == 0
-            c = mix(base, pale, smoothstep(0.1, 0.9, vP.y) * 0.4);
+            c = mix(base, pale, smoothstep(0.1, 0.9, vP.y) * 0.3);
             #if DETAIL > 0
               float mk = marking(vec2(vP.x, vP.z) * (1.25 - 0.4 * vP.y), vLook3.xy, vMisc.x); c = mix(c, vLook2.w > 0.5 ? dark * 1.4 : pale, 0.7 * mk);
             #endif
@@ -160,11 +160,11 @@ export class DeepRenderer implements Renderer {
           #endif
           c = mix(c, vec3(dot(c, vec3(0.33))) * 0.9, 0.55 * smoothstep(0.35, 0.05, vE)); c = mix(c, vec3(0.8, 0.05, 0.04), 0.6 * vMisc.y);
           float wrap = clamp(dot(n, l) * 0.6 + 0.4, 0.0, 1.0), rim = pow(1.0 - max(dot(n, v), 0.0), 2.2);
-          vec3 sunC = mix(vec3(0.22, 0.30, 0.62), mix(vec3(1.5, 0.9, 0.55), vec3(1.6, 1.48, 1.28), smoothstep(0.4, 0.85, uDay)), smoothstep(0.12, 0.5, uDay)) * (1.0 - 0.45 * uStorm);
-          vec3 amb = mix(vec3(0.16, 0.20, 0.36), vec3(0.62, 0.72, 0.82), uDay);
+          vec3 sunC = mix(vec3(0.22, 0.30, 0.62), mix(vec3(1.15, 0.70, 0.44), vec3(1.10, 1.03, 0.90), smoothstep(0.4, 0.85, uDay)), smoothstep(0.12, 0.5, uDay)) * (1.0 - 0.45 * uStorm);
+          vec3 amb = mix(vec3(0.16, 0.20, 0.36), vec3(0.40, 0.47, 0.54), uDay);
           vec3 o = c * (sunC * wrap + amb * (0.55 + 0.45 * n.y));
-          o += base * 0.8 * pow(max(dot(-l, v) * 0.5 + 0.5, 0.0), 2.0) * rim * uDay; // light through the edges
-          o += mix(pale, vec3(0.8, 0.95, 1.0), 0.4) * rim * (0.20 + 0.45 * vLook.x) * (0.4 + 0.6 * uDay) + base * rim * 0.5 * (1.0 - uDay);
+          o += base * 0.6 * pow(max(dot(-l, v) * 0.5 + 0.5, 0.0), 2.0) * rim * uDay; // light through the edges
+          o += mix(pale, vec3(0.8, 0.95, 1.0), 0.4) * rim * (0.12 + 0.34 * vLook.x) * (0.4 + 0.6 * uDay) + base * rim * 0.5 * (1.0 - uDay);
           vec3 hv = normalize(l + v); o += vec3(1.0, 0.97, 0.9) * pow(max(dot(n, hv), 0.0), 48.0) * gloss * (0.25 + uDay);
           o = mix(o, uFog, smoothstep(uFogRange.x, uFogRange.y, length(cameraPosition - vW)));
           gl_FragColor = vec4(o, 1.0);
@@ -292,10 +292,10 @@ export class DeepRenderer implements Renderer {
     });
     if (Q.grass) {
       const blades: number[] = [];
-      for (let i = 0; i < 4; i++) { const a = i * 1.6, x = Math.cos(a) * 1.3 * (i % 2 ? 1 : 0.4), z = Math.sin(a) * 1.3, dx = Math.cos(a + 1.2) * 0.42, dz = Math.sin(a + 1.2) * 0.42, h = 2.7 + (i % 3) * 0.9; blades.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + Math.cos(a) * 0.9, h, z + Math.sin(a) * 0.9); }
+      for (let i = 0; i < 4; i++) { const a = i * 1.6, x = Math.cos(a) * 1.3 * (i % 2 ? 1 : 0.4), z = Math.sin(a) * 1.3, dx = Math.cos(a + 1.2) * 0.42, dz = Math.sin(a + 1.2) * 0.42, h = 2.7 + (i % 3) * 0.9; blades.push(x - dx, 0, z - dz, x + dx, 0, z + dz, x + Math.cos(a) * 0.9, h, z + Math.sin(a) * 0.9); const q = blades.slice(-9); blades.push(...q.slice(3, 6), ...q.slice(0, 3), ...q.slice(6)); } // both windings, so that both sides are lit from above
       const g = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(blades, 3));
-      g.setAttribute("normal", new THREE.Float32BufferAttribute(blades.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); // lit like the ground it grows from
-      this.grass = new THREE.InstancedMesh(g, this.sway(new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), 0.05), Q.grass);
+      g.setAttribute("normal", new THREE.Float32BufferAttribute(blades.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3));
+      this.grass = new THREE.InstancedMesh(g, this.sway(new THREE.MeshLambertMaterial({ color: 0xffffff }), 0.05), Q.grass);
       this.grass.setColorAt(0, new THREE.Color(1, 1, 1));
       this.grass.frustumCulled = false; this.grass.count = 0; this.grass.receiveShadow = Q.shadows;
       this.scene.add(this.grass);
@@ -391,8 +391,8 @@ export class DeepRenderer implements Renderer {
     u.uFog.value.setRGB(0.07 + 0.60 * day, 0.10 + 0.69 * day, 0.20 + 0.60 * day).multiplyScalar(1 - 0.3 * storm);
     u.uFogRange.value.set(range * (1.3 - 0.4 * storm), range * (2.7 - 0.8 * storm));
     const fog = this.scene.fog as THREE.Fog; fog.color.copy(u.uFog.value); fog.near = u.uFogRange.value.x; fog.far = u.uFogRange.value.y;
-    this.sun.color.setRGB(1, 0.72 + 0.24 * day, 0.5 + 0.36 * day); this.sun.intensity = (0.25 + 2.7 * day) * (1 - 0.5 * storm);
-    this.sky.intensity = 0.55 + 1.35 * day; this.sky.color.setRGB(0.45 + 0.36 * day, 0.56 + 0.34 * day, 0.95);
+    this.sun.color.setRGB(1, 0.72 + 0.24 * day, 0.5 + 0.36 * day); this.sun.intensity = (0.25 + 2.05 * day) * (1 - 0.5 * storm);
+    this.sky.intensity = 0.5 + 0.95 * day; this.sky.color.setRGB(0.45 + 0.36 * day, 0.56 + 0.34 * day, 0.95);
     this.sun.position.copy(this.focus).addScaledVector(u.uSun.value, 500); this.sun.target.position.copy(this.focus); this.sun.target.updateMatrixWorld();
     const shade = QUALITY[this.quality].shadows;
     if (this.r.shadowMap.enabled !== shade) { this.r.shadowMap.enabled = shade; this.r.shadowMap.type = THREE.PCFSoftShadowMap; this.sun.castShadow = shade; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 1.2; }
@@ -462,6 +462,8 @@ export class DeepRenderer implements Renderer {
     }
     return null;
   }
+  /** Blocks until the GPU has finished: only for measuring. */
+  finish() { const gl = this.r.getContext(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); }
   info() { return { calls: this.r.info.render.calls, triangles: this.r.info.render.triangles, geometries: this.r.info.memory.geometries, textures: this.r.info.memory.textures }; }
   dispose() { this.r.dispose(); this.r.forceContextLoss(); }
 }

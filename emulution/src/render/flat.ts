@@ -21,6 +21,7 @@ vec3 lit(vec3 c, float day, float storm) {
 const NOISE = /* glsl */ `
 float h21(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+vec2 ro(vec2 p) { return mat2(0.80, 0.60, -0.60, 0.80) * p; } // off-axis sampling hides the noise lattice
 `;
 
 export class FlatRenderer implements Renderer {
@@ -38,7 +39,7 @@ export class FlatRenderer implements Renderer {
   lost = false;
 
   constructor(canvas: HTMLCanvasElement, quality: Quality) {
-    const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "low-power", desynchronized: true });
+    const gl = canvas.getContext("webgl2", { antialias: false, alpha: false, powerPreference: "low-power" });
     if (!gl) throw new Error("WebGL2 is not available in this browser.");
     this.gl = gl;
     this.canvas = canvas;
@@ -87,11 +88,11 @@ export class FlatRenderer implements Renderer {
         float off = length((uv - c) * uSize);
         vec4 g = texture(uGround, c);
         float h = texture(uHeight, c).r - uSea - off * 0.0009;
+        float flow = smoothstep(0.35, 0.65, g.a); h = min(h, mix(max(h, 0.0), -0.035, flow)); // rivers are drawn as water, whatever the height of their bed
         vec3 land = g.rgb;
         #if DETAIL > 0
           float near = smoothstep(0.5, 1.6, uZoom);
-          land *= 1.0 + near * (0.10 * (vn(w * 0.32) - 0.5) + 0.12 * (vn(w * 1.1) - 0.5));
-          land *= 1.0 - near * 0.10 * smoothstep(0.72, 0.9, vn(w * vec2(0.9, 0.22) + 7.0));
+          land *= 1.0 + near * (0.10 * (vn(ro(w) * 0.23) - 0.5) + 0.08 * (vn(ro(ro(w)) * 0.61) - 0.5) + 0.05 * (vn(ro(w) * 1.7) - 0.5));
         #endif
         // water: colour by depth, slow swell, foam that breathes along the shore
         float depth = clamp(-h * 5.0, 0.0, 1.0);
@@ -99,9 +100,9 @@ export class FlatRenderer implements Renderer {
         vec3 water = mix(shallow, deep, smoothstep(0.0, 0.85, depth));
         water = mix(water, land * vec3(0.72, 1.0, 0.98), 0.55 * (1.0 - smoothstep(0.0, 0.3, depth)));
         #if DETAIL > 0
-          float sw = vn(w * 0.035 + vec2(uTime * 0.12, uTime * 0.07)) + 0.5 * vn(w * 0.09 - vec2(uTime * 0.16, 0.0));
+          float sw = vn(ro(w) * 0.035 + vec2(uTime * 0.12, uTime * 0.07)) + 0.5 * vn(ro(ro(w)) * 0.09 - vec2(uTime * 0.16, 0.0));
           water += 0.05 * (sw - 0.75);
-          float gl = vn(w * 0.16 + vec2(uTime * 0.4, -uTime * 0.25)) * vn(w * 0.21 - vec2(uTime * 0.3, uTime * 0.2));
+          float gl = vn(ro(w) * 0.16 + vec2(uTime * 0.4, -uTime * 0.25)) * vn(ro(ro(w)) * 0.21 - vec2(uTime * 0.3, uTime * 0.2));
           water += vec3(0.32) * smoothstep(0.52, 0.72, gl) * smoothstep(0.35, 1.2, uZoom) * uDay;
         #else
           float sw = 0.75 + 0.2 * sin(w.x * 0.03 + uTime * 0.5) * sin(w.y * 0.027 - uTime * 0.4);
@@ -110,7 +111,7 @@ export class FlatRenderer implements Renderer {
         water = mix(water, vec3(0.93, 0.98, 0.96), foam * 0.55);
         vec3 col = mix(land, water, smoothstep(0.003, -0.003, h));
         #if DETAIL > 0
-          col += vec3(0.10, 0.13, 0.12) * g.a * step(0.0, h) * smoothstep(0.6, 0.85, vn(w * 0.2 + vec2(uTime * 0.7, uTime * 0.5)));
+          col += vec3(0.10, 0.13, 0.12) * flow * smoothstep(0.6, 0.95, vn(ro(w) * 0.2 + vec2(uTime * 0.7, uTime * 0.5)));
         #endif
         #if DETAIL > 1
           float cloud = smoothstep(0.56, 0.86, vn(w * 0.0022 + uTime * 0.012) * 0.65 + vn(w * 0.006 + uTime * 0.02) * 0.35);
@@ -126,16 +127,17 @@ export class FlatRenderer implements Renderer {
           turn += b.z * 0.07 * sin(uTime * 1.3 + a.x * 0.03 + a.y * 0.02) * (1.0 + 2.0 * uStorm);
         #endif
         mat2 m = mat2(cos(turn), sin(turn), -sin(turn), cos(turn));
-        vec2 w = a.xy + m * (q * sz);
-        t = (vec2(mod(b.x, ${GRID}.0), floor(b.x / ${GRID}.0)) + q * 0.485 + 0.5) / ${GRID}.0; s = transpose(m) * vec2(-0.13, -0.15) * b.w; shade = b.y; cell = b.x;
+        vec2 w = a.xy + m * (q * sz * 1.3); // 1.3: room for the shadow
+        t = q * 1.3 * 0.485 + 0.5; s = transpose(m) * vec2(-0.13, -0.15) * b.w; shade = b.y; cell = b.x;
         gl_Position = place(w);
       }`,
       D + `in vec2 t; in float shade; in vec2 s; flat in float cell; out vec4 o; uniform sampler2D uAtlas; uniform float uDay, uStorm;` + LIGHT + `
       void main() {
-        vec4 c = texture(uAtlas, t);
-        // a flat shadow thrown to the lower right, sampled from the same sprite
-        vec2 lo = floor(t * ${GRID}.0) / ${GRID}.0, st = t + s / ${GRID}.0;
-        float sh = all(greaterThan(st, lo)) && all(lessThan(st, lo + 1.0 / ${GRID}.0)) ? texture(uAtlas, st).a * 0.26 * uDay : 0.0;
+        vec2 org = vec2(mod(cell, ${GRID}.0), floor(cell / ${GRID}.0)), st = t + s; // t: position within the sprite's own cell
+        #define AT(p) (textureGrad(uAtlas, (org + clamp(p, 0.012, 0.988)) / ${GRID}.0, dx, dy) * step(abs(p.x - 0.5), 0.5) * step(abs(p.y - 0.5), 0.5))
+        vec2 dx = dFdx(t) / ${GRID}.0, dy = dFdy(t) / ${GRID}.0;
+        vec4 c = AT(t);
+        float sh = AT(st).a * 0.26 * uDay; // a flat shadow thrown to the lower right, from the same sprite
         vec3 col = lit(c.rgb * shade, uDay, uStorm);
         if (cell > ${FOOD_CELL - 0.5} && cell < ${FOOD_CELL + 0.5}) col = mix(col, c.rgb * 0.9, 0.55 * (1.0 - uDay)); // food glows faintly at night
         o = vec4(col * c.a / max(c.a, 0.001) * step(0.001, c.a), c.a) ;
@@ -242,7 +244,7 @@ export class FlatRenderer implements Renderer {
         }
         // calls spread as rings
         if (vm.y > 0.05) { float rr = length(p), w = fract(uTime * 0.9 + vm.x); OVER(vec3(1.0, 0.97, 0.86), smoothstep(0.05, 0.0, abs(rr - 1.2 - 2.0 * w)) * (1.0 - w) * 0.6 * vm.y) }
-        o = vec4(col * al, al);
+        o = vec4(col, al);
       }`);
     this.haze = program(gl, HEAD + `layout(location=0) in vec2 q; layout(location=1) in vec4 a; layout(location=2) in float f; out vec2 p; flat out float kind; flat out float fade; out vec2 w; void main() { p = q * 1.25; kind = a.w; fade = f; w = a.xy + p * a.z; gl_Position = place(w); }`,
       `in vec2 p; in vec2 w; flat in float kind; flat in float fade; out vec4 o; uniform float uTime;` + NOISE + `
@@ -294,7 +296,7 @@ export class FlatRenderer implements Renderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
     const data = new Float32Array(decor.length * 8);
-    decor.forEach((d, i) => data.set([d.x, d.y, d.size * 1.25, d.turn, d.kind, d.shade, d.kind === 6 || d.kind === 7 ? 0 : 1, d.size > 12 ? 1 : 0.4], i * 8));
+    decor.forEach((d, i) => data.set([d.x, d.y, d.size * (d.size > 13 && d.kind < 5 ? 0.98 : 1.25), d.turn, d.kind, d.shade, d.kind === 6 || d.kind === 7 ? 0 : 1, d.size > 12 ? 1 : 0.4], i * 8));
     this.decor.upload(data, decor.length, false);
   }
 
@@ -347,7 +349,7 @@ export class FlatRenderer implements Renderer {
       const o = i * ROW, x = rows[o + R.x], y = rows[o + R.y];
       if (Math.abs(x - cam.x) > hw || Math.abs(y - cam.y) > hh) continue;
       const q = n++ * 22, l = i * LOOK, flags = rows[o + R.flags];
-      d[q] = x; d[q + 1] = y; d[q + 2] = rows[o + R.heading]; d[q + 3] = Math.max(rows[o + R.radius] * scene.born[i], 3.2 / cam.zoom); // never smaller than a visible speck
+      d[q] = x; d[q + 1] = y; d[q + 2] = rows[o + R.heading]; d[q + 3] = Math.max(rows[o + R.radius] * scene.born[i], 4.6 / cam.zoom); // never smaller than a visible speck
       d[q + 4] = rows[o + R.speed]; d[q + 5] = rows[o + R.turn]; d[q + 6] = rows[o + R.energy]; d[q + 7] = rows[o + R.pain];
       for (let k = 0; k < 8; k++) d[q + 8 + k] = looks[l + k] / 255;
       d[q + 16] = looks[l + 8] / 255; d[q + 17] = looks[l + 9] / 255; d[q + 18] = (flags >> 1) & 3; d[q + 19] = (flags >> 13) & 1;
@@ -373,5 +375,7 @@ export class FlatRenderer implements Renderer {
     void this.dpr;
   }
 
+  /** Blocks until the GPU has finished: only for measuring. */
+  finish() { this.gl.readPixels(0, 0, 1, 1, this.gl.RGBA, this.gl.UNSIGNED_BYTE, new Uint8Array(4)); }
   dispose() { this.gl.getExtension("WEBGL_lose_context")?.loseContext(); }
 }

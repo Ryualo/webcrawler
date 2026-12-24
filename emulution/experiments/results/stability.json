@@ -1,0 +1,8494 @@
+[
+ {
+  "climate": "temperate",
+  "generation": 249,
+  "epoch": 1,
+  "totals": {
+   "births": 8176,
+   "deaths": 8033,
+   "starved": 1537,
+   "killed": 6077,
+   "aged": 315,
+   "exposure": 104,
+   "shares": 17805,
+   "sharedEnergy": 15435.652242696271,
+   "sharedKinship": 13145.721071161306,
+   "calls": 70162.39999954,
+   "eaten": 895222.4107815658,
+   "immigrants": 0,
+   "distance": 17226434.383156575,
+   "sexual": 1397
+  },
+  "history": [
+   {
+    "t": 10,
+    "prey": 86,
+    "predators": 24,
+    "diversity": 0.18088221002686794,
+    "species": 22
+   },
+   {
+    "t": 20,
+    "prey": 158,
+    "predators": 31,
+    "diversity": 0.1709448867266205,
+    "species": 22
+   },
+   {
+    "t": 30,
+    "prey": 208,
+    "predators": 36,
+    "diversity": 0.19219332177315362,
+    "species": 22
+   },
+   {
+    "t": 40,
+    "prey": 210,
+    "predators": 40,
+    "diversity": 0.1696926138876604,
+    "species": 22
+   },
+   {
+    "t": 50,
+    "prey": 190,
+    "predators": 42,
+    "diversity": 0.16483501875326403,
+    "species": 22
+   },
+   {
+    "t": 60,
+    "prey": 168,
+    "predators": 42,
+    "diversity": 0.16596498599439774,
+    "species": 21
+   },
+   {
+    "t": 70,
+    "prey": 150,
+    "predators": 44,
+    "diversity": 0.18301400560224085,
+    "species": 20
+   },
+   {
+    "t": 80,
+    "prey": 135,
+    "predators": 48,
+    "diversity": 0.1587917123371088,
+    "species": 20
+   },
+   {
+    "t": 90,
+    "prey": 130,
+    "predators": 51,
+    "diversity": 0.16868499573742538,
+    "species": 20
+   },
+   {
+    "t": 100,
+    "prey": 126,
+    "predators": 49,
+    "diversity": 0.16670383538030598,
+    "species": 19
+   },
+   {
+    "t": 110,
+    "prey": 129,
+    "predators": 50,
+    "diversity": 0.14854092748210398,
+    "species": 20
+   },
+   {
+    "t": 120,
+    "prey": 138,
+    "predators": 52,
+    "diversity": 0.152311858076564,
+    "species": 20
+   },
+   {
+    "t": 130,
+    "prey": 142,
+    "predators": 51,
+    "diversity": 0.16373949579831934,
+    "species": 21
+   },
+   {
+    "t": 140,
+    "prey": 145,
+    "predators": 48,
+    "diversity": 0.16455112044817935,
+    "species": 20
+   },
+   {
+    "t": 150,
+    "prey": 147,
+    "predators": 44,
+    "diversity": 0.16612645058023215,
+    "species": 20
+   },
+   {
+    "t": 160,
+    "prey": 140,
+    "predators": 50,
+    "diversity": 0.14754214893504572,
+    "species": 18
+   },
+   {
+    "t": 170,
+    "prey": 131,
+    "predators": 46,
+    "diversity": 0.14686212262682846,
+    "species": 18
+   },
+   {
+    "t": 180,
+    "prey": 121,
+    "predators": 45,
+    "diversity": 0.1701096152746813,
+    "species": 17
+   },
+   {
+    "t": 190,
+    "prey": 115,
+    "predators": 48,
+    "diversity": 0.1517360432545111,
+    "species": 15
+   },
+   {
+    "t": 200,
+    "prey": 124,
+    "predators": 47,
+    "diversity": 0.14958858543417364,
+    "species": 15
+   },
+   {
+    "t": 210,
+    "prey": 132,
+    "predators": 45,
+    "diversity": 0.14958326467842037,
+    "species": 14
+   },
+   {
+    "t": 220,
+    "prey": 142,
+    "predators": 40,
+    "diversity": 0.15849110232328223,
+    "species": 14
+   },
+   {
+    "t": 230,
+    "prey": 160,
+    "predators": 46,
+    "diversity": 0.14325889615105306,
+    "species": 13
+   },
+   {
+    "t": 240,
+    "prey": 166,
+    "predators": 40,
+    "diversity": 0.1491522491349481,
+    "species": 13
+   },
+   {
+    "t": 250,
+    "prey": 176,
+    "predators": 46,
+    "diversity": 0.14297962041959641,
+    "species": 14
+   },
+   {
+    "t": 260,
+    "prey": 169,
+    "predators": 44,
+    "diversity": 0.14097899159663865,
+    "species": 13
+   },
+   {
+    "t": 270,
+    "prey": 170,
+    "predators": 46,
+    "diversity": 0.1471111030619144,
+    "species": 13
+   },
+   {
+    "t": 280,
+    "prey": 179,
+    "predators": 44,
+    "diversity": 0.1411915877462096,
+    "species": 12
+   },
+   {
+    "t": 290,
+    "prey": 193,
+    "predators": 45,
+    "diversity": 0.14044461180698695,
+    "species": 13
+   },
+   {
+    "t": 300,
+    "prey": 198,
+    "predators": 51,
+    "diversity": 0.14579621848739494,
+    "species": 13
+   },
+   {
+    "t": 310,
+    "prey": 183,
+    "predators": 55,
+    "diversity": 0.15571646436352324,
+    "species": 12
+   },
+   {
+    "t": 320,
+    "prey": 171,
+    "predators": 62,
+    "diversity": 0.13110306622649062,
+    "species": 11
+   },
+   {
+    "t": 330,
+    "prey": 153,
+    "predators": 63,
+    "diversity": 0.1412918645719157,
+    "species": 11
+   },
+   {
+    "t": 340,
+    "prey": 147,
+    "predators": 65,
+    "diversity": 0.11042216886754706,
+    "species": 11
+   },
+   {
+    "t": 350,
+    "prey": 135,
+    "predators": 67,
+    "diversity": 0.14088220070636953,
+    "species": 11
+   },
+   {
+    "t": 360,
+    "prey": 135,
+    "predators": 66,
+    "diversity": 0.12495004668534081,
+    "species": 12
+   },
+   {
+    "t": 370,
+    "prey": 140,
+    "predators": 63,
+    "diversity": 0.13749854108309992,
+    "species": 12
+   },
+   {
+    "t": 380,
+    "prey": 140,
+    "predators": 61,
+    "diversity": 0.12092236894757902,
+    "species": 10
+   },
+   {
+    "t": 390,
+    "prey": 136,
+    "predators": 63,
+    "diversity": 0.10721202766821014,
+    "species": 10
+   },
+   {
+    "t": 400,
+    "prey": 134,
+    "predators": 65,
+    "diversity": 0.11733731954320194,
+    "species": 10
+   },
+   {
+    "t": 410,
+    "prey": 117,
+    "predators": 65,
+    "diversity": 0.11220254768574099,
+    "species": 9
+   },
+   {
+    "t": 420,
+    "prey": 114,
+    "predators": 67,
+    "diversity": 0.12569152661064426,
+    "species": 10
+   },
+   {
+    "t": 430,
+    "prey": 114,
+    "predators": 67,
+    "diversity": 0.12627390086469373,
+    "species": 9
+   },
+   {
+    "t": 440,
+    "prey": 111,
+    "predators": 60,
+    "diversity": 0.09755995080959212,
+    "species": 8
+   },
+   {
+    "t": 450,
+    "prey": 115,
+    "predators": 64,
+    "diversity": 0.1055209129106188,
+    "species": 8
+   },
+   {
+    "t": 460,
+    "prey": 116,
+    "predators": 66,
+    "diversity": 0.08522248482726424,
+    "species": 8
+   },
+   {
+    "t": 470,
+    "prey": 126,
+    "predators": 59,
+    "diversity": 0.10451914098972928,
+    "species": 9
+   },
+   {
+    "t": 480,
+    "prey": 133,
+    "predators": 54,
+    "diversity": 0.10211712946047985,
+    "species": 8
+   },
+   {
+    "t": 490,
+    "prey": 144,
+    "predators": 53,
+    "diversity": 0.10253556324490584,
+    "species": 8
+   },
+   {
+    "t": 500,
+    "prey": 141,
+    "predators": 52,
+    "diversity": 0.09877203822705553,
+    "species": 8
+   },
+   {
+    "t": 510,
+    "prey": 128,
+    "predators": 53,
+    "diversity": 0.10377100840336133,
+    "species": 8
+   },
+   {
+    "t": 520,
+    "prey": 119,
+    "predators": 52,
+    "diversity": 0.10448934475751084,
+    "species": 8
+   },
+   {
+    "t": 530,
+    "prey": 113,
+    "predators": 50,
+    "diversity": 0.10299072128851543,
+    "species": 7
+   },
+   {
+    "t": 540,
+    "prey": 113,
+    "predators": 51,
+    "diversity": 0.10146915584415585,
+    "species": 7
+   },
+   {
+    "t": 550,
+    "prey": 121,
+    "predators": 56,
+    "diversity": 0.11158219537815124,
+    "species": 7
+   },
+   {
+    "t": 560,
+    "prey": 118,
+    "predators": 50,
+    "diversity": 0.10196747587924061,
+    "species": 7
+   },
+   {
+    "t": 570,
+    "prey": 117,
+    "predators": 55,
+    "diversity": 0.10368514072295587,
+    "species": 8
+   },
+   {
+    "t": 580,
+    "prey": 127,
+    "predators": 56,
+    "diversity": 0.10181962981270937,
+    "species": 8
+   },
+   {
+    "t": 590,
+    "prey": 128,
+    "predators": 53,
+    "diversity": 0.0979985201627821,
+    "species": 8
+   },
+   {
+    "t": 600,
+    "prey": 138,
+    "predators": 52,
+    "diversity": 0.10674593837535015,
+    "species": 8
+   },
+   {
+    "t": 610,
+    "prey": 137,
+    "predators": 52,
+    "diversity": 0.10380109186531755,
+    "species": 8
+   },
+   {
+    "t": 620,
+    "prey": 132,
+    "predators": 49,
+    "diversity": 0.10064291674116455,
+    "species": 8
+   },
+   {
+    "t": 630,
+    "prey": 123,
+    "predators": 45,
+    "diversity": 0.10019753184292585,
+    "species": 7
+   },
+   {
+    "t": 640,
+    "prey": 118,
+    "predators": 43,
+    "diversity": 0.09685189075630254,
+    "species": 7
+   },
+   {
+    "t": 650,
+    "prey": 120,
+    "predators": 49,
+    "diversity": 0.07911715849130352,
+    "species": 7
+   },
+   {
+    "t": 660,
+    "prey": 113,
+    "predators": 47,
+    "diversity": 0.09431417247750165,
+    "species": 7
+   },
+   {
+    "t": 670,
+    "prey": 104,
+    "predators": 41,
+    "diversity": 0.0881249238825965,
+    "species": 7
+   },
+   {
+    "t": 680,
+    "prey": 98,
+    "predators": 39,
+    "diversity": 0.10176370548219292,
+    "species": 6
+   },
+   {
+    "t": 690,
+    "prey": 95,
+    "predators": 41,
+    "diversity": 0.08099604547701433,
+    "species": 6
+   },
+   {
+    "t": 700,
+    "prey": 92,
+    "predators": 39,
+    "diversity": 0.07719187675070029,
+    "species": 6
+   },
+   {
+    "t": 710,
+    "prey": 99,
+    "predators": 39,
+    "diversity": 0.1038095238095238,
+    "species": 6
+   },
+   {
+    "t": 720,
+    "prey": 106,
+    "predators": 35,
+    "diversity": 0.08807370117858462,
+    "species": 5
+   },
+   {
+    "t": 730,
+    "prey": 105,
+    "predators": 38,
+    "diversity": 0.105725697686482,
+    "species": 5
+   },
+   {
+    "t": 740,
+    "prey": 102,
+    "predators": 29,
+    "diversity": 0.09811013496307618,
+    "species": 5
+   },
+   {
+    "t": 750,
+    "prey": 102,
+    "predators": 25,
+    "diversity": 0.10330686274509807,
+    "species": 5
+   },
+   {
+    "t": 760,
+    "prey": 100,
+    "predators": 26,
+    "diversity": 0.11574856258292791,
+    "species": 5
+   },
+   {
+    "t": 770,
+    "prey": 100,
+    "predators": 25,
+    "diversity": 0.09836306220601448,
+    "species": 5
+   },
+   {
+    "t": 780,
+    "prey": 101,
+    "predators": 24,
+    "diversity": 0.10112017355961994,
+    "species": 5
+   },
+   {
+    "t": 790,
+    "prey": 100,
+    "predators": 26,
+    "diversity": 0.10159999416433237,
+    "species": 5
+   },
+   {
+    "t": 800,
+    "prey": 101,
+    "predators": 25,
+    "diversity": 0.0964175670268107,
+    "species": 5
+   },
+   {
+    "t": 810,
+    "prey": 105,
+    "predators": 26,
+    "diversity": 0.10718460969293374,
+    "species": 5
+   },
+   {
+    "t": 820,
+    "prey": 115,
+    "predators": 23,
+    "diversity": 0.10445279866332496,
+    "species": 5
+   },
+   {
+    "t": 830,
+    "prey": 127,
+    "predators": 22,
+    "diversity": 0.09391713352007466,
+    "species": 5
+   },
+   {
+    "t": 840,
+    "prey": 139,
+    "predators": 18,
+    "diversity": 0.10518662464985998,
+    "species": 5
+   },
+   {
+    "t": 850,
+    "prey": 144,
+    "predators": 19,
+    "diversity": 0.10137765275601768,
+    "species": 4
+   },
+   {
+    "t": 860,
+    "prey": 136,
+    "predators": 24,
+    "diversity": 0.10742911199567547,
+    "species": 4
+   },
+   {
+    "t": 870,
+    "prey": 131,
+    "predators": 24,
+    "diversity": 0.1085124518557423,
+    "species": 3
+   },
+   {
+    "t": 880,
+    "prey": 133,
+    "predators": 20,
+    "diversity": 0.10633998599439777,
+    "species": 3
+   },
+   {
+    "t": 890,
+    "prey": 130,
+    "predators": 24,
+    "diversity": 0.11159695696460406,
+    "species": 3
+   },
+   {
+    "t": 900,
+    "prey": 135,
+    "predators": 29,
+    "diversity": 0.10819553627902774,
+    "species": 4
+   },
+   {
+    "t": 910,
+    "prey": 133,
+    "predators": 32,
+    "diversity": 0.09962994572829131,
+    "species": 4
+   },
+   {
+    "t": 920,
+    "prey": 129,
+    "predators": 35,
+    "diversity": 0.1122676717745922,
+    "species": 4
+   },
+   {
+    "t": 930,
+    "prey": 125,
+    "predators": 31,
+    "diversity": 0.09375443510737629,
+    "species": 4
+   },
+   {
+    "t": 940,
+    "prey": 127,
+    "predators": 28,
+    "diversity": 0.11940514387573212,
+    "species": 4
+   },
+   {
+    "t": 950,
+    "prey": 137,
+    "predators": 24,
+    "diversity": 0.10978247549019611,
+    "species": 4
+   },
+   {
+    "t": 960,
+    "prey": 138,
+    "predators": 24,
+    "diversity": 0.10950422761697273,
+    "species": 4
+   },
+   {
+    "t": 970,
+    "prey": 140,
+    "predators": 26,
+    "diversity": 0.11766143299425028,
+    "species": 4
+   },
+   {
+    "t": 980,
+    "prey": 143,
+    "predators": 25,
+    "diversity": 0.10231527459468633,
+    "species": 3
+   },
+   {
+    "t": 990,
+    "prey": 141,
+    "predators": 23,
+    "diversity": 0.10441912972085385,
+    "species": 3
+   },
+   {
+    "t": 1000,
+    "prey": 134,
+    "predators": 23,
+    "diversity": 0.11531934996220707,
+    "species": 3
+   },
+   {
+    "t": 1010,
+    "prey": 136,
+    "predators": 21,
+    "diversity": 0.1188530578898226,
+    "species": 3
+   },
+   {
+    "t": 1020,
+    "prey": 132,
+    "predators": 25,
+    "diversity": 0.09757199370976459,
+    "species": 4
+   },
+   {
+    "t": 1030,
+    "prey": 129,
+    "predators": 25,
+    "diversity": 0.10959383753501398,
+    "species": 4
+   },
+   {
+    "t": 1040,
+    "prey": 134,
+    "predators": 26,
+    "diversity": 0.1096947744615087,
+    "species": 3
+   },
+   {
+    "t": 1050,
+    "prey": 135,
+    "predators": 28,
+    "diversity": 0.11303626713843432,
+    "species": 3
+   },
+   {
+    "t": 1060,
+    "prey": 135,
+    "predators": 30,
+    "diversity": 0.10445589346849847,
+    "species": 3
+   },
+   {
+    "t": 1070,
+    "prey": 131,
+    "predators": 31,
+    "diversity": 0.11872587216704865,
+    "species": 4
+   },
+   {
+    "t": 1080,
+    "prey": 135,
+    "predators": 32,
+    "diversity": 0.11618081715444796,
+    "species": 5
+   },
+   {
+    "t": 1090,
+    "prey": 135,
+    "predators": 29,
+    "diversity": 0.10389533995416345,
+    "species": 5
+   },
+   {
+    "t": 1100,
+    "prey": 131,
+    "predators": 31,
+    "diversity": 0.10297889331171063,
+    "species": 5
+   },
+   {
+    "t": 1110,
+    "prey": 134,
+    "predators": 27,
+    "diversity": 0.10707643351458229,
+    "species": 6
+   },
+   {
+    "t": 1120,
+    "prey": 134,
+    "predators": 28,
+    "diversity": 0.10198996265172737,
+    "species": 6
+   },
+   {
+    "t": 1130,
+    "prey": 149,
+    "predators": 26,
+    "diversity": 0.10644774833010127,
+    "species": 7
+   },
+   {
+    "t": 1140,
+    "prey": 162,
+    "predators": 27,
+    "diversity": 0.10863903743315509,
+    "species": 7
+   },
+   {
+    "t": 1150,
+    "prey": 168,
+    "predators": 25,
+    "diversity": 0.10944230151076823,
+    "species": 7
+   },
+   {
+    "t": 1160,
+    "prey": 179,
+    "predators": 30,
+    "diversity": 0.10317082388510962,
+    "species": 7
+   },
+   {
+    "t": 1170,
+    "prey": 184,
+    "predators": 32,
+    "diversity": 0.11187931839402426,
+    "species": 6
+   },
+   {
+    "t": 1180,
+    "prey": 188,
+    "predators": 37,
+    "diversity": 0.11530020204803232,
+    "species": 6
+   },
+   {
+    "t": 1190,
+    "prey": 189,
+    "predators": 41,
+    "diversity": 0.1137885154061625,
+    "species": 6
+   },
+   {
+    "t": 1200,
+    "prey": 194,
+    "predators": 42,
+    "diversity": 0.10990161064425769,
+    "species": 7
+   },
+   {
+    "t": 1210,
+    "prey": 194,
+    "predators": 45,
+    "diversity": 0.10719642242862056,
+    "species": 7
+   },
+   {
+    "t": 1220,
+    "prey": 181,
+    "predators": 49,
+    "diversity": 0.10069777911164465,
+    "species": 7
+   },
+   {
+    "t": 1230,
+    "prey": 160,
+    "predators": 51,
+    "diversity": 0.10197703081232494,
+    "species": 6
+   },
+   {
+    "t": 1240,
+    "prey": 152,
+    "predators": 53,
+    "diversity": 0.1078947680767222,
+    "species": 6
+   },
+   {
+    "t": 1250,
+    "prey": 144,
+    "predators": 57,
+    "diversity": 0.1131141456582633,
+    "species": 6
+   },
+   {
+    "t": 1260,
+    "prey": 136,
+    "predators": 63,
+    "diversity": 0.11159709535988306,
+    "species": 6
+   },
+   {
+    "t": 1270,
+    "prey": 122,
+    "predators": 61,
+    "diversity": 0.09802505092946272,
+    "species": 6
+   },
+   {
+    "t": 1280,
+    "prey": 128,
+    "predators": 57,
+    "diversity": 0.10934660820850076,
+    "species": 7
+   },
+   {
+    "t": 1290,
+    "prey": 126,
+    "predators": 52,
+    "diversity": 0.09657781862745098,
+    "species": 7
+   },
+   {
+    "t": 1300,
+    "prey": 128,
+    "predators": 53,
+    "diversity": 0.10741624100620643,
+    "species": 7
+   },
+   {
+    "t": 1310,
+    "prey": 137,
+    "predators": 54,
+    "diversity": 0.10811437908496734,
+    "species": 6
+   },
+   {
+    "t": 1320,
+    "prey": 139,
+    "predators": 61,
+    "diversity": 0.11140849673202614,
+    "species": 6
+   },
+   {
+    "t": 1330,
+    "prey": 143,
+    "predators": 64,
+    "diversity": 0.10667881438289603,
+    "species": 7
+   },
+   {
+    "t": 1340,
+    "prey": 149,
+    "predators": 60,
+    "diversity": 0.1251230492196879,
+    "species": 7
+   },
+   {
+    "t": 1350,
+    "prey": 148,
+    "predators": 61,
+    "diversity": 0.11336697722567286,
+    "species": 7
+   },
+   {
+    "t": 1360,
+    "prey": 144,
+    "predators": 57,
+    "diversity": 0.10503546099290782,
+    "species": 8
+   },
+   {
+    "t": 1370,
+    "prey": 142,
+    "predators": 57,
+    "diversity": 0.11154442211667275,
+    "species": 7
+   },
+   {
+    "t": 1380,
+    "prey": 141,
+    "predators": 64,
+    "diversity": 0.11534713885554215,
+    "species": 7
+   },
+   {
+    "t": 1390,
+    "prey": 133,
+    "predators": 65,
+    "diversity": 0.10482314202276656,
+    "species": 7
+   },
+   {
+    "t": 1400,
+    "prey": 125,
+    "predators": 61,
+    "diversity": 0.09349276920070353,
+    "species": 7
+   },
+   {
+    "t": 1410,
+    "prey": 120,
+    "predators": 61,
+    "diversity": 0.10880180277239099,
+    "species": 7
+   },
+   {
+    "t": 1420,
+    "prey": 124,
+    "predators": 66,
+    "diversity": 0.10034723645555782,
+    "species": 7
+   },
+   {
+    "t": 1430,
+    "prey": 139,
+    "predators": 64,
+    "diversity": 0.09440066270410605,
+    "species": 7
+   },
+   {
+    "t": 1440,
+    "prey": 152,
+    "predators": 67,
+    "diversity": 0.10572631616749266,
+    "species": 8
+   },
+   {
+    "t": 1450,
+    "prey": 157,
+    "predators": 62,
+    "diversity": 0.10571020074696547,
+    "species": 9
+   },
+   {
+    "t": 1460,
+    "prey": 151,
+    "predators": 60,
+    "diversity": 0.11259418052935465,
+    "species": 8
+   },
+   {
+    "t": 1470,
+    "prey": 150,
+    "predators": 62,
+    "diversity": 0.09929760276203504,
+    "species": 8
+   },
+   {
+    "t": 1480,
+    "prey": 151,
+    "predators": 64,
+    "diversity": 0.1015591530729939,
+    "species": 9
+   },
+   {
+    "t": 1490,
+    "prey": 144,
+    "predators": 65,
+    "diversity": 0.1034546609341411,
+    "species": 7
+   },
+   {
+    "t": 1500,
+    "prey": 148,
+    "predators": 67,
+    "diversity": 0.10827548410668615,
+    "species": 8
+   },
+   {
+    "t": 1510,
+    "prey": 154,
+    "predators": 68,
+    "diversity": 0.11394257703081233,
+    "species": 8
+   },
+   {
+    "t": 1520,
+    "prey": 145,
+    "predators": 65,
+    "diversity": 0.10708348556814029,
+    "species": 9
+   },
+   {
+    "t": 1530,
+    "prey": 129,
+    "predators": 65,
+    "diversity": 0.09901556178026764,
+    "species": 9
+   },
+   {
+    "t": 1540,
+    "prey": 126,
+    "predators": 62,
+    "diversity": 0.09824754901960782,
+    "species": 9
+   },
+   {
+    "t": 1550,
+    "prey": 126,
+    "predators": 62,
+    "diversity": 0.10183195919877386,
+    "species": 9
+   },
+   {
+    "t": 1560,
+    "prey": 124,
+    "predators": 62,
+    "diversity": 0.09553084277189136,
+    "species": 9
+   },
+   {
+    "t": 1570,
+    "prey": 120,
+    "predators": 61,
+    "diversity": 0.10175557179393498,
+    "species": 9
+   },
+   {
+    "t": 1580,
+    "prey": 116,
+    "predators": 49,
+    "diversity": 0.10554550025138262,
+    "species": 9
+   },
+   {
+    "t": 1590,
+    "prey": 116,
+    "predators": 50,
+    "diversity": 0.08700823186417428,
+    "species": 8
+   },
+   {
+    "t": 1600,
+    "prey": 114,
+    "predators": 50,
+    "diversity": 0.09796932234432235,
+    "species": 8
+   },
+   {
+    "t": 1610,
+    "prey": 108,
+    "predators": 48,
+    "diversity": 0.0951559714795009,
+    "species": 8
+   },
+   {
+    "t": 1620,
+    "prey": 109,
+    "predators": 45,
+    "diversity": 0.09906390817196442,
+    "species": 8
+   },
+   {
+    "t": 1630,
+    "prey": 108,
+    "predators": 40,
+    "diversity": 0.11026353398502257,
+    "species": 8
+   },
+   {
+    "t": 1640,
+    "prey": 111,
+    "predators": 37,
+    "diversity": 0.09973046081177568,
+    "species": 8
+   },
+   {
+    "t": 1650,
+    "prey": 112,
+    "predators": 40,
+    "diversity": 0.09663728534892219,
+    "species": 8
+   },
+   {
+    "t": 1660,
+    "prey": 106,
+    "predators": 43,
+    "diversity": 0.10176591790562378,
+    "species": 7
+   },
+   {
+    "t": 1670,
+    "prey": 116,
+    "predators": 43,
+    "diversity": 0.09912047797842541,
+    "species": 7
+   },
+   {
+    "t": 1680,
+    "prey": 116,
+    "predators": 43,
+    "diversity": 0.1100886123680241,
+    "species": 7
+   },
+   {
+    "t": 1690,
+    "prey": 115,
+    "predators": 42,
+    "diversity": 0.10782098886066056,
+    "species": 7
+   },
+   {
+    "t": 1700,
+    "prey": 117,
+    "predators": 38,
+    "diversity": 0.10584339190221544,
+    "species": 7
+   },
+   {
+    "t": 1710,
+    "prey": 112,
+    "predators": 39,
+    "diversity": 0.10631552621048418,
+    "species": 7
+   },
+   {
+    "t": 1720,
+    "prey": 106,
+    "predators": 38,
+    "diversity": 0.11041483984898307,
+    "species": 7
+   },
+   {
+    "t": 1730,
+    "prey": 105,
+    "predators": 34,
+    "diversity": 0.10891703740319657,
+    "species": 7
+   },
+   {
+    "t": 1740,
+    "prey": 109,
+    "predators": 34,
+    "diversity": 0.09936605551311434,
+    "species": 8
+   },
+   {
+    "t": 1750,
+    "prey": 109,
+    "predators": 37,
+    "diversity": 0.10141152687490089,
+    "species": 8
+   },
+   {
+    "t": 1760,
+    "prey": 115,
+    "predators": 38,
+    "diversity": 0.10134658029878618,
+    "species": 8
+   },
+   {
+    "t": 1770,
+    "prey": 117,
+    "predators": 38,
+    "diversity": 0.09491484593837533,
+    "species": 10
+   },
+   {
+    "t": 1780,
+    "prey": 124,
+    "predators": 42,
+    "diversity": 0.09875550220088035,
+    "species": 11
+   },
+   {
+    "t": 1790,
+    "prey": 126,
+    "predators": 43,
+    "diversity": 0.09923822256175195,
+    "species": 10
+   },
+   {
+    "t": 1800,
+    "prey": 135,
+    "predators": 47,
+    "diversity": 0.10767573066962631,
+    "species": 10
+   },
+   {
+    "t": 1810,
+    "prey": 141,
+    "predators": 48,
+    "diversity": 0.10433204050851108,
+    "species": 10
+   },
+   {
+    "t": 1820,
+    "prey": 143,
+    "predators": 43,
+    "diversity": 0.10546175613102389,
+    "species": 11
+   },
+   {
+    "t": 1830,
+    "prey": 136,
+    "predators": 45,
+    "diversity": 0.09992468415937802,
+    "species": 11
+   },
+   {
+    "t": 1840,
+    "prey": 135,
+    "predators": 42,
+    "diversity": 0.11451076509034984,
+    "species": 11
+   },
+   {
+    "t": 1850,
+    "prey": 138,
+    "predators": 39,
+    "diversity": 0.11642815949909376,
+    "species": 11
+   },
+   {
+    "t": 1860,
+    "prey": 134,
+    "predators": 39,
+    "diversity": 0.11775756302521007,
+    "species": 11
+   },
+   {
+    "t": 1870,
+    "prey": 127,
+    "predators": 39,
+    "diversity": 0.11321648267149997,
+    "species": 11
+   },
+   {
+    "t": 1880,
+    "prey": 126,
+    "predators": 40,
+    "diversity": 0.11323815240381864,
+    "species": 11
+   },
+   {
+    "t": 1890,
+    "prey": 122,
+    "predators": 45,
+    "diversity": 0.11598501400560222,
+    "species": 11
+   },
+   {
+    "t": 1900,
+    "prey": 130,
+    "predators": 42,
+    "diversity": 0.10464420383538034,
+    "species": 12
+   },
+   {
+    "t": 1910,
+    "prey": 129,
+    "predators": 41,
+    "diversity": 0.11909949694163381,
+    "species": 12
+   },
+   {
+    "t": 1920,
+    "prey": 127,
+    "predators": 44,
+    "diversity": 0.10802878013950683,
+    "species": 12
+   },
+   {
+    "t": 1930,
+    "prey": 132,
+    "predators": 42,
+    "diversity": 0.1186455669224211,
+    "species": 12
+   },
+   {
+    "t": 1940,
+    "prey": 132,
+    "predators": 41,
+    "diversity": 0.11216649159663868,
+    "species": 12
+   },
+   {
+    "t": 1950,
+    "prey": 136,
+    "predators": 42,
+    "diversity": 0.10602668845315905,
+    "species": 12
+   },
+   {
+    "t": 1960,
+    "prey": 129,
+    "predators": 43,
+    "diversity": 0.11062421046850113,
+    "species": 12
+   },
+   {
+    "t": 1970,
+    "prey": 122,
+    "predators": 49,
+    "diversity": 0.09894691876750704,
+    "species": 11
+   },
+   {
+    "t": 1980,
+    "prey": 120,
+    "predators": 46,
+    "diversity": 0.1032301181342102,
+    "species": 11
+   },
+   {
+    "t": 1990,
+    "prey": 122,
+    "predators": 51,
+    "diversity": 0.10327079669076934,
+    "species": 10
+   },
+   {
+    "t": 2000,
+    "prey": 121,
+    "predators": 52,
+    "diversity": 0.09976242348791366,
+    "species": 10
+   },
+   {
+    "t": 2010,
+    "prey": 136,
+    "predators": 50,
+    "diversity": 0.10605294117647059,
+    "species": 10
+   },
+   {
+    "t": 2020,
+    "prey": 150,
+    "predators": 51,
+    "diversity": 0.09936546046990224,
+    "species": 10
+   },
+   {
+    "t": 2030,
+    "prey": 159,
+    "predators": 49,
+    "diversity": 0.10074560733384262,
+    "species": 10
+   },
+   {
+    "t": 2040,
+    "prey": 166,
+    "predators": 50,
+    "diversity": 0.10636042878689939,
+    "species": 10
+   },
+   {
+    "t": 2050,
+    "prey": 174,
+    "predators": 50,
+    "diversity": 0.11536575285852044,
+    "species": 10
+   },
+   {
+    "t": 2060,
+    "prey": 169,
+    "predators": 58,
+    "diversity": 0.10002289377289375,
+    "species": 11
+   },
+   {
+    "t": 2070,
+    "prey": 160,
+    "predators": 58,
+    "diversity": 0.10369709702062646,
+    "species": 11
+   },
+   {
+    "t": 2080,
+    "prey": 163,
+    "predators": 54,
+    "diversity": 0.10489773495605136,
+    "species": 11
+   },
+   {
+    "t": 2090,
+    "prey": 165,
+    "predators": 57,
+    "diversity": 0.10741116054264845,
+    "species": 10
+   },
+   {
+    "t": 2100,
+    "prey": 168,
+    "predators": 57,
+    "diversity": 0.09568918133291054,
+    "species": 10
+   },
+   {
+    "t": 2110,
+    "prey": 167,
+    "predators": 64,
+    "diversity": 0.09866503744354886,
+    "species": 10
+   },
+   {
+    "t": 2120,
+    "prey": 166,
+    "predators": 62,
+    "diversity": 0.09529795251433908,
+    "species": 11
+   },
+   {
+    "t": 2130,
+    "prey": 175,
+    "predators": 63,
+    "diversity": 0.09983193277310927,
+    "species": 11
+   },
+   {
+    "t": 2140,
+    "prey": 164,
+    "predators": 64,
+    "diversity": 0.10704040311776886,
+    "species": 12
+   },
+   {
+    "t": 2150,
+    "prey": 165,
+    "predators": 62,
+    "diversity": 0.10250959643116507,
+    "species": 13
+   },
+   {
+    "t": 2160,
+    "prey": 161,
+    "predators": 66,
+    "diversity": 0.10393967020770573,
+    "species": 14
+   },
+   {
+    "t": 2170,
+    "prey": 155,
+    "predators": 61,
+    "diversity": 0.10173058314234786,
+    "species": 10
+   },
+   {
+    "t": 2180,
+    "prey": 154,
+    "predators": 58,
+    "diversity": 0.09768497965223828,
+    "species": 10
+   },
+   {
+    "t": 2190,
+    "prey": 154,
+    "predators": 63,
+    "diversity": 0.10053882664176782,
+    "species": 10
+   },
+   {
+    "t": 2200,
+    "prey": 147,
+    "predators": 64,
+    "diversity": 0.09950183995166696,
+    "species": 12
+   },
+   {
+    "t": 2210,
+    "prey": 141,
+    "predators": 62,
+    "diversity": 0.10637301587301586,
+    "species": 13
+   },
+   {
+    "t": 2220,
+    "prey": 145,
+    "predators": 60,
+    "diversity": 0.10093320661597971,
+    "species": 13
+   },
+   {
+    "t": 2230,
+    "prey": 139,
+    "predators": 65,
+    "diversity": 0.09595267273576097,
+    "species": 12
+   },
+   {
+    "t": 2240,
+    "prey": 148,
+    "predators": 72,
+    "diversity": 0.10100740296118445,
+    "species": 15
+   },
+   {
+    "t": 2250,
+    "prey": 153,
+    "predators": 68,
+    "diversity": 0.11043575920934413,
+    "species": 15
+   },
+   {
+    "t": 2260,
+    "prey": 151,
+    "predators": 66,
+    "diversity": 0.10085648545132339,
+    "species": 15
+   },
+   {
+    "t": 2270,
+    "prey": 153,
+    "predators": 65,
+    "diversity": 0.10709124954329559,
+    "species": 14
+   },
+   {
+    "t": 2280,
+    "prey": 156,
+    "predators": 66,
+    "diversity": 0.11195140056022412,
+    "species": 11
+   },
+   {
+    "t": 2290,
+    "prey": 144,
+    "predators": 66,
+    "diversity": 0.08893766017045117,
+    "species": 12
+   },
+   {
+    "t": 2300,
+    "prey": 144,
+    "predators": 65,
+    "diversity": 0.10476610644257703,
+    "species": 13
+   },
+   {
+    "t": 2310,
+    "prey": 147,
+    "predators": 66,
+    "diversity": 0.10624766573295985,
+    "species": 13
+   },
+   {
+    "t": 2320,
+    "prey": 149,
+    "predators": 67,
+    "diversity": 0.10726797385620915,
+    "species": 13
+   },
+   {
+    "t": 2330,
+    "prey": 146,
+    "predators": 69,
+    "diversity": 0.09885870257193789,
+    "species": 13
+   },
+   {
+    "t": 2340,
+    "prey": 158,
+    "predators": 68,
+    "diversity": 0.0998072707343807,
+    "species": 13
+   },
+   {
+    "t": 2350,
+    "prey": 165,
+    "predators": 69,
+    "diversity": 0.10026671538180493,
+    "species": 14
+   },
+   {
+    "t": 2360,
+    "prey": 166,
+    "predators": 66,
+    "diversity": 0.10053795518207288,
+    "species": 14
+   },
+   {
+    "t": 2370,
+    "prey": 176,
+    "predators": 74,
+    "diversity": 0.09706893868658578,
+    "species": 14
+   },
+   {
+    "t": 2380,
+    "prey": 191,
+    "predators": 68,
+    "diversity": 0.10534234448496378,
+    "species": 14
+   },
+   {
+    "t": 2390,
+    "prey": 194,
+    "predators": 65,
+    "diversity": 0.10803236850295676,
+    "species": 14
+   },
+   {
+    "t": 2400,
+    "prey": 196,
+    "predators": 64,
+    "diversity": 0.10033613445378153,
+    "species": 14
+   },
+   {
+    "t": 2410,
+    "prey": 194,
+    "predators": 66,
+    "diversity": 0.10928157626687039,
+    "species": 14
+   },
+   {
+    "t": 2420,
+    "prey": 191,
+    "predators": 65,
+    "diversity": 0.0942324665715343,
+    "species": 14
+   },
+   {
+    "t": 2430,
+    "prey": 172,
+    "predators": 68,
+    "diversity": 0.09744523809523811,
+    "species": 14
+   },
+   {
+    "t": 2440,
+    "prey": 170,
+    "predators": 66,
+    "diversity": 0.10513484117051079,
+    "species": 14
+   },
+   {
+    "t": 2450,
+    "prey": 164,
+    "predators": 67,
+    "diversity": 0.1021924484079346,
+    "species": 14
+   },
+   {
+    "t": 2460,
+    "prey": 159,
+    "predators": 67,
+    "diversity": 0.09590062854410057,
+    "species": 13
+   },
+   {
+    "t": 2470,
+    "prey": 150,
+    "predators": 66,
+    "diversity": 0.10632076086248453,
+    "species": 13
+   },
+   {
+    "t": 2480,
+    "prey": 148,
+    "predators": 62,
+    "diversity": 0.10386352318705257,
+    "species": 13
+   },
+   {
+    "t": 2490,
+    "prey": 139,
+    "predators": 62,
+    "diversity": 0.09462286998132584,
+    "species": 13
+   },
+   {
+    "t": 2500,
+    "prey": 144,
+    "predators": 65,
+    "diversity": 0.10025618580765637,
+    "species": 13
+   },
+   {
+    "t": 2510,
+    "prey": 143,
+    "predators": 60,
+    "diversity": 0.10244083347624765,
+    "species": 13
+   },
+   {
+    "t": 2520,
+    "prey": 139,
+    "predators": 63,
+    "diversity": 0.09373806930179482,
+    "species": 13
+   },
+   {
+    "t": 2530,
+    "prey": 135,
+    "predators": 64,
+    "diversity": 0.09856427987861811,
+    "species": 12
+   },
+   {
+    "t": 2540,
+    "prey": 130,
+    "predators": 57,
+    "diversity": 0.10152454163483576,
+    "species": 13
+   },
+   {
+    "t": 2550,
+    "prey": 124,
+    "predators": 57,
+    "diversity": 0.09625417474682181,
+    "species": 13
+   },
+   {
+    "t": 2560,
+    "prey": 113,
+    "predators": 53,
+    "diversity": 0.09435118233339847,
+    "species": 12
+   },
+   {
+    "t": 2570,
+    "prey": 113,
+    "predators": 52,
+    "diversity": 0.09737986305633363,
+    "species": 11
+   },
+   {
+    "t": 2580,
+    "prey": 109,
+    "predators": 57,
+    "diversity": 0.09362759687208216,
+    "species": 11
+   },
+   {
+    "t": 2590,
+    "prey": 113,
+    "predators": 48,
+    "diversity": 0.09933975764218729,
+    "species": 11
+   },
+   {
+    "t": 2600,
+    "prey": 111,
+    "predators": 46,
+    "diversity": 0.08936653828197945,
+    "species": 11
+   },
+   {
+    "t": 2610,
+    "prey": 111,
+    "predators": 44,
+    "diversity": 0.09916131158345691,
+    "species": 11
+   },
+   {
+    "t": 2620,
+    "prey": 117,
+    "predators": 41,
+    "diversity": 0.10025697235415906,
+    "species": 11
+   },
+   {
+    "t": 2630,
+    "prey": 121,
+    "predators": 41,
+    "diversity": 0.1049375240292195,
+    "species": 11
+   },
+   {
+    "t": 2640,
+    "prey": 131,
+    "predators": 41,
+    "diversity": 0.09786230281586321,
+    "species": 11
+   },
+   {
+    "t": 2650,
+    "prey": 143,
+    "predators": 41,
+    "diversity": 0.10149947478991593,
+    "species": 11
+   },
+   {
+    "t": 2660,
+    "prey": 157,
+    "predators": 43,
+    "diversity": 0.09665032679738567,
+    "species": 11
+   },
+   {
+    "t": 2670,
+    "prey": 172,
+    "predators": 47,
+    "diversity": 0.09447896466278818,
+    "species": 11
+   },
+   {
+    "t": 2680,
+    "prey": 158,
+    "predators": 51,
+    "diversity": 0.08502391522646796,
+    "species": 12
+   },
+   {
+    "t": 2690,
+    "prey": 158,
+    "predators": 58,
+    "diversity": 0.09945439045183291,
+    "species": 12
+   },
+   {
+    "t": 2700,
+    "prey": 159,
+    "predators": 57,
+    "diversity": 0.09989664384272233,
+    "species": 12
+   },
+   {
+    "t": 2710,
+    "prey": 155,
+    "predators": 57,
+    "diversity": 0.09770822614760188,
+    "species": 12
+   },
+   {
+    "t": 2720,
+    "prey": 159,
+    "predators": 63,
+    "diversity": 0.09190833476247641,
+    "species": 12
+   },
+   {
+    "t": 2730,
+    "prey": 147,
+    "predators": 60,
+    "diversity": 0.0943130521439345,
+    "species": 12
+   },
+   {
+    "t": 2740,
+    "prey": 145,
+    "predators": 56,
+    "diversity": 0.09949929971988795,
+    "species": 12
+   },
+   {
+    "t": 2750,
+    "prey": 144,
+    "predators": 56,
+    "diversity": 0.09659072517896049,
+    "species": 12
+   },
+   {
+    "t": 2760,
+    "prey": 144,
+    "predators": 52,
+    "diversity": 0.10095380744890553,
+    "species": 12
+   },
+   {
+    "t": 2770,
+    "prey": 151,
+    "predators": 53,
+    "diversity": 0.09663177998472118,
+    "species": 12
+   },
+   {
+    "t": 2780,
+    "prey": 154,
+    "predators": 50,
+    "diversity": 0.09365509361639393,
+    "species": 12
+   },
+   {
+    "t": 2790,
+    "prey": 151,
+    "predators": 50,
+    "diversity": 0.09899083546462063,
+    "species": 12
+   },
+   {
+    "t": 2800,
+    "prey": 145,
+    "predators": 53,
+    "diversity": 0.10035687860049682,
+    "species": 13
+   },
+   {
+    "t": 2810,
+    "prey": 142,
+    "predators": 48,
+    "diversity": 0.09096667238323902,
+    "species": 13
+   },
+   {
+    "t": 2820,
+    "prey": 146,
+    "predators": 42,
+    "diversity": 0.10580960955810899,
+    "species": 13
+   },
+   {
+    "t": 2830,
+    "prey": 149,
+    "predators": 46,
+    "diversity": 0.0871231092436975,
+    "species": 14
+   },
+   {
+    "t": 2840,
+    "prey": 159,
+    "predators": 45,
+    "diversity": 0.10324115360429885,
+    "species": 14
+   },
+   {
+    "t": 2850,
+    "prey": 165,
+    "predators": 51,
+    "diversity": 0.10218736647201251,
+    "species": 14
+   },
+   {
+    "t": 2860,
+    "prey": 165,
+    "predators": 47,
+    "diversity": 0.10658872808382615,
+    "species": 14
+   },
+   {
+    "t": 2870,
+    "prey": 169,
+    "predators": 47,
+    "diversity": 0.10006613756613755,
+    "species": 13
+   },
+   {
+    "t": 2880,
+    "prey": 178,
+    "predators": 47,
+    "diversity": 0.10343404634581105,
+    "species": 13
+   },
+   {
+    "t": 2890,
+    "prey": 183,
+    "predators": 46,
+    "diversity": 0.09467739638228174,
+    "species": 13
+   },
+   {
+    "t": 2900,
+    "prey": 185,
+    "predators": 47,
+    "diversity": 0.10656781045751633,
+    "species": 13
+   },
+   {
+    "t": 2910,
+    "prey": 187,
+    "predators": 46,
+    "diversity": 0.10150233426704013,
+    "species": 13
+   },
+   {
+    "t": 2920,
+    "prey": 180,
+    "predators": 48,
+    "diversity": 0.10403501400560225,
+    "species": 13
+   },
+   {
+    "t": 2930,
+    "prey": 183,
+    "predators": 51,
+    "diversity": 0.10437787114845935,
+    "species": 13
+   },
+   {
+    "t": 2940,
+    "prey": 194,
+    "predators": 56,
+    "diversity": 0.10451278659611996,
+    "species": 13
+   },
+   {
+    "t": 2950,
+    "prey": 199,
+    "predators": 55,
+    "diversity": 0.1072870902747064,
+    "species": 13
+   },
+   {
+    "t": 2960,
+    "prey": 205,
+    "predators": 55,
+    "diversity": 0.10682609213898323,
+    "species": 13
+   },
+   {
+    "t": 2970,
+    "prey": 202,
+    "predators": 57,
+    "diversity": 0.10539730986734316,
+    "species": 14
+   },
+   {
+    "t": 2980,
+    "prey": 204,
+    "predators": 55,
+    "diversity": 0.11089584924879041,
+    "species": 15
+   },
+   {
+    "t": 2990,
+    "prey": 205,
+    "predators": 55,
+    "diversity": 0.09665908029878616,
+    "species": 15
+   },
+   {
+    "t": 3000,
+    "prey": 210,
+    "predators": 50,
+    "diversity": 0.10765943877551021,
+    "species": 15
+   }
+  ]
+ },
+ {
+  "climate": "archipelago",
+  "generation": 272,
+  "epoch": 1,
+  "totals": {
+   "births": 11019,
+   "deaths": 10909,
+   "starved": 1538,
+   "killed": 9158,
+   "aged": 104,
+   "exposure": 109,
+   "shares": 54170,
+   "sharedEnergy": 49205.33638740792,
+   "sharedKinship": 42373.25389463166,
+   "calls": 88397.79999927463,
+   "eaten": 1108462.5673489093,
+   "immigrants": 0,
+   "distance": 15237830.370731696,
+   "sexual": 1168
+  },
+  "history": [
+   {
+    "t": 10,
+    "prey": 89,
+    "predators": 25,
+    "diversity": 0.1833621848739496,
+    "species": 23
+   },
+   {
+    "t": 20,
+    "prey": 159,
+    "predators": 36,
+    "diversity": 0.1881485305986802,
+    "species": 23
+   },
+   {
+    "t": 30,
+    "prey": 197,
+    "predators": 41,
+    "diversity": 0.16302146720757266,
+    "species": 23
+   },
+   {
+    "t": 40,
+    "prey": 196,
+    "predators": 47,
+    "diversity": 0.16916815906690547,
+    "species": 23
+   },
+   {
+    "t": 50,
+    "prey": 186,
+    "predators": 52,
+    "diversity": 0.1563660848954967,
+    "species": 22
+   },
+   {
+    "t": 60,
+    "prey": 162,
+    "predators": 57,
+    "diversity": 0.17505646939626918,
+    "species": 21
+   },
+   {
+    "t": 70,
+    "prey": 145,
+    "predators": 57,
+    "diversity": 0.16765303682448587,
+    "species": 21
+   },
+   {
+    "t": 80,
+    "prey": 130,
+    "predators": 60,
+    "diversity": 0.15758977950154418,
+    "species": 21
+   },
+   {
+    "t": 90,
+    "prey": 127,
+    "predators": 64,
+    "diversity": 0.15856059090302782,
+    "species": 21
+   },
+   {
+    "t": 100,
+    "prey": 114,
+    "predators": 63,
+    "diversity": 0.15760877684407096,
+    "species": 21
+   },
+   {
+    "t": 110,
+    "prey": 110,
+    "predators": 65,
+    "diversity": 0.17335010748485444,
+    "species": 18
+   },
+   {
+    "t": 120,
+    "prey": 112,
+    "predators": 58,
+    "diversity": 0.16144699184021438,
+    "species": 18
+   },
+   {
+    "t": 130,
+    "prey": 105,
+    "predators": 68,
+    "diversity": 0.13908123249299717,
+    "species": 17
+   },
+   {
+    "t": 140,
+    "prey": 106,
+    "predators": 66,
+    "diversity": 0.183759286323225,
+    "species": 18
+   },
+   {
+    "t": 150,
+    "prey": 103,
+    "predators": 66,
+    "diversity": 0.1641644010545395,
+    "species": 18
+   },
+   {
+    "t": 160,
+    "prey": 100,
+    "predators": 66,
+    "diversity": 0.15893591582974656,
+    "species": 18
+   },
+   {
+    "t": 170,
+    "prey": 98,
+    "predators": 66,
+    "diversity": 0.1729341736694678,
+    "species": 18
+   },
+   {
+    "t": 180,
+    "prey": 105,
+    "predators": 65,
+    "diversity": 0.16272528160200256,
+    "species": 18
+   },
+   {
+    "t": 190,
+    "prey": 97,
+    "predators": 66,
+    "diversity": 0.14388784085062598,
+    "species": 18
+   },
+   {
+    "t": 200,
+    "prey": 100,
+    "predators": 67,
+    "diversity": 0.14635029567382507,
+    "species": 18
+   },
+   {
+    "t": 210,
+    "prey": 100,
+    "predators": 69,
+    "diversity": 0.15504171233710873,
+    "species": 18
+   },
+   {
+    "t": 220,
+    "prey": 103,
+    "predators": 69,
+    "diversity": 0.13628473010825953,
+    "species": 18
+   },
+   {
+    "t": 230,
+    "prey": 112,
+    "predators": 74,
+    "diversity": 0.14094954648526073,
+    "species": 17
+   },
+   {
+    "t": 240,
+    "prey": 125,
+    "predators": 66,
+    "diversity": 0.1569035169623405,
+    "species": 16
+   },
+   {
+    "t": 250,
+    "prey": 137,
+    "predators": 67,
+    "diversity": 0.16378251300520208,
+    "species": 16
+   },
+   {
+    "t": 260,
+    "prey": 147,
+    "predators": 68,
+    "diversity": 0.14537830687830688,
+    "species": 16
+   },
+   {
+    "t": 270,
+    "prey": 140,
+    "predators": 74,
+    "diversity": 0.14728304783451843,
+    "species": 14
+   },
+   {
+    "t": 280,
+    "prey": 125,
+    "predators": 75,
+    "diversity": 0.15333389355742302,
+    "species": 14
+   },
+   {
+    "t": 290,
+    "prey": 111,
+    "predators": 70,
+    "diversity": 0.13204733175321412,
+    "species": 14
+   },
+   {
+    "t": 300,
+    "prey": 100,
+    "predators": 73,
+    "diversity": 0.13608210784313726,
+    "species": 13
+   },
+   {
+    "t": 310,
+    "prey": 94,
+    "predators": 73,
+    "diversity": 0.11743430705615579,
+    "species": 13
+   },
+   {
+    "t": 320,
+    "prey": 95,
+    "predators": 77,
+    "diversity": 0.1208367602360093,
+    "species": 14
+   },
+   {
+    "t": 330,
+    "prey": 96,
+    "predators": 66,
+    "diversity": 0.12476418067226894,
+    "species": 14
+   },
+   {
+    "t": 340,
+    "prey": 103,
+    "predators": 67,
+    "diversity": 0.128671584913035,
+    "species": 13
+   },
+   {
+    "t": 350,
+    "prey": 106,
+    "predators": 74,
+    "diversity": 0.12407856165722105,
+    "species": 13
+   },
+   {
+    "t": 360,
+    "prey": 118,
+    "predators": 73,
+    "diversity": 0.12540766306522608,
+    "species": 13
+   },
+   {
+    "t": 370,
+    "prey": 120,
+    "predators": 66,
+    "diversity": 0.15185693426306696,
+    "species": 11
+   },
+   {
+    "t": 380,
+    "prey": 128,
+    "predators": 69,
+    "diversity": 0.14698165804783453,
+    "species": 11
+   },
+   {
+    "t": 390,
+    "prey": 137,
+    "predators": 68,
+    "diversity": 0.1582445250827604,
+    "species": 11
+   },
+   {
+    "t": 400,
+    "prey": 134,
+    "predators": 66,
+    "diversity": 0.14056178026766264,
+    "species": 11
+   },
+   {
+    "t": 410,
+    "prey": 136,
+    "predators": 70,
+    "diversity": 0.13474789915966393,
+    "species": 10
+   },
+   {
+    "t": 420,
+    "prey": 118,
+    "predators": 71,
+    "diversity": 0.1606386554621849,
+    "species": 10
+   },
+   {
+    "t": 430,
+    "prey": 100,
+    "predators": 65,
+    "diversity": 0.16156345871682,
+    "species": 10
+   },
+   {
+    "t": 440,
+    "prey": 99,
+    "predators": 66,
+    "diversity": 0.13232553891121668,
+    "species": 10
+   },
+   {
+    "t": 450,
+    "prey": 103,
+    "predators": 63,
+    "diversity": 0.12777813299232735,
+    "species": 10
+   },
+   {
+    "t": 460,
+    "prey": 107,
+    "predators": 67,
+    "diversity": 0.1255302676626206,
+    "species": 10
+   },
+   {
+    "t": 470,
+    "prey": 109,
+    "predators": 63,
+    "diversity": 0.1349968876439465,
+    "species": 10
+   },
+   {
+    "t": 480,
+    "prey": 120,
+    "predators": 64,
+    "diversity": 0.13743480725623586,
+    "species": 10
+   },
+   {
+    "t": 490,
+    "prey": 121,
+    "predators": 69,
+    "diversity": 0.1344050953714819,
+    "species": 10
+   },
+   {
+    "t": 500,
+    "prey": 122,
+    "predators": 65,
+    "diversity": 0.16348278785198286,
+    "species": 9
+   },
+   {
+    "t": 510,
+    "prey": 123,
+    "predators": 65,
+    "diversity": 0.18043374492654204,
+    "species": 9
+   },
+   {
+    "t": 520,
+    "prey": 109,
+    "predators": 66,
+    "diversity": 0.14571839605407377,
+    "species": 9
+   },
+   {
+    "t": 530,
+    "prey": 94,
+    "predators": 66,
+    "diversity": 0.15142891302862604,
+    "species": 9
+   },
+   {
+    "t": 540,
+    "prey": 97,
+    "predators": 68,
+    "diversity": 0.1332904187315952,
+    "species": 9
+   },
+   {
+    "t": 550,
+    "prey": 88,
+    "predators": 64,
+    "diversity": 0.1306174136321195,
+    "species": 8
+   },
+   {
+    "t": 560,
+    "prey": 91,
+    "predators": 65,
+    "diversity": 0.12316420046279382,
+    "species": 8
+   },
+   {
+    "t": 570,
+    "prey": 85,
+    "predators": 63,
+    "diversity": 0.11959352629940864,
+    "species": 8
+   },
+   {
+    "t": 580,
+    "prey": 81,
+    "predators": 64,
+    "diversity": 0.14200299038534334,
+    "species": 8
+   },
+   {
+    "t": 590,
+    "prey": 79,
+    "predators": 56,
+    "diversity": 0.12693521594684384,
+    "species": 7
+   },
+   {
+    "t": 600,
+    "prey": 83,
+    "predators": 51,
+    "diversity": 0.15178488061891424,
+    "species": 7
+   },
+   {
+    "t": 610,
+    "prey": 98,
+    "predators": 49,
+    "diversity": 0.17457510504201684,
+    "species": 7
+   },
+   {
+    "t": 620,
+    "prey": 110,
+    "predators": 47,
+    "diversity": 0.1576949643493762,
+    "species": 7
+   },
+   {
+    "t": 630,
+    "prey": 98,
+    "predators": 50,
+    "diversity": 0.1499719887955182,
+    "species": 7
+   },
+   {
+    "t": 640,
+    "prey": 87,
+    "predators": 50,
+    "diversity": 0.13381477591036417,
+    "species": 6
+   },
+   {
+    "t": 650,
+    "prey": 87,
+    "predators": 50,
+    "diversity": 0.15188000781708033,
+    "species": 6
+   },
+   {
+    "t": 660,
+    "prey": 72,
+    "predators": 48,
+    "diversity": 0.16370098039215686,
+    "species": 6
+   },
+   {
+    "t": 670,
+    "prey": 63,
+    "predators": 51,
+    "diversity": 0.11033991596638656,
+    "species": 6
+   },
+   {
+    "t": 680,
+    "prey": 63,
+    "predators": 52,
+    "diversity": 0.13368840718105424,
+    "species": 6
+   },
+   {
+    "t": 690,
+    "prey": 63,
+    "predators": 52,
+    "diversity": 0.14465073529411768,
+    "species": 6
+   },
+   {
+    "t": 700,
+    "prey": 62,
+    "predators": 53,
+    "diversity": 0.13155511041625953,
+    "species": 6
+   },
+   {
+    "t": 710,
+    "prey": 63,
+    "predators": 51,
+    "diversity": 0.13367683915671533,
+    "species": 6
+   },
+   {
+    "t": 720,
+    "prey": 69,
+    "predators": 45,
+    "diversity": 0.16319286538144673,
+    "species": 6
+   },
+   {
+    "t": 730,
+    "prey": 75,
+    "predators": 51,
+    "diversity": 0.15576410109498343,
+    "species": 5
+   },
+   {
+    "t": 740,
+    "prey": 81,
+    "predators": 55,
+    "diversity": 0.1488156512605042,
+    "species": 5
+   },
+   {
+    "t": 750,
+    "prey": 87,
+    "predators": 52,
+    "diversity": 0.14795890696704211,
+    "species": 5
+   },
+   {
+    "t": 760,
+    "prey": 89,
+    "predators": 49,
+    "diversity": 0.15820713067835832,
+    "species": 5
+   },
+   {
+    "t": 770,
+    "prey": 92,
+    "predators": 48,
+    "diversity": 0.13160799875505758,
+    "species": 5
+   },
+   {
+    "t": 780,
+    "prey": 88,
+    "predators": 50,
+    "diversity": 0.13680617344977206,
+    "species": 5
+   },
+   {
+    "t": 790,
+    "prey": 83,
+    "predators": 53,
+    "diversity": 0.15979887303758714,
+    "species": 5
+   },
+   {
+    "t": 800,
+    "prey": 71,
+    "predators": 48,
+    "diversity": 0.14615546218487402,
+    "species": 5
+   },
+   {
+    "t": 810,
+    "prey": 63,
+    "predators": 59,
+    "diversity": 0.14114262371615313,
+    "species": 5
+   },
+   {
+    "t": 820,
+    "prey": 61,
+    "predators": 60,
+    "diversity": 0.11310316231755861,
+    "species": 5
+   },
+   {
+    "t": 830,
+    "prey": 62,
+    "predators": 60,
+    "diversity": 0.12511520294392267,
+    "species": 5
+   },
+   {
+    "t": 840,
+    "prey": 66,
+    "predators": 52,
+    "diversity": 0.12918601651186787,
+    "species": 5
+   },
+   {
+    "t": 850,
+    "prey": 74,
+    "predators": 49,
+    "diversity": 0.13455409663865547,
+    "species": 5
+   },
+   {
+    "t": 860,
+    "prey": 88,
+    "predators": 48,
+    "diversity": 0.16077639751552794,
+    "species": 5
+   },
+   {
+    "t": 870,
+    "prey": 87,
+    "predators": 52,
+    "diversity": 0.14250015915457093,
+    "species": 5
+   },
+   {
+    "t": 880,
+    "prey": 91,
+    "predators": 57,
+    "diversity": 0.12693722943722943,
+    "species": 6
+   },
+   {
+    "t": 890,
+    "prey": 99,
+    "predators": 59,
+    "diversity": 0.13193369453044376,
+    "species": 5
+   },
+   {
+    "t": 900,
+    "prey": 102,
+    "predators": 65,
+    "diversity": 0.14526844070961717,
+    "species": 5
+   },
+   {
+    "t": 910,
+    "prey": 105,
+    "predators": 64,
+    "diversity": 0.12507703081232496,
+    "species": 6
+   },
+   {
+    "t": 920,
+    "prey": 105,
+    "predators": 66,
+    "diversity": 0.11059232026143791,
+    "species": 5
+   },
+   {
+    "t": 930,
+    "prey": 94,
+    "predators": 67,
+    "diversity": 0.1462004103967168,
+    "species": 5
+   },
+   {
+    "t": 940,
+    "prey": 92,
+    "predators": 67,
+    "diversity": 0.11671853116246501,
+    "species": 5
+   },
+   {
+    "t": 950,
+    "prey": 83,
+    "predators": 68,
+    "diversity": 0.1367570028011204,
+    "species": 5
+   },
+   {
+    "t": 960,
+    "prey": 75,
+    "predators": 71,
+    "diversity": 0.11577543212406916,
+    "species": 5
+   },
+   {
+    "t": 970,
+    "prey": 78,
+    "predators": 69,
+    "diversity": 0.12101645658263305,
+    "species": 6
+   },
+   {
+    "t": 980,
+    "prey": 72,
+    "predators": 69,
+    "diversity": 0.14897743541861191,
+    "species": 7
+   },
+   {
+    "t": 990,
+    "prey": 70,
+    "predators": 64,
+    "diversity": 0.11242519735166798,
+    "species": 7
+   },
+   {
+    "t": 1000,
+    "prey": 73,
+    "predators": 68,
+    "diversity": 0.1310214318285454,
+    "species": 7
+   },
+   {
+    "t": 1010,
+    "prey": 73,
+    "predators": 66,
+    "diversity": 0.11460342031549464,
+    "species": 7
+   },
+   {
+    "t": 1020,
+    "prey": 85,
+    "predators": 64,
+    "diversity": 0.13182878151260508,
+    "species": 7
+   },
+   {
+    "t": 1030,
+    "prey": 96,
+    "predators": 67,
+    "diversity": 0.12726935455033084,
+    "species": 6
+   },
+   {
+    "t": 1040,
+    "prey": 102,
+    "predators": 68,
+    "diversity": 0.1326415932226549,
+    "species": 6
+   },
+   {
+    "t": 1050,
+    "prey": 101,
+    "predators": 65,
+    "diversity": 0.14188167158755396,
+    "species": 6
+   },
+   {
+    "t": 1060,
+    "prey": 96,
+    "predators": 70,
+    "diversity": 0.12821428571428573,
+    "species": 6
+   },
+   {
+    "t": 1070,
+    "prey": 100,
+    "predators": 71,
+    "diversity": 0.09789439179927291,
+    "species": 6
+   },
+   {
+    "t": 1080,
+    "prey": 102,
+    "predators": 66,
+    "diversity": 0.11686234493797519,
+    "species": 6
+   },
+   {
+    "t": 1090,
+    "prey": 98,
+    "predators": 66,
+    "diversity": 0.14164599173002537,
+    "species": 6
+   },
+   {
+    "t": 1100,
+    "prey": 109,
+    "predators": 65,
+    "diversity": 0.1227548336407734,
+    "species": 7
+   },
+   {
+    "t": 1110,
+    "prey": 112,
+    "predators": 66,
+    "diversity": 0.12105185255920549,
+    "species": 7
+   },
+   {
+    "t": 1120,
+    "prey": 112,
+    "predators": 72,
+    "diversity": 0.12667195449608412,
+    "species": 6
+   },
+   {
+    "t": 1130,
+    "prey": 115,
+    "predators": 71,
+    "diversity": 0.1207925084927588,
+    "species": 7
+   },
+   {
+    "t": 1140,
+    "prey": 129,
+    "predators": 73,
+    "diversity": 0.12046846943905767,
+    "species": 7
+   },
+   {
+    "t": 1150,
+    "prey": 132,
+    "predators": 72,
+    "diversity": 0.13846800258564967,
+    "species": 7
+   },
+   {
+    "t": 1160,
+    "prey": 127,
+    "predators": 74,
+    "diversity": 0.12459593837535013,
+    "species": 7
+   },
+   {
+    "t": 1170,
+    "prey": 110,
+    "predators": 72,
+    "diversity": 0.15744397759103643,
+    "species": 6
+   },
+   {
+    "t": 1180,
+    "prey": 112,
+    "predators": 68,
+    "diversity": 0.12611767623716158,
+    "species": 6
+   },
+   {
+    "t": 1190,
+    "prey": 121,
+    "predators": 71,
+    "diversity": 0.1512661406025825,
+    "species": 6
+   },
+   {
+    "t": 1200,
+    "prey": 125,
+    "predators": 71,
+    "diversity": 0.10545470460911636,
+    "species": 7
+   },
+   {
+    "t": 1210,
+    "prey": 126,
+    "predators": 69,
+    "diversity": 0.1461546081847373,
+    "species": 7
+   },
+   {
+    "t": 1220,
+    "prey": 123,
+    "predators": 68,
+    "diversity": 0.11905562224889955,
+    "species": 7
+   },
+   {
+    "t": 1230,
+    "prey": 122,
+    "predators": 67,
+    "diversity": 0.13284484905073138,
+    "species": 7
+   },
+   {
+    "t": 1240,
+    "prey": 121,
+    "predators": 69,
+    "diversity": 0.13154919467787116,
+    "species": 6
+   },
+   {
+    "t": 1250,
+    "prey": 116,
+    "predators": 72,
+    "diversity": 0.11655803346979819,
+    "species": 6
+   },
+   {
+    "t": 1260,
+    "prey": 106,
+    "predators": 70,
+    "diversity": 0.14525178960473079,
+    "species": 6
+   },
+   {
+    "t": 1270,
+    "prey": 99,
+    "predators": 71,
+    "diversity": 0.11878329763277859,
+    "species": 6
+   },
+   {
+    "t": 1280,
+    "prey": 95,
+    "predators": 69,
+    "diversity": 0.11755081102208322,
+    "species": 6
+   },
+   {
+    "t": 1290,
+    "prey": 89,
+    "predators": 65,
+    "diversity": 0.11784567018296682,
+    "species": 6
+   },
+   {
+    "t": 1300,
+    "prey": 84,
+    "predators": 67,
+    "diversity": 0.09959781209781209,
+    "species": 6
+   },
+   {
+    "t": 1310,
+    "prey": 89,
+    "predators": 74,
+    "diversity": 0.11619240196078433,
+    "species": 6
+   },
+   {
+    "t": 1320,
+    "prey": 95,
+    "predators": 66,
+    "diversity": 0.12060511384040791,
+    "species": 6
+   },
+   {
+    "t": 1330,
+    "prey": 88,
+    "predators": 66,
+    "diversity": 0.11945903361344536,
+    "species": 6
+   },
+   {
+    "t": 1340,
+    "prey": 97,
+    "predators": 68,
+    "diversity": 0.1432034632034632,
+    "species": 6
+   },
+   {
+    "t": 1350,
+    "prey": 95,
+    "predators": 74,
+    "diversity": 0.11929942810457515,
+    "species": 6
+   },
+   {
+    "t": 1360,
+    "prey": 99,
+    "predators": 70,
+    "diversity": 0.15475303454715222,
+    "species": 6
+   },
+   {
+    "t": 1370,
+    "prey": 101,
+    "predators": 71,
+    "diversity": 0.12907781862745096,
+    "species": 6
+   },
+   {
+    "t": 1380,
+    "prey": 91,
+    "predators": 76,
+    "diversity": 0.12736352680607127,
+    "species": 6
+   },
+   {
+    "t": 1390,
+    "prey": 71,
+    "predators": 75,
+    "diversity": 0.09919343292872705,
+    "species": 6
+   },
+   {
+    "t": 1400,
+    "prey": 63,
+    "predators": 67,
+    "diversity": 0.12999754901960786,
+    "species": 6
+   },
+   {
+    "t": 1410,
+    "prey": 58,
+    "predators": 66,
+    "diversity": 0.09981792717086835,
+    "species": 6
+   },
+   {
+    "t": 1420,
+    "prey": 62,
+    "predators": 68,
+    "diversity": 0.14633675692499226,
+    "species": 6
+   },
+   {
+    "t": 1430,
+    "prey": 63,
+    "predators": 66,
+    "diversity": 0.10313674250187883,
+    "species": 6
+   },
+   {
+    "t": 1440,
+    "prey": 76,
+    "predators": 67,
+    "diversity": 0.139763337153043,
+    "species": 6
+   },
+   {
+    "t": 1450,
+    "prey": 92,
+    "predators": 66,
+    "diversity": 0.14528991596638655,
+    "species": 6
+   },
+   {
+    "t": 1460,
+    "prey": 99,
+    "predators": 67,
+    "diversity": 0.12396942110177406,
+    "species": 6
+   },
+   {
+    "t": 1470,
+    "prey": 110,
+    "predators": 68,
+    "diversity": 0.16482609710550883,
+    "species": 7
+   },
+   {
+    "t": 1480,
+    "prey": 113,
+    "predators": 66,
+    "diversity": 0.15925402661064428,
+    "species": 6
+   },
+   {
+    "t": 1490,
+    "prey": 98,
+    "predators": 73,
+    "diversity": 0.15957462985194082,
+    "species": 6
+   },
+   {
+    "t": 1500,
+    "prey": 97,
+    "predators": 68,
+    "diversity": 0.1525893690809657,
+    "species": 7
+   },
+   {
+    "t": 1510,
+    "prey": 89,
+    "predators": 64,
+    "diversity": 0.14007512095747388,
+    "species": 8
+   },
+   {
+    "t": 1520,
+    "prey": 77,
+    "predators": 67,
+    "diversity": 0.13151133180544947,
+    "species": 7
+   },
+   {
+    "t": 1530,
+    "prey": 62,
+    "predators": 67,
+    "diversity": 0.10093818082788673,
+    "species": 6
+   },
+   {
+    "t": 1540,
+    "prey": 58,
+    "predators": 67,
+    "diversity": 0.11644009687208218,
+    "species": 6
+   },
+   {
+    "t": 1550,
+    "prey": 64,
+    "predators": 62,
+    "diversity": 0.10223604826546002,
+    "species": 6
+   },
+   {
+    "t": 1560,
+    "prey": 78,
+    "predators": 65,
+    "diversity": 0.13212424443461596,
+    "species": 7
+   },
+   {
+    "t": 1570,
+    "prey": 70,
+    "predators": 66,
+    "diversity": 0.12145308123249303,
+    "species": 7
+   },
+   {
+    "t": 1580,
+    "prey": 70,
+    "predators": 66,
+    "diversity": 0.11922402294251035,
+    "species": 6
+   },
+   {
+    "t": 1590,
+    "prey": 68,
+    "predators": 60,
+    "diversity": 0.12286789134258355,
+    "species": 7
+   },
+   {
+    "t": 1600,
+    "prey": 70,
+    "predators": 49,
+    "diversity": 0.12108162830349534,
+    "species": 7
+   },
+   {
+    "t": 1610,
+    "prey": 76,
+    "predators": 52,
+    "diversity": 0.12509696186166774,
+    "species": 6
+   },
+   {
+    "t": 1620,
+    "prey": 81,
+    "predators": 57,
+    "diversity": 0.14012923351158643,
+    "species": 6
+   },
+   {
+    "t": 1630,
+    "prey": 86,
+    "predators": 58,
+    "diversity": 0.1338553852913714,
+    "species": 5
+   },
+   {
+    "t": 1640,
+    "prey": 100,
+    "predators": 59,
+    "diversity": 0.1524340569561158,
+    "species": 8
+   },
+   {
+    "t": 1650,
+    "prey": 100,
+    "predators": 63,
+    "diversity": 0.16967857142857143,
+    "species": 8
+   },
+   {
+    "t": 1660,
+    "prey": 91,
+    "predators": 66,
+    "diversity": 0.14901320528211287,
+    "species": 8
+   },
+   {
+    "t": 1670,
+    "prey": 73,
+    "predators": 65,
+    "diversity": 0.11389194139194145,
+    "species": 7
+   },
+   {
+    "t": 1680,
+    "prey": 61,
+    "predators": 64,
+    "diversity": 0.10779119981325863,
+    "species": 7
+   },
+   {
+    "t": 1690,
+    "prey": 57,
+    "predators": 61,
+    "diversity": 0.10755081102208326,
+    "species": 6
+   },
+   {
+    "t": 1700,
+    "prey": 61,
+    "predators": 58,
+    "diversity": 0.09996031746031747,
+    "species": 6
+   },
+   {
+    "t": 1710,
+    "prey": 65,
+    "predators": 51,
+    "diversity": 0.12647271952259165,
+    "species": 6
+   },
+   {
+    "t": 1720,
+    "prey": 69,
+    "predators": 50,
+    "diversity": 0.1254830265439509,
+    "species": 6
+   },
+   {
+    "t": 1730,
+    "prey": 82,
+    "predators": 52,
+    "diversity": 0.13963585434173675,
+    "species": 8
+   },
+   {
+    "t": 1740,
+    "prey": 89,
+    "predators": 48,
+    "diversity": 0.15467001434720232,
+    "species": 9
+   },
+   {
+    "t": 1750,
+    "prey": 89,
+    "predators": 47,
+    "diversity": 0.12377093974844841,
+    "species": 9
+   },
+   {
+    "t": 1760,
+    "prey": 86,
+    "predators": 48,
+    "diversity": 0.1550810924369749,
+    "species": 8
+   },
+   {
+    "t": 1770,
+    "prey": 93,
+    "predators": 48,
+    "diversity": 0.16810653806977338,
+    "species": 8
+   },
+   {
+    "t": 1780,
+    "prey": 90,
+    "predators": 53,
+    "diversity": 0.1335697808535179,
+    "species": 7
+   },
+   {
+    "t": 1790,
+    "prey": 82,
+    "predators": 58,
+    "diversity": 0.14878196930946294,
+    "species": 6
+   },
+   {
+    "t": 1800,
+    "prey": 79,
+    "predators": 60,
+    "diversity": 0.13187710084033616,
+    "species": 7
+   },
+   {
+    "t": 1810,
+    "prey": 79,
+    "predators": 51,
+    "diversity": 0.15615660217575394,
+    "species": 7
+   },
+   {
+    "t": 1820,
+    "prey": 84,
+    "predators": 51,
+    "diversity": 0.11771597275273743,
+    "species": 7
+   },
+   {
+    "t": 1830,
+    "prey": 85,
+    "predators": 50,
+    "diversity": 0.14710015713602514,
+    "species": 7
+   },
+   {
+    "t": 1840,
+    "prey": 87,
+    "predators": 53,
+    "diversity": 0.14777950310559007,
+    "species": 7
+   },
+   {
+    "t": 1850,
+    "prey": 95,
+    "predators": 48,
+    "diversity": 0.14560816634346047,
+    "species": 7
+   },
+   {
+    "t": 1860,
+    "prey": 94,
+    "predators": 55,
+    "diversity": 0.17621622842685464,
+    "species": 8
+   },
+   {
+    "t": 1870,
+    "prey": 80,
+    "predators": 56,
+    "diversity": 0.16111161131119117,
+    "species": 8
+   },
+   {
+    "t": 1880,
+    "prey": 80,
+    "predators": 60,
+    "diversity": 0.10830016217013122,
+    "species": 8
+   },
+   {
+    "t": 1890,
+    "prey": 83,
+    "predators": 58,
+    "diversity": 0.14397142190209417,
+    "species": 8
+   },
+   {
+    "t": 1900,
+    "prey": 90,
+    "predators": 55,
+    "diversity": 0.1328195408598222,
+    "species": 8
+   },
+   {
+    "t": 1910,
+    "prey": 100,
+    "predators": 46,
+    "diversity": 0.18155203385702104,
+    "species": 8
+   },
+   {
+    "t": 1920,
+    "prey": 96,
+    "predators": 39,
+    "diversity": 0.15991075153465642,
+    "species": 8
+   },
+   {
+    "t": 1930,
+    "prey": 94,
+    "predators": 33,
+    "diversity": 0.18977012544148092,
+    "species": 8
+   },
+   {
+    "t": 1940,
+    "prey": 86,
+    "predators": 37,
+    "diversity": 0.15517722473604828,
+    "species": 8
+   },
+   {
+    "t": 1950,
+    "prey": 86,
+    "predators": 39,
+    "diversity": 0.16059621523027814,
+    "species": 10
+   },
+   {
+    "t": 1960,
+    "prey": 96,
+    "predators": 44,
+    "diversity": 0.16783380018674135,
+    "species": 11
+   },
+   {
+    "t": 1970,
+    "prey": 96,
+    "predators": 52,
+    "diversity": 0.15851085434173667,
+    "species": 10
+   },
+   {
+    "t": 1980,
+    "prey": 79,
+    "predators": 63,
+    "diversity": 0.13940190361859028,
+    "species": 10
+   },
+   {
+    "t": 1990,
+    "prey": 75,
+    "predators": 66,
+    "diversity": 0.1253577106518283,
+    "species": 10
+   },
+   {
+    "t": 2000,
+    "prey": 85,
+    "predators": 66,
+    "diversity": 0.11539555822328931,
+    "species": 10
+   },
+   {
+    "t": 2010,
+    "prey": 87,
+    "predators": 58,
+    "diversity": 0.11105866791160912,
+    "species": 9
+   },
+   {
+    "t": 2020,
+    "prey": 83,
+    "predators": 58,
+    "diversity": 0.11383558979147217,
+    "species": 9
+   },
+   {
+    "t": 2030,
+    "prey": 92,
+    "predators": 60,
+    "diversity": 0.12868195927019455,
+    "species": 9
+   },
+   {
+    "t": 2040,
+    "prey": 98,
+    "predators": 50,
+    "diversity": 0.15280275940163296,
+    "species": 9
+   },
+   {
+    "t": 2050,
+    "prey": 99,
+    "predators": 57,
+    "diversity": 0.1363010310507182,
+    "species": 9
+   },
+   {
+    "t": 2060,
+    "prey": 103,
+    "predators": 49,
+    "diversity": 0.12051671732522796,
+    "species": 9
+   },
+   {
+    "t": 2070,
+    "prey": 106,
+    "predators": 44,
+    "diversity": 0.14051804812834223,
+    "species": 8
+   },
+   {
+    "t": 2080,
+    "prey": 113,
+    "predators": 45,
+    "diversity": 0.14968517194111688,
+    "species": 8
+   },
+   {
+    "t": 2090,
+    "prey": 133,
+    "predators": 53,
+    "diversity": 0.13986873472793374,
+    "species": 8
+   },
+   {
+    "t": 2100,
+    "prey": 138,
+    "predators": 60,
+    "diversity": 0.14499588966021196,
+    "species": 8
+   },
+   {
+    "t": 2110,
+    "prey": 146,
+    "predators": 66,
+    "diversity": 0.15425806219923865,
+    "species": 8
+   },
+   {
+    "t": 2120,
+    "prey": 132,
+    "predators": 72,
+    "diversity": 0.14120876922197453,
+    "species": 8
+   },
+   {
+    "t": 2130,
+    "prey": 123,
+    "predators": 68,
+    "diversity": 0.12894687420422718,
+    "species": 8
+   },
+   {
+    "t": 2140,
+    "prey": 111,
+    "predators": 80,
+    "diversity": 0.12127378034547152,
+    "species": 8
+   },
+   {
+    "t": 2150,
+    "prey": 109,
+    "predators": 75,
+    "diversity": 0.1360077030812325,
+    "species": 8
+   },
+   {
+    "t": 2160,
+    "prey": 107,
+    "predators": 71,
+    "diversity": 0.12919619199030966,
+    "species": 8
+   },
+   {
+    "t": 2170,
+    "prey": 104,
+    "predators": 69,
+    "diversity": 0.13687064569417517,
+    "species": 8
+   },
+   {
+    "t": 2180,
+    "prey": 99,
+    "predators": 66,
+    "diversity": 0.10554580655791727,
+    "species": 8
+   },
+   {
+    "t": 2190,
+    "prey": 88,
+    "predators": 68,
+    "diversity": 0.1145640756302521,
+    "species": 8
+   },
+   {
+    "t": 2200,
+    "prey": 75,
+    "predators": 74,
+    "diversity": 0.09981357407827997,
+    "species": 7
+   },
+   {
+    "t": 2210,
+    "prey": 73,
+    "predators": 65,
+    "diversity": 0.10312215997510117,
+    "species": 7
+   },
+   {
+    "t": 2220,
+    "prey": 66,
+    "predators": 70,
+    "diversity": 0.10983863758269266,
+    "species": 7
+   },
+   {
+    "t": 2230,
+    "prey": 70,
+    "predators": 66,
+    "diversity": 0.1140839669201014,
+    "species": 8
+   },
+   {
+    "t": 2240,
+    "prey": 78,
+    "predators": 66,
+    "diversity": 0.11784891456582636,
+    "species": 8
+   },
+   {
+    "t": 2250,
+    "prey": 73,
+    "predators": 71,
+    "diversity": 0.10472086056644882,
+    "species": 8
+   },
+   {
+    "t": 2260,
+    "prey": 78,
+    "predators": 67,
+    "diversity": 0.1315113600995954,
+    "species": 8
+   },
+   {
+    "t": 2270,
+    "prey": 89,
+    "predators": 69,
+    "diversity": 0.11760864345738294,
+    "species": 9
+   },
+   {
+    "t": 2280,
+    "prey": 105,
+    "predators": 67,
+    "diversity": 0.10548611111111111,
+    "species": 9
+   },
+   {
+    "t": 2290,
+    "prey": 105,
+    "predators": 65,
+    "diversity": 0.1220174899227984,
+    "species": 9
+   },
+   {
+    "t": 2300,
+    "prey": 115,
+    "predators": 69,
+    "diversity": 0.12863768584356822,
+    "species": 9
+   },
+   {
+    "t": 2310,
+    "prey": 124,
+    "predators": 68,
+    "diversity": 0.12863445378151256,
+    "species": 9
+   },
+   {
+    "t": 2320,
+    "prey": 118,
+    "predators": 68,
+    "diversity": 0.11416204481792719,
+    "species": 9
+   },
+   {
+    "t": 2330,
+    "prey": 117,
+    "predators": 68,
+    "diversity": 0.13829656862745096,
+    "species": 9
+   },
+   {
+    "t": 2340,
+    "prey": 125,
+    "predators": 70,
+    "diversity": 0.1250407913165266,
+    "species": 9
+   },
+   {
+    "t": 2350,
+    "prey": 121,
+    "predators": 79,
+    "diversity": 0.10346652946893051,
+    "species": 9
+   },
+   {
+    "t": 2360,
+    "prey": 114,
+    "predators": 66,
+    "diversity": 0.12281410480859008,
+    "species": 9
+   },
+   {
+    "t": 2370,
+    "prey": 109,
+    "predators": 70,
+    "diversity": 0.11271942110177406,
+    "species": 9
+   },
+   {
+    "t": 2380,
+    "prey": 112,
+    "predators": 70,
+    "diversity": 0.1361664438502674,
+    "species": 9
+   },
+   {
+    "t": 2390,
+    "prey": 124,
+    "predators": 67,
+    "diversity": 0.154412401324166,
+    "species": 9
+   },
+   {
+    "t": 2400,
+    "prey": 122,
+    "predators": 67,
+    "diversity": 0.10775112370529608,
+    "species": 9
+   },
+   {
+    "t": 2410,
+    "prey": 129,
+    "predators": 67,
+    "diversity": 0.14635204081632658,
+    "species": 9
+   },
+   {
+    "t": 2420,
+    "prey": 122,
+    "predators": 69,
+    "diversity": 0.12962645584549612,
+    "species": 9
+   },
+   {
+    "t": 2430,
+    "prey": 100,
+    "predators": 69,
+    "diversity": 0.14342180774748922,
+    "species": 9
+   },
+   {
+    "t": 2440,
+    "prey": 93,
+    "predators": 70,
+    "diversity": 0.12288818229994701,
+    "species": 9
+   },
+   {
+    "t": 2450,
+    "prey": 83,
+    "predators": 66,
+    "diversity": 0.13363084627790514,
+    "species": 9
+   },
+   {
+    "t": 2460,
+    "prey": 76,
+    "predators": 70,
+    "diversity": 0.12422502334267045,
+    "species": 9
+   },
+   {
+    "t": 2470,
+    "prey": 74,
+    "predators": 67,
+    "diversity": 0.11248616113111912,
+    "species": 9
+   },
+   {
+    "t": 2480,
+    "prey": 62,
+    "predators": 67,
+    "diversity": 0.12132019474456447,
+    "species": 9
+   },
+   {
+    "t": 2490,
+    "prey": 56,
+    "predators": 66,
+    "diversity": 0.12839857894377266,
+    "species": 8
+   },
+   {
+    "t": 2500,
+    "prey": 64,
+    "predators": 68,
+    "diversity": 0.10269880174291941,
+    "species": 8
+   },
+   {
+    "t": 2510,
+    "prey": 70,
+    "predators": 66,
+    "diversity": 0.10454002653693056,
+    "species": 7
+   },
+   {
+    "t": 2520,
+    "prey": 77,
+    "predators": 66,
+    "diversity": 0.1221544117647059,
+    "species": 7
+   },
+   {
+    "t": 2530,
+    "prey": 90,
+    "predators": 61,
+    "diversity": 0.11655445511537951,
+    "species": 7
+   },
+   {
+    "t": 2540,
+    "prey": 89,
+    "predators": 65,
+    "diversity": 0.12988521495554745,
+    "species": 8
+   },
+   {
+    "t": 2550,
+    "prey": 84,
+    "predators": 65,
+    "diversity": 0.1182962503183092,
+    "species": 9
+   },
+   {
+    "t": 2560,
+    "prey": 80,
+    "predators": 66,
+    "diversity": 0.11572114262371613,
+    "species": 9
+   },
+   {
+    "t": 2570,
+    "prey": 82,
+    "predators": 68,
+    "diversity": 0.13579449961802903,
+    "species": 9
+   },
+   {
+    "t": 2580,
+    "prey": 73,
+    "predators": 62,
+    "diversity": 0.10571991840214348,
+    "species": 9
+   },
+   {
+    "t": 2590,
+    "prey": 72,
+    "predators": 64,
+    "diversity": 0.11573186417424114,
+    "species": 9
+   },
+   {
+    "t": 2600,
+    "prey": 65,
+    "predators": 66,
+    "diversity": 0.10553995282323457,
+    "species": 9
+   },
+   {
+    "t": 2610,
+    "prey": 60,
+    "predators": 64,
+    "diversity": 0.11715175259292906,
+    "species": 9
+   },
+   {
+    "t": 2620,
+    "prey": 57,
+    "predators": 66,
+    "diversity": 0.12909552457346576,
+    "species": 8
+   },
+   {
+    "t": 2630,
+    "prey": 63,
+    "predators": 63,
+    "diversity": 0.12188269247092778,
+    "species": 8
+   },
+   {
+    "t": 2640,
+    "prey": 68,
+    "predators": 57,
+    "diversity": 0.11491938997821352,
+    "species": 8
+   },
+   {
+    "t": 2650,
+    "prey": 65,
+    "predators": 63,
+    "diversity": 0.13177080509623204,
+    "species": 8
+   },
+   {
+    "t": 2660,
+    "prey": 70,
+    "predators": 63,
+    "diversity": 0.10700880352140855,
+    "species": 8
+   },
+   {
+    "t": 2670,
+    "prey": 81,
+    "predators": 66,
+    "diversity": 0.12026677337601706,
+    "species": 8
+   },
+   {
+    "t": 2680,
+    "prey": 91,
+    "predators": 66,
+    "diversity": 0.10856635154061625,
+    "species": 8
+   },
+   {
+    "t": 2690,
+    "prey": 111,
+    "predators": 59,
+    "diversity": 0.1248400248988484,
+    "species": 8
+   },
+   {
+    "t": 2700,
+    "prey": 119,
+    "predators": 64,
+    "diversity": 0.12114939309056957,
+    "species": 8
+   },
+   {
+    "t": 2710,
+    "prey": 121,
+    "predators": 67,
+    "diversity": 0.13688192668371696,
+    "species": 8
+   },
+   {
+    "t": 2720,
+    "prey": 108,
+    "predators": 72,
+    "diversity": 0.12469434832756632,
+    "species": 9
+   },
+   {
+    "t": 2730,
+    "prey": 103,
+    "predators": 67,
+    "diversity": 0.1392661064425771,
+    "species": 8
+   },
+   {
+    "t": 2740,
+    "prey": 91,
+    "predators": 66,
+    "diversity": 0.12146426863428296,
+    "species": 8
+   },
+   {
+    "t": 2750,
+    "prey": 89,
+    "predators": 66,
+    "diversity": 0.13899226357209554,
+    "species": 8
+   },
+   {
+    "t": 2760,
+    "prey": 88,
+    "predators": 68,
+    "diversity": 0.13253284647192207,
+    "species": 8
+   },
+   {
+    "t": 2770,
+    "prey": 85,
+    "predators": 64,
+    "diversity": 0.1228301320528212,
+    "species": 8
+   },
+   {
+    "t": 2780,
+    "prey": 73,
+    "predators": 69,
+    "diversity": 0.11081074929971993,
+    "species": 8
+   },
+   {
+    "t": 2790,
+    "prey": 63,
+    "predators": 66,
+    "diversity": 0.11061502100840337,
+    "species": 8
+   },
+   {
+    "t": 2800,
+    "prey": 56,
+    "predators": 71,
+    "diversity": 0.11453278747396396,
+    "species": 9
+   },
+   {
+    "t": 2810,
+    "prey": 54,
+    "predators": 70,
+    "diversity": 0.10351597395715044,
+    "species": 9
+   },
+   {
+    "t": 2820,
+    "prey": 63,
+    "predators": 66,
+    "diversity": 0.12296458583433371,
+    "species": 9
+   },
+   {
+    "t": 2830,
+    "prey": 65,
+    "predators": 67,
+    "diversity": 0.11594187675070029,
+    "species": 9
+   },
+   {
+    "t": 2840,
+    "prey": 66,
+    "predators": 67,
+    "diversity": 0.12942835028748342,
+    "species": 10
+   },
+   {
+    "t": 2850,
+    "prey": 68,
+    "predators": 70,
+    "diversity": 0.11776701985141885,
+    "species": 10
+   },
+   {
+    "t": 2860,
+    "prey": 78,
+    "predators": 66,
+    "diversity": 0.13477680433875683,
+    "species": 10
+   },
+   {
+    "t": 2870,
+    "prey": 75,
+    "predators": 66,
+    "diversity": 0.12461134453781517,
+    "species": 10
+   },
+   {
+    "t": 2880,
+    "prey": 77,
+    "predators": 69,
+    "diversity": 0.12148998060762768,
+    "species": 10
+   },
+   {
+    "t": 2890,
+    "prey": 88,
+    "predators": 68,
+    "diversity": 0.10500093370681611,
+    "species": 9
+   },
+   {
+    "t": 2900,
+    "prey": 99,
+    "predators": 69,
+    "diversity": 0.12630952380952384,
+    "species": 9
+   },
+   {
+    "t": 2910,
+    "prey": 99,
+    "predators": 67,
+    "diversity": 0.12555095010977363,
+    "species": 9
+   },
+   {
+    "t": 2920,
+    "prey": 97,
+    "predators": 66,
+    "diversity": 0.09909190146646896,
+    "species": 10
+   },
+   {
+    "t": 2930,
+    "prey": 97,
+    "predators": 69,
+    "diversity": 0.13128238795518207,
+    "species": 10
+   },
+   {
+    "t": 2940,
+    "prey": 99,
+    "predators": 66,
+    "diversity": 0.12344843065431303,
+    "species": 10
+   },
+   {
+    "t": 2950,
+    "prey": 110,
+    "predators": 66,
+    "diversity": 0.13283038856568266,
+    "species": 10
+   },
+   {
+    "t": 2960,
+    "prey": 122,
+    "predators": 66,
+    "diversity": 0.1333926904094971,
+    "species": 10
+   },
+   {
+    "t": 2970,
+    "prey": 144,
+    "predators": 67,
+    "diversity": 0.11815521860918281,
+    "species": 10
+   },
+   {
+    "t": 2980,
+    "prey": 143,
+    "predators": 68,
+    "diversity": 0.11354023427552837,
+    "species": 10
+   },
+   {
+    "t": 2990,
+    "prey": 135,
+    "predators": 68,
+    "diversity": 0.1375373482726424,
+    "species": 9
+   },
+   {
+    "t": 3000,
+    "prey": 153,
+    "predators": 74,
+    "diversity": 0.11794306184012071,
+    "species": 9
+   }
+  ]
+ },
+ {
+  "climate": "arid",
+  "generation": 200,
+  "epoch": 1,
+  "totals": {
+   "births": 2307,
+   "deaths": 2333,
+   "starved": 1272,
+   "killed": 751,
+   "aged": 215,
+   "exposure": 95,
+   "shares": 3452,
+   "sharedEnergy": 3123.0171425223343,
+   "sharedKinship": 2110.2794227123236,
+   "calls": 39022.59999999313,
+   "eaten": 379657.88574867503,
+   "immigrants": 54,
+   "distance": 10366811.031318549,
+   "sexual": 289
+  },
+  "history": [
+   {
+    "t": 10,
+    "prey": 84,
+    "predators": 26,
+    "diversity": 0.19402218030069174,
+    "species": 21
+   },
+   {
+    "t": 20,
+    "prey": 133,
+    "predators": 38,
+    "diversity": 0.19081647473804342,
+    "species": 22
+   },
+   {
+    "t": 30,
+    "prey": 142,
+    "predators": 41,
+    "diversity": 0.16511647516149314,
+    "species": 22
+   },
+   {
+    "t": 40,
+    "prey": 133,
+    "predators": 40,
+    "diversity": 0.19139287087383977,
+    "species": 22
+   },
+   {
+    "t": 50,
+    "prey": 117,
+    "predators": 39,
+    "diversity": 0.16092238562091501,
+    "species": 21
+   },
+   {
+    "t": 60,
+    "prey": 106,
+    "predators": 41,
+    "diversity": 0.17150489009162986,
+    "species": 21
+   },
+   {
+    "t": 70,
+    "prey": 92,
+    "predators": 38,
+    "diversity": 0.17139037433155083,
+    "species": 20
+   },
+   {
+    "t": 80,
+    "prey": 81,
+    "predators": 36,
+    "diversity": 0.1773483624218919,
+    "species": 20
+   },
+   {
+    "t": 90,
+    "prey": 74,
+    "predators": 33,
+    "diversity": 0.19136850894203844,
+    "species": 20
+   },
+   {
+    "t": 100,
+    "prey": 77,
+    "predators": 30,
+    "diversity": 0.17673520472018595,
+    "species": 20
+   },
+   {
+    "t": 110,
+    "prey": 80,
+    "predators": 31,
+    "diversity": 0.16525746468800293,
+    "species": 20
+   },
+   {
+    "t": 120,
+    "prey": 82,
+    "predators": 27,
+    "diversity": 0.16833411142234672,
+    "species": 18
+   },
+   {
+    "t": 130,
+    "prey": 80,
+    "predators": 28,
+    "diversity": 0.17744041012631465,
+    "species": 18
+   },
+   {
+    "t": 140,
+    "prey": 77,
+    "predators": 24,
+    "diversity": 0.1855013486876232,
+    "species": 17
+   },
+   {
+    "t": 150,
+    "prey": 76,
+    "predators": 21,
+    "diversity": 0.16846483037659507,
+    "species": 17
+   },
+   {
+    "t": 160,
+    "prey": 78,
+    "predators": 16,
+    "diversity": 0.1686426024955437,
+    "species": 14
+   },
+   {
+    "t": 170,
+    "prey": 82,
+    "predators": 13,
+    "diversity": 0.18581751666183724,
+    "species": 14
+   },
+   {
+    "t": 180,
+    "prey": 85,
+    "predators": 15,
+    "diversity": 0.17993464052287586,
+    "species": 14
+   },
+   {
+    "t": 190,
+    "prey": 85,
+    "predators": 15,
+    "diversity": 0.17398872663819628,
+    "species": 13
+   },
+   {
+    "t": 200,
+    "prey": 84,
+    "predators": 15,
+    "diversity": 0.18583149049093323,
+    "species": 13
+   },
+   {
+    "t": 210,
+    "prey": 81,
+    "predators": 14,
+    "diversity": 0.1916821465428277,
+    "species": 13
+   },
+   {
+    "t": 220,
+    "prey": 82,
+    "predators": 13,
+    "diversity": 0.15923403844296338,
+    "species": 13
+   },
+   {
+    "t": 230,
+    "prey": 90,
+    "predators": 12,
+    "diversity": 0.17944488906673783,
+    "species": 13
+   },
+   {
+    "t": 240,
+    "prey": 100,
+    "predators": 14,
+    "diversity": 0.16479104545043827,
+    "species": 13
+   },
+   {
+    "t": 250,
+    "prey": 107,
+    "predators": 13,
+    "diversity": 0.15632514544279247,
+    "species": 13
+   },
+   {
+    "t": 260,
+    "prey": 107,
+    "predators": 15,
+    "diversity": 0.1681149836983974,
+    "species": 13
+   },
+   {
+    "t": 270,
+    "prey": 97,
+    "predators": 20,
+    "diversity": 0.20589521263050678,
+    "species": 12
+   },
+   {
+    "t": 280,
+    "prey": 101,
+    "predators": 23,
+    "diversity": 0.14822249589490968,
+    "species": 12
+   },
+   {
+    "t": 290,
+    "prey": 102,
+    "predators": 24,
+    "diversity": 0.1531,
+    "species": 12
+   },
+   {
+    "t": 300,
+    "prey": 102,
+    "predators": 26,
+    "diversity": 0.15062245866088367,
+    "species": 12
+   },
+   {
+    "t": 310,
+    "prey": 93,
+    "predators": 25,
+    "diversity": 0.16206845238095233,
+    "species": 12
+   },
+   {
+    "t": 320,
+    "prey": 94,
+    "predators": 24,
+    "diversity": 0.17996693121693122,
+    "species": 12
+   },
+   {
+    "t": 330,
+    "prey": 84,
+    "predators": 24,
+    "diversity": 0.17144243972098644,
+    "species": 10
+   },
+   {
+    "t": 340,
+    "prey": 83,
+    "predators": 25,
+    "diversity": 0.19114187675070027,
+    "species": 10
+   },
+   {
+    "t": 350,
+    "prey": 77,
+    "predators": 25,
+    "diversity": 0.16801159352629938,
+    "species": 10
+   },
+   {
+    "t": 360,
+    "prey": 79,
+    "predators": 27,
+    "diversity": 0.16326665448788208,
+    "species": 10
+   },
+   {
+    "t": 370,
+    "prey": 83,
+    "predators": 26,
+    "diversity": 0.15020852785558667,
+    "species": 10
+   },
+   {
+    "t": 380,
+    "prey": 85,
+    "predators": 25,
+    "diversity": 0.16464906717403943,
+    "species": 10
+   },
+   {
+    "t": 390,
+    "prey": 83,
+    "predators": 23,
+    "diversity": 0.16614428463693173,
+    "species": 10
+   },
+   {
+    "t": 400,
+    "prey": 88,
+    "predators": 20,
+    "diversity": 0.17794695071010863,
+    "species": 10
+   },
+   {
+    "t": 410,
+    "prey": 97,
+    "predators": 18,
+    "diversity": 0.1771619556913675,
+    "species": 9
+   },
+   {
+    "t": 420,
+    "prey": 97,
+    "predators": 17,
+    "diversity": 0.17079033175770314,
+    "species": 9
+   },
+   {
+    "t": 430,
+    "prey": 99,
+    "predators": 13,
+    "diversity": 0.18012650221378887,
+    "species": 9
+   },
+   {
+    "t": 440,
+    "prey": 88,
+    "predators": 14,
+    "diversity": 0.16880596306319143,
+    "species": 9
+   },
+   {
+    "t": 450,
+    "prey": 91,
+    "predators": 12,
+    "diversity": 0.17767369068839656,
+    "species": 9
+   },
+   {
+    "t": 460,
+    "prey": 99,
+    "predators": 12,
+    "diversity": 0.17505324188498927,
+    "species": 9
+   },
+   {
+    "t": 470,
+    "prey": 104,
+    "predators": 12,
+    "diversity": 0.18748544730392155,
+    "species": 9
+   },
+   {
+    "t": 480,
+    "prey": 100,
+    "predators": 13,
+    "diversity": 0.17850183823529417,
+    "species": 9
+   },
+   {
+    "t": 490,
+    "prey": 99,
+    "predators": 13,
+    "diversity": 0.15939133187521579,
+    "species": 9
+   },
+   {
+    "t": 500,
+    "prey": 91,
+    "predators": 14,
+    "diversity": 0.14175912552521017,
+    "species": 8
+   },
+   {
+    "t": 510,
+    "prey": 87,
+    "predators": 14,
+    "diversity": 0.17035090598739488,
+    "species": 8
+   },
+   {
+    "t": 520,
+    "prey": 86,
+    "predators": 13,
+    "diversity": 0.14892968298430484,
+    "species": 8
+   },
+   {
+    "t": 530,
+    "prey": 80,
+    "predators": 12,
+    "diversity": 0.17358351405078157,
+    "species": 8
+   },
+   {
+    "t": 540,
+    "prey": 81,
+    "predators": 13,
+    "diversity": 0.1655050052808008,
+    "species": 8
+   },
+   {
+    "t": 550,
+    "prey": 85,
+    "predators": 13,
+    "diversity": 0.173759867583397,
+    "species": 8
+   },
+   {
+    "t": 560,
+    "prey": 89,
+    "predators": 13,
+    "diversity": 0.15069872393401804,
+    "species": 8
+   },
+   {
+    "t": 570,
+    "prey": 85,
+    "predators": 12,
+    "diversity": 0.15414037746246043,
+    "species": 8
+   },
+   {
+    "t": 580,
+    "prey": 87,
+    "predators": 14,
+    "diversity": 0.1644205785762581,
+    "species": 8
+   },
+   {
+    "t": 590,
+    "prey": 101,
+    "predators": 15,
+    "diversity": 0.1532235845157735,
+    "species": 8
+   },
+   {
+    "t": 600,
+    "prey": 98,
+    "predators": 14,
+    "diversity": 0.1505593205023945,
+    "species": 8
+   },
+   {
+    "t": 610,
+    "prey": 104,
+    "predators": 15,
+    "diversity": 0.2030471796561762,
+    "species": 8
+   },
+   {
+    "t": 620,
+    "prey": 105,
+    "predators": 17,
+    "diversity": 0.18591003067893824,
+    "species": 8
+   },
+   {
+    "t": 630,
+    "prey": 101,
+    "predators": 19,
+    "diversity": 0.1671769374416433,
+    "species": 8
+   },
+   {
+    "t": 640,
+    "prey": 88,
+    "predators": 18,
+    "diversity": 0.1701672072337707,
+    "species": 8
+   },
+   {
+    "t": 650,
+    "prey": 80,
+    "predators": 18,
+    "diversity": 0.16890603514132924,
+    "species": 8
+   },
+   {
+    "t": 660,
+    "prey": 68,
+    "predators": 16,
+    "diversity": 0.14621381886087764,
+    "species": 8
+   },
+   {
+    "t": 670,
+    "prey": 61,
+    "predators": 12,
+    "diversity": 0.15622370516834183,
+    "species": 8
+   },
+   {
+    "t": 680,
+    "prey": 57,
+    "predators": 11,
+    "diversity": 0.1731862745098039,
+    "species": 8
+   },
+   {
+    "t": 690,
+    "prey": 55,
+    "predators": 8,
+    "diversity": 0.173577779949189,
+    "species": 7
+   },
+   {
+    "t": 700,
+    "prey": 57,
+    "predators": 7,
+    "diversity": 0.1548080482192877,
+    "species": 7
+   },
+   {
+    "t": 710,
+    "prey": 64,
+    "predators": 7,
+    "diversity": 0.15588292694126826,
+    "species": 7
+   },
+   {
+    "t": 720,
+    "prey": 72,
+    "predators": 7,
+    "diversity": 0.14638706207120528,
+    "species": 7
+   },
+   {
+    "t": 730,
+    "prey": 82,
+    "predators": 7,
+    "diversity": 0.16663727612257023,
+    "species": 7
+   },
+   {
+    "t": 740,
+    "prey": 88,
+    "predators": 6,
+    "diversity": 0.1824062402738873,
+    "species": 7
+   },
+   {
+    "t": 750,
+    "prey": 88,
+    "predators": 4,
+    "diversity": 0.1656811643576349,
+    "species": 6
+   },
+   {
+    "t": 760,
+    "prey": 84,
+    "predators": 6,
+    "diversity": 0.1662823016530556,
+    "species": 6
+   },
+   {
+    "t": 770,
+    "prey": 87,
+    "predators": 6,
+    "diversity": 0.16318967864923747,
+    "species": 6
+   },
+   {
+    "t": 780,
+    "prey": 84,
+    "predators": 5,
+    "diversity": 0.16963095238095244,
+    "species": 6
+   },
+   {
+    "t": 790,
+    "prey": 83,
+    "predators": 4,
+    "diversity": 0.16015396569586732,
+    "species": 7
+   },
+   {
+    "t": 800,
+    "prey": 81,
+    "predators": 4,
+    "diversity": 0.15487210161842518,
+    "species": 9
+   },
+   {
+    "t": 810,
+    "prey": 79,
+    "predators": 6,
+    "diversity": 0.17196191711978911,
+    "species": 9
+   },
+   {
+    "t": 820,
+    "prey": 86,
+    "predators": 5,
+    "diversity": 0.14197747592187557,
+    "species": 8
+   },
+   {
+    "t": 830,
+    "prey": 88,
+    "predators": 4,
+    "diversity": 0.16022002044060873,
+    "species": 8
+   },
+   {
+    "t": 840,
+    "prey": 99,
+    "predators": 4,
+    "diversity": 0.16191384661972893,
+    "species": 8
+   },
+   {
+    "t": 850,
+    "prey": 95,
+    "predators": 4,
+    "diversity": 0.14983557422969188,
+    "species": 8
+   },
+   {
+    "t": 860,
+    "prey": 96,
+    "predators": 4,
+    "diversity": 0.16936615186615175,
+    "species": 8
+   },
+   {
+    "t": 870,
+    "prey": 94,
+    "predators": 4,
+    "diversity": 0.15079637410519753,
+    "species": 8
+   },
+   {
+    "t": 880,
+    "prey": 101,
+    "predators": 4,
+    "diversity": 0.16757873419638125,
+    "species": 8
+   },
+   {
+    "t": 890,
+    "prey": 99,
+    "predators": 4,
+    "diversity": 0.15887111008787075,
+    "species": 8
+   },
+   {
+    "t": 900,
+    "prey": 96,
+    "predators": 5,
+    "diversity": 0.17838546529722996,
+    "species": 8
+   },
+   {
+    "t": 910,
+    "prey": 99,
+    "predators": 5,
+    "diversity": 0.20485474492827435,
+    "species": 8
+   },
+   {
+    "t": 920,
+    "prey": 97,
+    "predators": 4,
+    "diversity": 0.1569809293580446,
+    "species": 7
+   },
+   {
+    "t": 930,
+    "prey": 98,
+    "predators": 4,
+    "diversity": 0.15470247821350758,
+    "species": 7
+   },
+   {
+    "t": 940,
+    "prey": 96,
+    "predators": 6,
+    "diversity": 0.14860705151625875,
+    "species": 7
+   },
+   {
+    "t": 950,
+    "prey": 98,
+    "predators": 8,
+    "diversity": 0.1503802109078926,
+    "species": 7
+   },
+   {
+    "t": 960,
+    "prey": 98,
+    "predators": 8,
+    "diversity": 0.15395128051220489,
+    "species": 7
+   },
+   {
+    "t": 970,
+    "prey": 99,
+    "predators": 9,
+    "diversity": 0.14482219450280115,
+    "species": 7
+   },
+   {
+    "t": 980,
+    "prey": 98,
+    "predators": 8,
+    "diversity": 0.1413264726180327,
+    "species": 7
+   },
+   {
+    "t": 990,
+    "prey": 96,
+    "predators": 7,
+    "diversity": 0.1535027010804322,
+    "species": 7
+   },
+   {
+    "t": 1000,
+    "prey": 92,
+    "predators": 7,
+    "diversity": 0.15246408563425373,
+    "species": 7
+   },
+   {
+    "t": 1010,
+    "prey": 96,
+    "predators": 7,
+    "diversity": 0.1396634595867333,
+    "species": 7
+   },
+   {
+    "t": 1020,
+    "prey": 100,
+    "predators": 6,
+    "diversity": 0.16073775989268954,
+    "species": 7
+   },
+   {
+    "t": 1030,
+    "prey": 97,
+    "predators": 6,
+    "diversity": 0.1543561542263965,
+    "species": 7
+   },
+   {
+    "t": 1040,
+    "prey": 97,
+    "predators": 6,
+    "diversity": 0.15798542605447977,
+    "species": 7
+   },
+   {
+    "t": 1050,
+    "prey": 98,
+    "predators": 6,
+    "diversity": 0.1351886936592819,
+    "species": 7
+   },
+   {
+    "t": 1060,
+    "prey": 99,
+    "predators": 5,
+    "diversity": 0.17179658705587494,
+    "species": 7
+   },
+   {
+    "t": 1070,
+    "prey": 104,
+    "predators": 6,
+    "diversity": 0.16430248155600274,
+    "species": 7
+   },
+   {
+    "t": 1080,
+    "prey": 112,
+    "predators": 6,
+    "diversity": 0.17147404032035346,
+    "species": 7
+   },
+   {
+    "t": 1090,
+    "prey": 106,
+    "predators": 8,
+    "diversity": 0.16684235458889438,
+    "species": 7
+   },
+   {
+    "t": 1100,
+    "prey": 111,
+    "predators": 6,
+    "diversity": 0.141407867494824,
+    "species": 7
+   },
+   {
+    "t": 1110,
+    "prey": 102,
+    "predators": 6,
+    "diversity": 0.17160821272953625,
+    "species": 7
+   },
+   {
+    "t": 1120,
+    "prey": 104,
+    "predators": 7,
+    "diversity": 0.1596430490004221,
+    "species": 7
+   },
+   {
+    "t": 1130,
+    "prey": 100,
+    "predators": 6,
+    "diversity": 0.15920878210439107,
+    "species": 7
+   },
+   {
+    "t": 1140,
+    "prey": 108,
+    "predators": 7,
+    "diversity": 0.17898061927473688,
+    "species": 7
+   },
+   {
+    "t": 1150,
+    "prey": 114,
+    "predators": 7,
+    "diversity": 0.17451966702173835,
+    "species": 7
+   },
+   {
+    "t": 1160,
+    "prey": 116,
+    "predators": 6,
+    "diversity": 0.1700114768129474,
+    "species": 7
+   },
+   {
+    "t": 1170,
+    "prey": 118,
+    "predators": 7,
+    "diversity": 0.17881245741539858,
+    "species": 7
+   },
+   {
+    "t": 1180,
+    "prey": 124,
+    "predators": 9,
+    "diversity": 0.1591790909912351,
+    "species": 7
+   },
+   {
+    "t": 1190,
+    "prey": 131,
+    "predators": 8,
+    "diversity": 0.18643147258903556,
+    "species": 7
+   },
+   {
+    "t": 1200,
+    "prey": 134,
+    "predators": 8,
+    "diversity": 0.17022408963585436,
+    "species": 7
+   },
+   {
+    "t": 1210,
+    "prey": 132,
+    "predators": 7,
+    "diversity": 0.1643387934884099,
+    "species": 7
+   },
+   {
+    "t": 1220,
+    "prey": 130,
+    "predators": 5,
+    "diversity": 0.16665918422163392,
+    "species": 7
+   },
+   {
+    "t": 1230,
+    "prey": 113,
+    "predators": 4,
+    "diversity": 0.18042653425006364,
+    "species": 7
+   },
+   {
+    "t": 1240,
+    "prey": 108,
+    "predators": 6,
+    "diversity": 0.13449264212727344,
+    "species": 7
+   },
+   {
+    "t": 1250,
+    "prey": 97,
+    "predators": 7,
+    "diversity": 0.16258725858764556,
+    "species": 7
+   },
+   {
+    "t": 1260,
+    "prey": 97,
+    "predators": 7,
+    "diversity": 0.14901989562948476,
+    "species": 7
+   },
+   {
+    "t": 1270,
+    "prey": 93,
+    "predators": 7,
+    "diversity": 0.14699650874842699,
+    "species": 6
+   },
+   {
+    "t": 1280,
+    "prey": 89,
+    "predators": 6,
+    "diversity": 0.15620722201924248,
+    "species": 6
+   },
+   {
+    "t": 1290,
+    "prey": 88,
+    "predators": 6,
+    "diversity": 0.14783806276133646,
+    "species": 6
+   },
+   {
+    "t": 1300,
+    "prey": 94,
+    "predators": 4,
+    "diversity": 0.14322001527883876,
+    "species": 5
+   },
+   {
+    "t": 1310,
+    "prey": 95,
+    "predators": 4,
+    "diversity": 0.15736563958916902,
+    "species": 6
+   },
+   {
+    "t": 1320,
+    "prey": 97,
+    "predators": 6,
+    "diversity": 0.13996782771079447,
+    "species": 7
+   },
+   {
+    "t": 1330,
+    "prey": 97,
+    "predators": 5,
+    "diversity": 0.14187485805132868,
+    "species": 7
+   },
+   {
+    "t": 1340,
+    "prey": 98,
+    "predators": 4,
+    "diversity": 0.1432073750552853,
+    "species": 7
+   },
+   {
+    "t": 1350,
+    "prey": 96,
+    "predators": 4,
+    "diversity": 0.14576188583541533,
+    "species": 7
+   },
+   {
+    "t": 1360,
+    "prey": 97,
+    "predators": 5,
+    "diversity": 0.1426013460939931,
+    "species": 7
+   },
+   {
+    "t": 1370,
+    "prey": 88,
+    "predators": 4,
+    "diversity": 0.12379579831932776,
+    "species": 7
+   },
+   {
+    "t": 1380,
+    "prey": 85,
+    "predators": 5,
+    "diversity": 0.11588067621414769,
+    "species": 7
+   },
+   {
+    "t": 1390,
+    "prey": 83,
+    "predators": 5,
+    "diversity": 0.12219936585745411,
+    "species": 7
+   },
+   {
+    "t": 1400,
+    "prey": 85,
+    "predators": 4,
+    "diversity": 0.11926000537201183,
+    "species": 8
+   },
+   {
+    "t": 1410,
+    "prey": 84,
+    "predators": 4,
+    "diversity": 0.11904051898537195,
+    "species": 8
+   },
+   {
+    "t": 1420,
+    "prey": 91,
+    "predators": 4,
+    "diversity": 0.11576951907523571,
+    "species": 8
+   },
+   {
+    "t": 1430,
+    "prey": 90,
+    "predators": 4,
+    "diversity": 0.09815466464363526,
+    "species": 8
+   },
+   {
+    "t": 1440,
+    "prey": 95,
+    "predators": 4,
+    "diversity": 0.09772026143790849,
+    "species": 9
+   },
+   {
+    "t": 1450,
+    "prey": 94,
+    "predators": 5,
+    "diversity": 0.10136661609088077,
+    "species": 9
+   },
+   {
+    "t": 1460,
+    "prey": 96,
+    "predators": 4,
+    "diversity": 0.08499769770922067,
+    "species": 9
+   },
+   {
+    "t": 1470,
+    "prey": 91,
+    "predators": 5,
+    "diversity": 0.09708712252024099,
+    "species": 9
+   },
+   {
+    "t": 1480,
+    "prey": 91,
+    "predators": 4,
+    "diversity": 0.08623642607728026,
+    "species": 8
+   },
+   {
+    "t": 1490,
+    "prey": 96,
+    "predators": 4,
+    "diversity": 0.09377623652200608,
+    "species": 8
+   },
+   {
+    "t": 1500,
+    "prey": 99,
+    "predators": 4,
+    "diversity": 0.09860768965120296,
+    "species": 8
+   },
+   {
+    "t": 1510,
+    "prey": 96,
+    "predators": 4,
+    "diversity": 0.09644718413681264,
+    "species": 9
+   },
+   {
+    "t": 1520,
+    "prey": 95,
+    "predators": 4,
+    "diversity": 0.09824750170338405,
+    "species": 9
+   },
+   {
+    "t": 1530,
+    "prey": 92,
+    "predators": 5,
+    "diversity": 0.08832090582711963,
+    "species": 9
+   },
+   {
+    "t": 1540,
+    "prey": 87,
+    "predators": 5,
+    "diversity": 0.09553795129162775,
+    "species": 9
+   },
+   {
+    "t": 1550,
+    "prey": 84,
+    "predators": 5,
+    "diversity": 0.09029218933950396,
+    "species": 8
+   },
+   {
+    "t": 1560,
+    "prey": 77,
+    "predators": 5,
+    "diversity": 0.0921849725805815,
+    "species": 8
+   },
+   {
+    "t": 1570,
+    "prey": 76,
+    "predators": 4,
+    "diversity": 0.09038002524953646,
+    "species": 8
+   },
+   {
+    "t": 1580,
+    "prey": 69,
+    "predators": 4,
+    "diversity": 0.08466953448045887,
+    "species": 9
+   },
+   {
+    "t": 1590,
+    "prey": 66,
+    "predators": 5,
+    "diversity": 0.09251669000933707,
+    "species": 9
+   },
+   {
+    "t": 1600,
+    "prey": 65,
+    "predators": 5,
+    "diversity": 0.08094175601274993,
+    "species": 9
+   },
+   {
+    "t": 1610,
+    "prey": 61,
+    "predators": 5,
+    "diversity": 0.08919642857142855,
+    "species": 8
+   },
+   {
+    "t": 1620,
+    "prey": 58,
+    "predators": 5,
+    "diversity": 0.08201054105852867,
+    "species": 8
+   },
+   {
+    "t": 1630,
+    "prey": 56,
+    "predators": 4,
+    "diversity": 0.09281663645850496,
+    "species": 8
+   },
+   {
+    "t": 1640,
+    "prey": 58,
+    "predators": 4,
+    "diversity": 0.08814293641985095,
+    "species": 9
+   },
+   {
+    "t": 1650,
+    "prey": 61,
+    "predators": 4,
+    "diversity": 0.08560615771732423,
+    "species": 10
+   },
+   {
+    "t": 1660,
+    "prey": 64,
+    "predators": 4,
+    "diversity": 0.08739139918262384,
+    "species": 10
+   },
+   {
+    "t": 1670,
+    "prey": 68,
+    "predators": 4,
+    "diversity": 0.09004115492350787,
+    "species": 10
+   },
+   {
+    "t": 1680,
+    "prey": 69,
+    "predators": 4,
+    "diversity": 0.07996609755013113,
+    "species": 8
+   },
+   {
+    "t": 1690,
+    "prey": 71,
+    "predators": 4,
+    "diversity": 0.08519459298871063,
+    "species": 8
+   },
+   {
+    "t": 1700,
+    "prey": 70,
+    "predators": 4,
+    "diversity": 0.08759469941822884,
+    "species": 8
+   },
+   {
+    "t": 1710,
+    "prey": 70,
+    "predators": 4,
+    "diversity": 0.08567248437836675,
+    "species": 8
+   },
+   {
+    "t": 1720,
+    "prey": 72,
+    "predators": 4,
+    "diversity": 0.0886183577908776,
+    "species": 8
+   },
+   {
+    "t": 1730,
+    "prey": 74,
+    "predators": 5,
+    "diversity": 0.08120573602575357,
+    "species": 8
+   },
+   {
+    "t": 1740,
+    "prey": 76,
+    "predators": 4,
+    "diversity": 0.08311410675381262,
+    "species": 7
+   },
+   {
+    "t": 1750,
+    "prey": 75,
+    "predators": 4,
+    "diversity": 0.08440983639832743,
+    "species": 8
+   },
+   {
+    "t": 1760,
+    "prey": 76,
+    "predators": 5,
+    "diversity": 0.08406382553021212,
+    "species": 7
+   },
+   {
+    "t": 1770,
+    "prey": 77,
+    "predators": 5,
+    "diversity": 0.08246408563425373,
+    "species": 6
+   },
+   {
+    "t": 1780,
+    "prey": 79,
+    "predators": 4,
+    "diversity": 0.08412001420286426,
+    "species": 7
+   },
+   {
+    "t": 1790,
+    "prey": 75,
+    "predators": 6,
+    "diversity": 0.0888057686842853,
+    "species": 7
+   },
+   {
+    "t": 1800,
+    "prey": 75,
+    "predators": 6,
+    "diversity": 0.0771401169163318,
+    "species": 7
+   },
+   {
+    "t": 1810,
+    "prey": 78,
+    "predators": 7,
+    "diversity": 0.09503596893302779,
+    "species": 6
+   },
+   {
+    "t": 1820,
+    "prey": 77,
+    "predators": 7,
+    "diversity": 0.09515377772730715,
+    "species": 5
+   },
+   {
+    "t": 1830,
+    "prey": 74,
+    "predators": 5,
+    "diversity": 0.08023391446130691,
+    "species": 4
+   },
+   {
+    "t": 1840,
+    "prey": 73,
+    "predators": 6,
+    "diversity": 0.0892843137254902,
+    "species": 4
+   },
+   {
+    "t": 1850,
+    "prey": 75,
+    "predators": 7,
+    "diversity": 0.08383554914503116,
+    "species": 4
+   },
+   {
+    "t": 1860,
+    "prey": 72,
+    "predators": 6,
+    "diversity": 0.08304049788929656,
+    "species": 4
+   },
+   {
+    "t": 1870,
+    "prey": 76,
+    "predators": 5,
+    "diversity": 0.09131462585034009,
+    "species": 4
+   },
+   {
+    "t": 1880,
+    "prey": 84,
+    "predators": 4,
+    "diversity": 0.08522243619670089,
+    "species": 5
+   },
+   {
+    "t": 1890,
+    "prey": 84,
+    "predators": 4,
+    "diversity": 0.09381728367022482,
+    "species": 5
+   },
+   {
+    "t": 1900,
+    "prey": 84,
+    "predators": 4,
+    "diversity": 0.0963864586930663,
+    "species": 5
+   },
+   {
+    "t": 1910,
+    "prey": 88,
+    "predators": 4,
+    "diversity": 0.08830580177276388,
+    "species": 5
+   },
+   {
+    "t": 1920,
+    "prey": 84,
+    "predators": 4,
+    "diversity": 0.10104682413505942,
+    "species": 5
+   },
+   {
+    "t": 1930,
+    "prey": 79,
+    "predators": 5,
+    "diversity": 0.08867040149393088,
+    "species": 5
+   },
+   {
+    "t": 1940,
+    "prey": 83,
+    "predators": 4,
+    "diversity": 0.08816147292250232,
+    "species": 4
+   },
+   {
+    "t": 1950,
+    "prey": 84,
+    "predators": 5,
+    "diversity": 0.08549095313801197,
+    "species": 4
+   },
+   {
+    "t": 1960,
+    "prey": 87,
+    "predators": 5,
+    "diversity": 0.09758043758043759,
+    "species": 4
+   },
+   {
+    "t": 1970,
+    "prey": 88,
+    "predators": 6,
+    "diversity": 0.09011078042328041,
+    "species": 4
+   },
+   {
+    "t": 1980,
+    "prey": 86,
+    "predators": 7,
+    "diversity": 0.10099341144908666,
+    "species": 4
+   },
+   {
+    "t": 1990,
+    "prey": 88,
+    "predators": 6,
+    "diversity": 0.08902924938091177,
+    "species": 4
+   },
+   {
+    "t": 2000,
+    "prey": 87,
+    "predators": 4,
+    "diversity": 0.090171202809482,
+    "species": 4
+   },
+   {
+    "t": 2010,
+    "prey": 91,
+    "predators": 4,
+    "diversity": 0.083307267351385,
+    "species": 5
+   },
+   {
+    "t": 2020,
+    "prey": 96,
+    "predators": 4,
+    "diversity": 0.08329510182451358,
+    "species": 5
+   },
+   {
+    "t": 2030,
+    "prey": 100,
+    "predators": 6,
+    "diversity": 0.09574555849737153,
+    "species": 5
+   },
+   {
+    "t": 2040,
+    "prey": 110,
+    "predators": 5,
+    "diversity": 0.09078129863056336,
+    "species": 5
+   },
+   {
+    "t": 2050,
+    "prey": 112,
+    "predators": 4,
+    "diversity": 0.08529449112978525,
+    "species": 5
+   },
+   {
+    "t": 2060,
+    "prey": 114,
+    "predators": 4,
+    "diversity": 0.08875013641820362,
+    "species": 5
+   },
+   {
+    "t": 2070,
+    "prey": 120,
+    "predators": 4,
+    "diversity": 0.09616410200443813,
+    "species": 5
+   },
+   {
+    "t": 2080,
+    "prey": 122,
+    "predators": 4,
+    "diversity": 0.09856745400863047,
+    "species": 5
+   },
+   {
+    "t": 2090,
+    "prey": 123,
+    "predators": 4,
+    "diversity": 0.09107413632119514,
+    "species": 5
+   },
+   {
+    "t": 2100,
+    "prey": 124,
+    "predators": 4,
+    "diversity": 0.09468450538109983,
+    "species": 5
+   },
+   {
+    "t": 2110,
+    "prey": 123,
+    "predators": 4,
+    "diversity": 0.09660543947308654,
+    "species": 5
+   },
+   {
+    "t": 2120,
+    "prey": 117,
+    "predators": 4,
+    "diversity": 0.09438044662309371,
+    "species": 6
+   },
+   {
+    "t": 2130,
+    "prey": 111,
+    "predators": 4,
+    "diversity": 0.09190330298786181,
+    "species": 6
+   },
+   {
+    "t": 2140,
+    "prey": 110,
+    "predators": 4,
+    "diversity": 0.10255220269926153,
+    "species": 6
+   },
+   {
+    "t": 2150,
+    "prey": 110,
+    "predators": 4,
+    "diversity": 0.09699810187232787,
+    "species": 6
+   },
+   {
+    "t": 2160,
+    "prey": 111,
+    "predators": 4,
+    "diversity": 0.10181073762838472,
+    "species": 6
+   },
+   {
+    "t": 2170,
+    "prey": 107,
+    "predators": 4,
+    "diversity": 0.1007917896888485,
+    "species": 6
+   },
+   {
+    "t": 2180,
+    "prey": 100,
+    "predators": 4,
+    "diversity": 0.0975950380152061,
+    "species": 5
+   },
+   {
+    "t": 2190,
+    "prey": 94,
+    "predators": 4,
+    "diversity": 0.09561470042562481,
+    "species": 5
+   },
+   {
+    "t": 2200,
+    "prey": 97,
+    "predators": 4,
+    "diversity": 0.09494061624649859,
+    "species": 5
+   },
+   {
+    "t": 2210,
+    "prey": 96,
+    "predators": 4,
+    "diversity": 0.09902168975698386,
+    "species": 5
+   },
+   {
+    "t": 2220,
+    "prey": 97,
+    "predators": 4,
+    "diversity": 0.107395904307669,
+    "species": 5
+   },
+   {
+    "t": 2230,
+    "prey": 103,
+    "predators": 4,
+    "diversity": 0.08837880357622499,
+    "species": 6
+   },
+   {
+    "t": 2240,
+    "prey": 108,
+    "predators": 4,
+    "diversity": 0.09731425070028013,
+    "species": 6
+   },
+   {
+    "t": 2250,
+    "prey": 103,
+    "predators": 4,
+    "diversity": 0.09970985691573929,
+    "species": 7
+   },
+   {
+    "t": 2260,
+    "prey": 104,
+    "predators": 4,
+    "diversity": 0.09780575743811037,
+    "species": 7
+   },
+   {
+    "t": 2270,
+    "prey": 101,
+    "predators": 5,
+    "diversity": 0.09164959134338663,
+    "species": 7
+   },
+   {
+    "t": 2280,
+    "prey": 100,
+    "predators": 5,
+    "diversity": 0.0918421052631579,
+    "species": 7
+   },
+   {
+    "t": 2290,
+    "prey": 97,
+    "predators": 5,
+    "diversity": 0.09845673404496937,
+    "species": 7
+   },
+   {
+    "t": 2300,
+    "prey": 95,
+    "predators": 4,
+    "diversity": 0.09321204481792716,
+    "species": 6
+   },
+   {
+    "t": 2310,
+    "prey": 95,
+    "predators": 4,
+    "diversity": 0.10225934968582026,
+    "species": 7
+   },
+   {
+    "t": 2320,
+    "prey": 93,
+    "predators": 5,
+    "diversity": 0.08445887445887447,
+    "species": 8
+   },
+   {
+    "t": 2330,
+    "prey": 98,
+    "predators": 6,
+    "diversity": 0.10829969866734575,
+    "species": 7
+   },
+   {
+    "t": 2340,
+    "prey": 111,
+    "predators": 5,
+    "diversity": 0.09778711484593837,
+    "species": 6
+   },
+   {
+    "t": 2350,
+    "prey": 116,
+    "predators": 4,
+    "diversity": 0.10354284179425195,
+    "species": 6
+   },
+   {
+    "t": 2360,
+    "prey": 120,
+    "predators": 5,
+    "diversity": 0.0941397106787921,
+    "species": 5
+   },
+   {
+    "t": 2370,
+    "prey": 121,
+    "predators": 4,
+    "diversity": 0.10491577712165949,
+    "species": 5
+   },
+   {
+    "t": 2380,
+    "prey": 124,
+    "predators": 4,
+    "diversity": 0.10511802054154995,
+    "species": 5
+   },
+   {
+    "t": 2390,
+    "prey": 125,
+    "predators": 4,
+    "diversity": 0.10030557677616503,
+    "species": 6
+   },
+   {
+    "t": 2400,
+    "prey": 119,
+    "predators": 4,
+    "diversity": 0.10371243091831327,
+    "species": 7
+   },
+   {
+    "t": 2410,
+    "prey": 122,
+    "predators": 4,
+    "diversity": 0.11070827048768223,
+    "species": 7
+   },
+   {
+    "t": 2420,
+    "prey": 115,
+    "predators": 5,
+    "diversity": 0.10339921494913751,
+    "species": 6
+   },
+   {
+    "t": 2430,
+    "prey": 105,
+    "predators": 5,
+    "diversity": 0.10342964583093507,
+    "species": 6
+   },
+   {
+    "t": 2440,
+    "prey": 104,
+    "predators": 4,
+    "diversity": 0.09696797385620916,
+    "species": 5
+   },
+   {
+    "t": 2450,
+    "prey": 98,
+    "predators": 4,
+    "diversity": 0.10409274821039528,
+    "species": 5
+   },
+   {
+    "t": 2460,
+    "prey": 95,
+    "predators": 4,
+    "diversity": 0.1039817732648615,
+    "species": 5
+   },
+   {
+    "t": 2470,
+    "prey": 90,
+    "predators": 4,
+    "diversity": 0.10300784313725493,
+    "species": 5
+   },
+   {
+    "t": 2480,
+    "prey": 85,
+    "predators": 4,
+    "diversity": 0.09812538904450671,
+    "species": 5
+   },
+   {
+    "t": 2490,
+    "prey": 82,
+    "predators": 4,
+    "diversity": 0.10554319024907265,
+    "species": 5
+   },
+   {
+    "t": 2500,
+    "prey": 80,
+    "predators": 4,
+    "diversity": 0.10649445693770469,
+    "species": 5
+   },
+   {
+    "t": 2510,
+    "prey": 80,
+    "predators": 4,
+    "diversity": 0.098785241369275,
+    "species": 5
+   },
+   {
+    "t": 2520,
+    "prey": 81,
+    "predators": 4,
+    "diversity": 0.1049970262077434,
+    "species": 5
+   },
+   {
+    "t": 2530,
+    "prey": 81,
+    "predators": 4,
+    "diversity": 0.10258176510040633,
+    "species": 5
+   },
+   {
+    "t": 2540,
+    "prey": 79,
+    "predators": 4,
+    "diversity": 0.10532327999693031,
+    "species": 4
+   },
+   {
+    "t": 2550,
+    "prey": 80,
+    "predators": 4,
+    "diversity": 0.09261434837092734,
+    "species": 4
+   },
+   {
+    "t": 2560,
+    "prey": 76,
+    "predators": 4,
+    "diversity": 0.09791395431412003,
+    "species": 5
+   },
+   {
+    "t": 2570,
+    "prey": 72,
+    "predators": 4,
+    "diversity": 0.09382569204152248,
+    "species": 4
+   },
+   {
+    "t": 2580,
+    "prey": 70,
+    "predators": 6,
+    "diversity": 0.09608992034313725,
+    "species": 5
+   },
+   {
+    "t": 2590,
+    "prey": 71,
+    "predators": 6,
+    "diversity": 0.1008777220565646,
+    "species": 6
+   },
+   {
+    "t": 2600,
+    "prey": 68,
+    "predators": 5,
+    "diversity": 0.09259508490896362,
+    "species": 6
+   },
+   {
+    "t": 2610,
+    "prey": 69,
+    "predators": 4,
+    "diversity": 0.09553421368547416,
+    "species": 6
+   },
+   {
+    "t": 2620,
+    "prey": 70,
+    "predators": 4,
+    "diversity": 0.09798747857351896,
+    "species": 6
+   },
+   {
+    "t": 2630,
+    "prey": 72,
+    "predators": 4,
+    "diversity": 0.09272116309210254,
+    "species": 6
+   },
+   {
+    "t": 2640,
+    "prey": 74,
+    "predators": 4,
+    "diversity": 0.09889384520931661,
+    "species": 6
+   },
+   {
+    "t": 2650,
+    "prey": 72,
+    "predators": 4,
+    "diversity": 0.09843908577923925,
+    "species": 6
+   },
+   {
+    "t": 2660,
+    "prey": 73,
+    "predators": 4,
+    "diversity": 0.09056219362745097,
+    "species": 7
+   },
+   {
+    "t": 2670,
+    "prey": 84,
+    "predators": 5,
+    "diversity": 0.10179758014316842,
+    "species": 7
+   },
+   {
+    "t": 2680,
+    "prey": 90,
+    "predators": 4,
+    "diversity": 0.09138991212923524,
+    "species": 6
+   },
+   {
+    "t": 2690,
+    "prey": 91,
+    "predators": 4,
+    "diversity": 0.10008758432950646,
+    "species": 6
+   },
+   {
+    "t": 2700,
+    "prey": 93,
+    "predators": 4,
+    "diversity": 0.09838123249299721,
+    "species": 6
+   },
+   {
+    "t": 2710,
+    "prey": 96,
+    "predators": 4,
+    "diversity": 0.10108658531905913,
+    "species": 6
+   },
+   {
+    "t": 2720,
+    "prey": 101,
+    "predators": 4,
+    "diversity": 0.10176636444051307,
+    "species": 6
+   },
+   {
+    "t": 2730,
+    "prey": 103,
+    "predators": 4,
+    "diversity": 0.1075593395252838,
+    "species": 6
+   },
+   {
+    "t": 2740,
+    "prey": 97,
+    "predators": 4,
+    "diversity": 0.11188874179808908,
+    "species": 6
+   },
+   {
+    "t": 2750,
+    "prey": 90,
+    "predators": 4,
+    "diversity": 0.10926576109896013,
+    "species": 6
+   },
+   {
+    "t": 2760,
+    "prey": 87,
+    "predators": 5,
+    "diversity": 0.10841707516339867,
+    "species": 6
+   },
+   {
+    "t": 2770,
+    "prey": 87,
+    "predators": 5,
+    "diversity": 0.11173309323729494,
+    "species": 6
+   },
+   {
+    "t": 2780,
+    "prey": 87,
+    "predators": 5,
+    "diversity": 0.10734465617232807,
+    "species": 5
+   },
+   {
+    "t": 2790,
+    "prey": 88,
+    "predators": 5,
+    "diversity": 0.10528435317789092,
+    "species": 5
+   },
+   {
+    "t": 2800,
+    "prey": 90,
+    "predators": 5,
+    "diversity": 0.09772709083633453,
+    "species": 5
+   },
+   {
+    "t": 2810,
+    "prey": 81,
+    "predators": 5,
+    "diversity": 0.11883546376297002,
+    "species": 5
+   },
+   {
+    "t": 2820,
+    "prey": 82,
+    "predators": 5,
+    "diversity": 0.11598512644494416,
+    "species": 5
+   },
+   {
+    "t": 2830,
+    "prey": 80,
+    "predators": 5,
+    "diversity": 0.10688842203548082,
+    "species": 5
+   },
+   {
+    "t": 2840,
+    "prey": 78,
+    "predators": 5,
+    "diversity": 0.10929505135387485,
+    "species": 5
+   },
+   {
+    "t": 2850,
+    "prey": 79,
+    "predators": 5,
+    "diversity": 0.11791400560224088,
+    "species": 5
+   },
+   {
+    "t": 2860,
+    "prey": 78,
+    "predators": 5,
+    "diversity": 0.11044571349666625,
+    "species": 5
+   },
+   {
+    "t": 2870,
+    "prey": 81,
+    "predators": 6,
+    "diversity": 0.1071218487394958,
+    "species": 5
+   },
+   {
+    "t": 2880,
+    "prey": 91,
+    "predators": 6,
+    "diversity": 0.11241956782713086,
+    "species": 5
+   },
+   {
+    "t": 2890,
+    "prey": 96,
+    "predators": 6,
+    "diversity": 0.11375329842081755,
+    "species": 5
+   },
+   {
+    "t": 2900,
+    "prey": 94,
+    "predators": 7,
+    "diversity": 0.10605996021597044,
+    "species": 5
+   },
+   {
+    "t": 2910,
+    "prey": 94,
+    "predators": 7,
+    "diversity": 0.11189116823199868,
+    "species": 5
+   },
+   {
+    "t": 2920,
+    "prey": 90,
+    "predators": 9,
+    "diversity": 0.12025345959279239,
+    "species": 5
+   },
+   {
+    "t": 2930,
+    "prey": 84,
+    "predators": 11,
+    "diversity": 0.11191729917773562,
+    "species": 4
+   },
+   {
+    "t": 2940,
+    "prey": 88,
+    "predators": 10,
+    "diversity": 0.12532421740626076,
+    "species": 4
+   },
+   {
+    "t": 2950,
+    "prey": 92,
+    "predators": 8,
+    "diversity": 0.12891244376538497,
+    "species": 5
+   },
+   {
+    "t": 2960,
+    "prey": 105,
+    "predators": 8,
+    "diversity": 0.12583495717127435,
+    "species": 5
+   },
+   {
+    "t": 2970,
+    "prey": 113,
+    "predators": 10,
+    "diversity": 0.11286351854174508,
+    "species": 5
+   },
+   {
+    "t": 2980,
+    "prey": 117,
+    "predators": 13,
+    "diversity": 0.12224632106363671,
+    "species": 6
+   },
+   {
+    "t": 2990,
+    "prey": 127,
+    "predators": 13,
+    "diversity": 0.11987060495840125,
+    "species": 6
+   },
+   {
+    "t": 3000,
+    "prey": 131,
+    "predators": 14,
+    "diversity": 0.12334106777039174,
+    "species": 6
+   }
+  ]
+ },
+ {
+  "climate": "volcanic",
+  "generation": 185,
+  "epoch": 1,
+  "totals": {
+   "births": 3864,
+   "deaths": 3824,
+   "starved": 1223,
+   "killed": 1901,
+   "aged": 377,
+   "exposure": 323,
+   "shares": 9483,
+   "sharedEnergy": 9140.90107148888,
+   "sharedKinship": 7282.335168901072,
+   "calls": 46567.599999883336,
+   "eaten": 519529.405595174,
+   "immigrants": 25,
+   "distance": 12885324.97788247,
+   "sexual": 631
+  },
+  "history": [
+   {
+    "t": 10,
+    "prey": 87,
+    "predators": 26,
+    "diversity": 0.1767465557651632,
+    "species": 22
+   },
+   {
+    "t": 20,
+    "prey": 147,
+    "predators": 35,
+    "diversity": 0.19021981014628064,
+    "species": 23
+   },
+   {
+    "t": 30,
+    "prey": 162,
+    "predators": 40,
+    "diversity": 0.18138417867146867,
+    "species": 23
+   },
+   {
+    "t": 40,
+    "prey": 155,
+    "predators": 44,
+    "diversity": 0.17803577794754274,
+    "species": 23
+   },
+   {
+    "t": 50,
+    "prey": 137,
+    "predators": 44,
+    "diversity": 0.1895058219366178,
+    "species": 23
+   },
+   {
+    "t": 60,
+    "prey": 123,
+    "predators": 47,
+    "diversity": 0.17190207998092857,
+    "species": 23
+   },
+   {
+    "t": 70,
+    "prey": 109,
+    "predators": 48,
+    "diversity": 0.16882224318298747,
+    "species": 21
+   },
+   {
+    "t": 80,
+    "prey": 94,
+    "predators": 46,
+    "diversity": 0.17741925341565196,
+    "species": 20
+   },
+   {
+    "t": 90,
+    "prey": 92,
+    "predators": 50,
+    "diversity": 0.1706931283151559,
+    "species": 20
+   },
+   {
+    "t": 100,
+    "prey": 88,
+    "predators": 39,
+    "diversity": 0.18700901115163052,
+    "species": 19
+   },
+   {
+    "t": 110,
+    "prey": 94,
+    "predators": 33,
+    "diversity": 0.16524301209845643,
+    "species": 19
+   },
+   {
+    "t": 120,
+    "prey": 111,
+    "predators": 27,
+    "diversity": 0.17983567564957015,
+    "species": 19
+   },
+   {
+    "t": 130,
+    "prey": 118,
+    "predators": 27,
+    "diversity": 0.1754185128596894,
+    "species": 19
+   },
+   {
+    "t": 140,
+    "prey": 118,
+    "predators": 27,
+    "diversity": 0.17646344812434775,
+    "species": 19
+   },
+   {
+    "t": 150,
+    "prey": 114,
+    "predators": 29,
+    "diversity": 0.15942660114893423,
+    "species": 19
+   },
+   {
+    "t": 160,
+    "prey": 124,
+    "predators": 27,
+    "diversity": 0.16387587238285134,
+    "species": 19
+   },
+   {
+    "t": 170,
+    "prey": 126,
+    "predators": 29,
+    "diversity": 0.16475668449197867,
+    "species": 19
+   },
+   {
+    "t": 180,
+    "prey": 112,
+    "predators": 29,
+    "diversity": 0.17804103122730572,
+    "species": 18
+   },
+   {
+    "t": 190,
+    "prey": 114,
+    "predators": 26,
+    "diversity": 0.1899905046764468,
+    "species": 18
+   },
+   {
+    "t": 200,
+    "prey": 120,
+    "predators": 24,
+    "diversity": 0.1759291216486595,
+    "species": 19
+   },
+   {
+    "t": 210,
+    "prey": 125,
+    "predators": 24,
+    "diversity": 0.17566370992841587,
+    "species": 19
+   },
+   {
+    "t": 220,
+    "prey": 126,
+    "predators": 23,
+    "diversity": 0.1699807987711214,
+    "species": 17
+   },
+   {
+    "t": 230,
+    "prey": 124,
+    "predators": 20,
+    "diversity": 0.1804344070961718,
+    "species": 17
+   },
+   {
+    "t": 240,
+    "prey": 139,
+    "predators": 20,
+    "diversity": 0.18505329250344196,
+    "species": 17
+   },
+   {
+    "t": 250,
+    "prey": 140,
+    "predators": 16,
+    "diversity": 0.18668755637848358,
+    "species": 16
+   },
+   {
+    "t": 260,
+    "prey": 147,
+    "predators": 18,
+    "diversity": 0.17414040616246496,
+    "species": 16
+   },
+   {
+    "t": 270,
+    "prey": 146,
+    "predators": 20,
+    "diversity": 0.18412175981503712,
+    "species": 16
+   },
+   {
+    "t": 280,
+    "prey": 145,
+    "predators": 22,
+    "diversity": 0.190890215735417,
+    "species": 16
+   },
+   {
+    "t": 290,
+    "prey": 142,
+    "predators": 21,
+    "diversity": 0.18247270094478477,
+    "species": 16
+   },
+   {
+    "t": 300,
+    "prey": 140,
+    "predators": 19,
+    "diversity": 0.18173258192165762,
+    "species": 16
+   },
+   {
+    "t": 310,
+    "prey": 138,
+    "predators": 17,
+    "diversity": 0.17772219999110758,
+    "species": 15
+   },
+   {
+    "t": 320,
+    "prey": 136,
+    "predators": 19,
+    "diversity": 0.1918922246317882,
+    "species": 15
+   },
+   {
+    "t": 330,
+    "prey": 127,
+    "predators": 21,
+    "diversity": 0.17747471870103973,
+    "species": 15
+   },
+   {
+    "t": 340,
+    "prey": 117,
+    "predators": 19,
+    "diversity": 0.17283744006077,
+    "species": 15
+   },
+   {
+    "t": 350,
+    "prey": 116,
+    "predators": 18,
+    "diversity": 0.18355476673427995,
+    "species": 15
+   },
+   {
+    "t": 360,
+    "prey": 120,
+    "predators": 20,
+    "diversity": 0.18993531958237847,
+    "species": 15
+   },
+   {
+    "t": 370,
+    "prey": 121,
+    "predators": 19,
+    "diversity": 0.18276090739326029,
+    "species": 15
+   },
+   {
+    "t": 380,
+    "prey": 120,
+    "predators": 16,
+    "diversity": 0.15750010773540188,
+    "species": 15
+   },
+   {
+    "t": 390,
+    "prey": 119,
+    "predators": 16,
+    "diversity": 0.16720938375350144,
+    "species": 15
+   },
+   {
+    "t": 400,
+    "prey": 116,
+    "predators": 15,
+    "diversity": 0.18068413806200445,
+    "species": 15
+   },
+   {
+    "t": 410,
+    "prey": 113,
+    "predators": 14,
+    "diversity": 0.16102670100298186,
+    "species": 15
+   },
+   {
+    "t": 420,
+    "prey": 112,
+    "predators": 14,
+    "diversity": 0.16467046238785368,
+    "species": 15
+   },
+   {
+    "t": 430,
+    "prey": 109,
+    "predators": 12,
+    "diversity": 0.1808414365746299,
+    "species": 15
+   },
+   {
+    "t": 440,
+    "prey": 108,
+    "predators": 13,
+    "diversity": 0.16773753946022854,
+    "species": 14
+   },
+   {
+    "t": 450,
+    "prey": 105,
+    "predators": 12,
+    "diversity": 0.15903063965312153,
+    "species": 13
+   },
+   {
+    "t": 460,
+    "prey": 106,
+    "predators": 11,
+    "diversity": 0.17567236616868967,
+    "species": 13
+   },
+   {
+    "t": 470,
+    "prey": 107,
+    "predators": 11,
+    "diversity": 0.1685212761575218,
+    "species": 13
+   },
+   {
+    "t": 480,
+    "prey": 114,
+    "predators": 11,
+    "diversity": 0.16321178471388562,
+    "species": 13
+   },
+   {
+    "t": 490,
+    "prey": 117,
+    "predators": 9,
+    "diversity": 0.16487937428492527,
+    "species": 13
+   },
+   {
+    "t": 500,
+    "prey": 118,
+    "predators": 11,
+    "diversity": 0.16061233316856155,
+    "species": 13
+   },
+   {
+    "t": 510,
+    "prey": 116,
+    "predators": 8,
+    "diversity": 0.17954821928771503,
+    "species": 13
+   },
+   {
+    "t": 520,
+    "prey": 128,
+    "predators": 6,
+    "diversity": 0.1694008819744114,
+    "species": 13
+   },
+   {
+    "t": 530,
+    "prey": 121,
+    "predators": 7,
+    "diversity": 0.16672700587084152,
+    "species": 13
+   },
+   {
+    "t": 540,
+    "prey": 121,
+    "predators": 5,
+    "diversity": 0.17853204918330964,
+    "species": 13
+   },
+   {
+    "t": 550,
+    "prey": 124,
+    "predators": 6,
+    "diversity": 0.18466027436615673,
+    "species": 13
+   },
+   {
+    "t": 560,
+    "prey": 128,
+    "predators": 6,
+    "diversity": 0.1621186474589836,
+    "species": 13
+   },
+   {
+    "t": 570,
+    "prey": 131,
+    "predators": 7,
+    "diversity": 0.1659123649459784,
+    "species": 13
+   },
+   {
+    "t": 580,
+    "prey": 135,
+    "predators": 6,
+    "diversity": 0.18162464985994398,
+    "species": 12
+   },
+   {
+    "t": 590,
+    "prey": 141,
+    "predators": 7,
+    "diversity": 0.1654901027077498,
+    "species": 12
+   },
+   {
+    "t": 600,
+    "prey": 148,
+    "predators": 6,
+    "diversity": 0.16844921530255944,
+    "species": 12
+   },
+   {
+    "t": 610,
+    "prey": 148,
+    "predators": 5,
+    "diversity": 0.16507575757575754,
+    "species": 12
+   },
+   {
+    "t": 620,
+    "prey": 150,
+    "predators": 5,
+    "diversity": 0.16720136738906088,
+    "species": 12
+   },
+   {
+    "t": 630,
+    "prey": 148,
+    "predators": 5,
+    "diversity": 0.18613227723521844,
+    "species": 12
+   },
+   {
+    "t": 640,
+    "prey": 144,
+    "predators": 6,
+    "diversity": 0.18164388422035477,
+    "species": 12
+   },
+   {
+    "t": 650,
+    "prey": 135,
+    "predators": 6,
+    "diversity": 0.18175527544351064,
+    "species": 12
+   },
+   {
+    "t": 660,
+    "prey": 125,
+    "predators": 7,
+    "diversity": 0.18234977552664905,
+    "species": 12
+   },
+   {
+    "t": 670,
+    "prey": 110,
+    "predators": 7,
+    "diversity": 0.17537899159663864,
+    "species": 12
+   },
+   {
+    "t": 680,
+    "prey": 108,
+    "predators": 7,
+    "diversity": 0.17777547638773816,
+    "species": 12
+   },
+   {
+    "t": 690,
+    "prey": 102,
+    "predators": 6,
+    "diversity": 0.17103092588386698,
+    "species": 12
+   },
+   {
+    "t": 700,
+    "prey": 99,
+    "predators": 4,
+    "diversity": 0.1546385776532835,
+    "species": 12
+   },
+   {
+    "t": 710,
+    "prey": 99,
+    "predators": 4,
+    "diversity": 0.17150253251985725,
+    "species": 13
+   },
+   {
+    "t": 720,
+    "prey": 98,
+    "predators": 4,
+    "diversity": 0.1604174038036267,
+    "species": 13
+   },
+   {
+    "t": 730,
+    "prey": 100,
+    "predators": 4,
+    "diversity": 0.16254883532360315,
+    "species": 13
+   },
+   {
+    "t": 740,
+    "prey": 100,
+    "predators": 4,
+    "diversity": 0.19288748832866484,
+    "species": 13
+   },
+   {
+    "t": 750,
+    "prey": 94,
+    "predators": 4,
+    "diversity": 0.17147003538257408,
+    "species": 13
+   },
+   {
+    "t": 760,
+    "prey": 91,
+    "predators": 4,
+    "diversity": 0.1746677026975173,
+    "species": 13
+   },
+   {
+    "t": 770,
+    "prey": 90,
+    "predators": 5,
+    "diversity": 0.1613682092555332,
+    "species": 13
+   },
+   {
+    "t": 780,
+    "prey": 90,
+    "predators": 5,
+    "diversity": 0.1624982993197279,
+    "species": 13
+   },
+   {
+    "t": 790,
+    "prey": 90,
+    "predators": 4,
+    "diversity": 0.1502926587301587,
+    "species": 12
+   },
+   {
+    "t": 800,
+    "prey": 87,
+    "predators": 4,
+    "diversity": 0.17628496604121097,
+    "species": 12
+   },
+   {
+    "t": 810,
+    "prey": 90,
+    "predators": 5,
+    "diversity": 0.156125421182966,
+    "species": 12
+   },
+   {
+    "t": 820,
+    "prey": 101,
+    "predators": 5,
+    "diversity": 0.12336335904224709,
+    "species": 12
+   },
+   {
+    "t": 830,
+    "prey": 103,
+    "predators": 5,
+    "diversity": 0.1418407774068531,
+    "species": 12
+   },
+   {
+    "t": 840,
+    "prey": 111,
+    "predators": 5,
+    "diversity": 0.16214544721998386,
+    "species": 12
+   },
+   {
+    "t": 850,
+    "prey": 117,
+    "predators": 5,
+    "diversity": 0.16509477763708225,
+    "species": 12
+   },
+   {
+    "t": 860,
+    "prey": 120,
+    "predators": 5,
+    "diversity": 0.15651730429013708,
+    "species": 12
+   },
+   {
+    "t": 870,
+    "prey": 126,
+    "predators": 6,
+    "diversity": 0.1722389237385094,
+    "species": 11
+   },
+   {
+    "t": 880,
+    "prey": 127,
+    "predators": 6,
+    "diversity": 0.16828723155929037,
+    "species": 11
+   },
+   {
+    "t": 890,
+    "prey": 128,
+    "predators": 6,
+    "diversity": 0.16688716026951314,
+    "species": 11
+   },
+   {
+    "t": 900,
+    "prey": 137,
+    "predators": 6,
+    "diversity": 0.15240935262994088,
+    "species": 10
+   },
+   {
+    "t": 910,
+    "prey": 139,
+    "predators": 6,
+    "diversity": 0.1399351008008837,
+    "species": 10
+   },
+   {
+    "t": 920,
+    "prey": 143,
+    "predators": 6,
+    "diversity": 0.14150373482726425,
+    "species": 10
+   },
+   {
+    "t": 930,
+    "prey": 148,
+    "predators": 5,
+    "diversity": 0.13600924369747902,
+    "species": 10
+   },
+   {
+    "t": 940,
+    "prey": 148,
+    "predators": 4,
+    "diversity": 0.14219585131349835,
+    "species": 10
+   },
+   {
+    "t": 950,
+    "prey": 150,
+    "predators": 4,
+    "diversity": 0.14977432306255836,
+    "species": 10
+   },
+   {
+    "t": 960,
+    "prey": 151,
+    "predators": 4,
+    "diversity": 0.14742628630399526,
+    "species": 10
+   },
+   {
+    "t": 970,
+    "prey": 144,
+    "predators": 4,
+    "diversity": 0.14493548085901026,
+    "species": 9
+   },
+   {
+    "t": 980,
+    "prey": 133,
+    "predators": 4,
+    "diversity": 0.13159393090569557,
+    "species": 9
+   },
+   {
+    "t": 990,
+    "prey": 126,
+    "predators": 4,
+    "diversity": 0.14494625122776383,
+    "species": 9
+   },
+   {
+    "t": 1000,
+    "prey": 123,
+    "predators": 4,
+    "diversity": 0.1530525588613824,
+    "species": 10
+   },
+   {
+    "t": 1010,
+    "prey": 120,
+    "predators": 5,
+    "diversity": 0.1408161102278749,
+    "species": 9
+   },
+   {
+    "t": 1020,
+    "prey": 116,
+    "predators": 5,
+    "diversity": 0.15286520087487052,
+    "species": 9
+   },
+   {
+    "t": 1030,
+    "prey": 120,
+    "predators": 5,
+    "diversity": 0.13829859575409106,
+    "species": 8
+   },
+   {
+    "t": 1040,
+    "prey": 120,
+    "predators": 4,
+    "diversity": 0.13658831100007565,
+    "species": 8
+   },
+   {
+    "t": 1050,
+    "prey": 125,
+    "predators": 4,
+    "diversity": 0.1435354010025062,
+    "species": 8
+   },
+   {
+    "t": 1060,
+    "prey": 128,
+    "predators": 4,
+    "diversity": 0.14135173247381144,
+    "species": 9
+   },
+   {
+    "t": 1070,
+    "prey": 132,
+    "predators": 4,
+    "diversity": 0.1406398348813209,
+    "species": 9
+   },
+   {
+    "t": 1080,
+    "prey": 132,
+    "predators": 4,
+    "diversity": 0.14138732205210855,
+    "species": 9
+   },
+   {
+    "t": 1090,
+    "prey": 126,
+    "predators": 4,
+    "diversity": 0.1320093491942232,
+    "species": 8
+   },
+   {
+    "t": 1100,
+    "prey": 121,
+    "predators": 4,
+    "diversity": 0.14176612536906655,
+    "species": 8
+   },
+   {
+    "t": 1110,
+    "prey": 122,
+    "predators": 4,
+    "diversity": 0.12794736076248678,
+    "species": 8
+   },
+   {
+    "t": 1120,
+    "prey": 130,
+    "predators": 4,
+    "diversity": 0.125841199493496,
+    "species": 8
+   },
+   {
+    "t": 1130,
+    "prey": 145,
+    "predators": 4,
+    "diversity": 0.12991988795518203,
+    "species": 8
+   },
+   {
+    "t": 1140,
+    "prey": 153,
+    "predators": 4,
+    "diversity": 0.14115760971055089,
+    "species": 8
+   },
+   {
+    "t": 1150,
+    "prey": 156,
+    "predators": 5,
+    "diversity": 0.12551036414565828,
+    "species": 8
+   },
+   {
+    "t": 1160,
+    "prey": 156,
+    "predators": 6,
+    "diversity": 0.11871802668435798,
+    "species": 8
+   },
+   {
+    "t": 1170,
+    "prey": 165,
+    "predators": 7,
+    "diversity": 0.12106480948543799,
+    "species": 8
+   },
+   {
+    "t": 1180,
+    "prey": 179,
+    "predators": 7,
+    "diversity": 0.12345199190787431,
+    "species": 8
+   },
+   {
+    "t": 1190,
+    "prey": 182,
+    "predators": 7,
+    "diversity": 0.1355764666977902,
+    "species": 8
+   },
+   {
+    "t": 1200,
+    "prey": 192,
+    "predators": 9,
+    "diversity": 0.12692633810280873,
+    "species": 9
+   },
+   {
+    "t": 1210,
+    "prey": 192,
+    "predators": 10,
+    "diversity": 0.14042253521126757,
+    "species": 9
+   },
+   {
+    "t": 1220,
+    "prey": 183,
+    "predators": 10,
+    "diversity": 0.13659410986616868,
+    "species": 8
+   },
+   {
+    "t": 1230,
+    "prey": 170,
+    "predators": 12,
+    "diversity": 0.13799918474852627,
+    "species": 8
+   },
+   {
+    "t": 1240,
+    "prey": 162,
+    "predators": 12,
+    "diversity": 0.12245480010185894,
+    "species": 8
+   },
+   {
+    "t": 1250,
+    "prey": 154,
+    "predators": 11,
+    "diversity": 0.13219839324618737,
+    "species": 8
+   },
+   {
+    "t": 1260,
+    "prey": 154,
+    "predators": 13,
+    "diversity": 0.11546568627450979,
+    "species": 8
+   },
+   {
+    "t": 1270,
+    "prey": 145,
+    "predators": 13,
+    "diversity": 0.11985557991312466,
+    "species": 8
+   },
+   {
+    "t": 1280,
+    "prey": 137,
+    "predators": 15,
+    "diversity": 0.13911021331609566,
+    "species": 8
+   },
+   {
+    "t": 1290,
+    "prey": 132,
+    "predators": 17,
+    "diversity": 0.13314738202973495,
+    "species": 8
+   },
+   {
+    "t": 1300,
+    "prey": 134,
+    "predators": 18,
+    "diversity": 0.13841528799019606,
+    "species": 8
+   },
+   {
+    "t": 1310,
+    "prey": 124,
+    "predators": 16,
+    "diversity": 0.14784191454359516,
+    "species": 8
+   },
+   {
+    "t": 1320,
+    "prey": 127,
+    "predators": 18,
+    "diversity": 0.1546673669467787,
+    "species": 8
+   },
+   {
+    "t": 1330,
+    "prey": 125,
+    "predators": 20,
+    "diversity": 0.13131627651060424,
+    "species": 8
+   },
+   {
+    "t": 1340,
+    "prey": 128,
+    "predators": 21,
+    "diversity": 0.1463144602103136,
+    "species": 8
+   },
+   {
+    "t": 1350,
+    "prey": 126,
+    "predators": 20,
+    "diversity": 0.12831197478991596,
+    "species": 8
+   },
+   {
+    "t": 1360,
+    "prey": 129,
+    "predators": 24,
+    "diversity": 0.1345685107376284,
+    "species": 8
+   },
+   {
+    "t": 1370,
+    "prey": 116,
+    "predators": 25,
+    "diversity": 0.14187738731856384,
+    "species": 8
+   },
+   {
+    "t": 1380,
+    "prey": 115,
+    "predators": 24,
+    "diversity": 0.13465252100840341,
+    "species": 8
+   },
+   {
+    "t": 1390,
+    "prey": 114,
+    "predators": 23,
+    "diversity": 0.1373779339321936,
+    "species": 8
+   },
+   {
+    "t": 1400,
+    "prey": 108,
+    "predators": 20,
+    "diversity": 0.14208346301483557,
+    "species": 8
+   },
+   {
+    "t": 1410,
+    "prey": 108,
+    "predators": 20,
+    "diversity": 0.13674369747899162,
+    "species": 8
+   },
+   {
+    "t": 1420,
+    "prey": 103,
+    "predators": 21,
+    "diversity": 0.12239858012170389,
+    "species": 8
+   },
+   {
+    "t": 1430,
+    "prey": 115,
+    "predators": 19,
+    "diversity": 0.12357436522996293,
+    "species": 8
+   },
+   {
+    "t": 1440,
+    "prey": 122,
+    "predators": 20,
+    "diversity": 0.1271179173423756,
+    "species": 8
+   },
+   {
+    "t": 1450,
+    "prey": 125,
+    "predators": 20,
+    "diversity": 0.13710204394257702,
+    "species": 8
+   },
+   {
+    "t": 1460,
+    "prey": 131,
+    "predators": 19,
+    "diversity": 0.12831537453691153,
+    "species": 8
+   },
+   {
+    "t": 1470,
+    "prey": 137,
+    "predators": 23,
+    "diversity": 0.12287102340936376,
+    "species": 7
+   },
+   {
+    "t": 1480,
+    "prey": 139,
+    "predators": 20,
+    "diversity": 0.12525922437940692,
+    "species": 7
+   },
+   {
+    "t": 1490,
+    "prey": 147,
+    "predators": 20,
+    "diversity": 0.1331825472124334,
+    "species": 7
+   },
+   {
+    "t": 1500,
+    "prey": 148,
+    "predators": 22,
+    "diversity": 0.1265051274747187,
+    "species": 7
+   },
+   {
+    "t": 1510,
+    "prey": 156,
+    "predators": 23,
+    "diversity": 0.12510504201680672,
+    "species": 7
+   },
+   {
+    "t": 1520,
+    "prey": 149,
+    "predators": 19,
+    "diversity": 0.14098696401637584,
+    "species": 7
+   },
+   {
+    "t": 1530,
+    "prey": 146,
+    "predators": 19,
+    "diversity": 0.12334850606909425,
+    "species": 7
+   },
+   {
+    "t": 1540,
+    "prey": 147,
+    "predators": 14,
+    "diversity": 0.10704609116373819,
+    "species": 7
+   },
+   {
+    "t": 1550,
+    "prey": 143,
+    "predators": 17,
+    "diversity": 0.1274031458737341,
+    "species": 7
+   },
+   {
+    "t": 1560,
+    "prey": 136,
+    "predators": 16,
+    "diversity": 0.119642146713758,
+    "species": 7
+   },
+   {
+    "t": 1570,
+    "prey": 136,
+    "predators": 18,
+    "diversity": 0.12350474972597734,
+    "species": 7
+   },
+   {
+    "t": 1580,
+    "prey": 130,
+    "predators": 19,
+    "diversity": 0.11197426731886781,
+    "species": 7
+   },
+   {
+    "t": 1590,
+    "prey": 121,
+    "predators": 19,
+    "diversity": 0.12054318394024278,
+    "species": 7
+   },
+   {
+    "t": 1600,
+    "prey": 120,
+    "predators": 21,
+    "diversity": 0.1111342036814726,
+    "species": 7
+   },
+   {
+    "t": 1610,
+    "prey": 116,
+    "predators": 15,
+    "diversity": 0.12382046568627449,
+    "species": 7
+   },
+   {
+    "t": 1620,
+    "prey": 111,
+    "predators": 13,
+    "diversity": 0.12121314627545937,
+    "species": 7
+   },
+   {
+    "t": 1630,
+    "prey": 108,
+    "predators": 12,
+    "diversity": 0.11025607257828506,
+    "species": 7
+   },
+   {
+    "t": 1640,
+    "prey": 102,
+    "predators": 12,
+    "diversity": 0.12588224995880706,
+    "species": 7
+   },
+   {
+    "t": 1650,
+    "prey": 100,
+    "predators": 11,
+    "diversity": 0.12290817842288435,
+    "species": 7
+   },
+   {
+    "t": 1660,
+    "prey": 96,
+    "predators": 11,
+    "diversity": 0.1147341057635175,
+    "species": 7
+   },
+   {
+    "t": 1670,
+    "prey": 88,
+    "predators": 9,
+    "diversity": 0.11713152908222117,
+    "species": 6
+   },
+   {
+    "t": 1680,
+    "prey": 90,
+    "predators": 10,
+    "diversity": 0.10728442146089208,
+    "species": 6
+   },
+   {
+    "t": 1690,
+    "prey": 94,
+    "predators": 11,
+    "diversity": 0.11620021921812206,
+    "species": 6
+   },
+   {
+    "t": 1700,
+    "prey": 95,
+    "predators": 9,
+    "diversity": 0.1252723665223665,
+    "species": 6
+   },
+   {
+    "t": 1710,
+    "prey": 97,
+    "predators": 7,
+    "diversity": 0.10580707282913165,
+    "species": 6
+   },
+   {
+    "t": 1720,
+    "prey": 98,
+    "predators": 7,
+    "diversity": 0.10373193277310926,
+    "species": 6
+   },
+   {
+    "t": 1730,
+    "prey": 103,
+    "predators": 7,
+    "diversity": 0.09765840138872449,
+    "species": 6
+   },
+   {
+    "t": 1740,
+    "prey": 112,
+    "predators": 4,
+    "diversity": 0.10807555454614283,
+    "species": 6
+   },
+   {
+    "t": 1750,
+    "prey": 114,
+    "predators": 3,
+    "diversity": 0.13265060569682416,
+    "species": 7
+   },
+   {
+    "t": 1760,
+    "prey": 121,
+    "predators": 6,
+    "diversity": 0.11109883083668252,
+    "species": 7
+   },
+   {
+    "t": 1770,
+    "prey": 130,
+    "predators": 6,
+    "diversity": 0.10514783691254281,
+    "species": 7
+   },
+   {
+    "t": 1780,
+    "prey": 150,
+    "predators": 7,
+    "diversity": 0.11434637368460901,
+    "species": 8
+   },
+   {
+    "t": 1790,
+    "prey": 162,
+    "predators": 9,
+    "diversity": 0.10965004668534079,
+    "species": 8
+   },
+   {
+    "t": 1800,
+    "prey": 166,
+    "predators": 9,
+    "diversity": 0.12107794506691565,
+    "species": 8
+   },
+   {
+    "t": 1810,
+    "prey": 166,
+    "predators": 9,
+    "diversity": 0.12201412071677989,
+    "species": 8
+   },
+   {
+    "t": 1820,
+    "prey": 158,
+    "predators": 10,
+    "diversity": 0.11714135654261702,
+    "species": 8
+   },
+   {
+    "t": 1830,
+    "prey": 150,
+    "predators": 12,
+    "diversity": 0.11233572595704949,
+    "species": 8
+   },
+   {
+    "t": 1840,
+    "prey": 147,
+    "predators": 11,
+    "diversity": 0.10361143087371935,
+    "species": 8
+   },
+   {
+    "t": 1850,
+    "prey": 143,
+    "predators": 13,
+    "diversity": 0.11659251936068547,
+    "species": 8
+   },
+   {
+    "t": 1860,
+    "prey": 136,
+    "predators": 11,
+    "diversity": 0.11432374488256834,
+    "species": 8
+   },
+   {
+    "t": 1870,
+    "prey": 133,
+    "predators": 13,
+    "diversity": 0.10703311011904765,
+    "species": 8
+   },
+   {
+    "t": 1880,
+    "prey": 134,
+    "predators": 10,
+    "diversity": 0.11328168767507003,
+    "species": 8
+   },
+   {
+    "t": 1890,
+    "prey": 136,
+    "predators": 9,
+    "diversity": 0.1005812324929972,
+    "species": 8
+   },
+   {
+    "t": 1900,
+    "prey": 138,
+    "predators": 9,
+    "diversity": 0.11159328948970892,
+    "species": 8
+   },
+   {
+    "t": 1910,
+    "prey": 142,
+    "predators": 8,
+    "diversity": 0.10928982259570491,
+    "species": 8
+   },
+   {
+    "t": 1920,
+    "prey": 135,
+    "predators": 9,
+    "diversity": 0.0907619047619048,
+    "species": 8
+   },
+   {
+    "t": 1930,
+    "prey": 143,
+    "predators": 8,
+    "diversity": 0.0919283347141674,
+    "species": 8
+   },
+   {
+    "t": 1940,
+    "prey": 143,
+    "predators": 8,
+    "diversity": 0.09404431216931217,
+    "species": 9
+   },
+   {
+    "t": 1950,
+    "prey": 138,
+    "predators": 8,
+    "diversity": 0.09515837841986109,
+    "species": 9
+   },
+   {
+    "t": 1960,
+    "prey": 132,
+    "predators": 10,
+    "diversity": 0.09567424152759695,
+    "species": 9
+   },
+   {
+    "t": 1970,
+    "prey": 129,
+    "predators": 9,
+    "diversity": 0.09209413342801913,
+    "species": 9
+   },
+   {
+    "t": 1980,
+    "prey": 124,
+    "predators": 9,
+    "diversity": 0.10519524227601489,
+    "species": 9
+   },
+   {
+    "t": 1990,
+    "prey": 129,
+    "predators": 7,
+    "diversity": 0.0937876019973207,
+    "species": 8
+   },
+   {
+    "t": 2000,
+    "prey": 134,
+    "predators": 8,
+    "diversity": 0.0886499735029147,
+    "species": 8
+   },
+   {
+    "t": 2010,
+    "prey": 139,
+    "predators": 5,
+    "diversity": 0.08605901027077499,
+    "species": 8
+   },
+   {
+    "t": 2020,
+    "prey": 148,
+    "predators": 5,
+    "diversity": 0.0890963658190549,
+    "species": 8
+   },
+   {
+    "t": 2030,
+    "prey": 157,
+    "predators": 6,
+    "diversity": 0.08140989729225025,
+    "species": 8
+   },
+   {
+    "t": 2040,
+    "prey": 157,
+    "predators": 7,
+    "diversity": 0.09601511837611758,
+    "species": 8
+   },
+   {
+    "t": 2050,
+    "prey": 156,
+    "predators": 8,
+    "diversity": 0.10703253904301446,
+    "species": 8
+   },
+   {
+    "t": 2060,
+    "prey": 158,
+    "predators": 11,
+    "diversity": 0.10328370478626231,
+    "species": 8
+   },
+   {
+    "t": 2070,
+    "prey": 160,
+    "predators": 16,
+    "diversity": 0.09554466230936817,
+    "species": 8
+   },
+   {
+    "t": 2080,
+    "prey": 168,
+    "predators": 20,
+    "diversity": 0.09432231983702577,
+    "species": 8
+   },
+   {
+    "t": 2090,
+    "prey": 174,
+    "predators": 22,
+    "diversity": 0.0968151048298107,
+    "species": 8
+   },
+   {
+    "t": 2100,
+    "prey": 176,
+    "predators": 22,
+    "diversity": 0.08786533074768371,
+    "species": 8
+   },
+   {
+    "t": 2110,
+    "prey": 178,
+    "predators": 23,
+    "diversity": 0.09912787337157088,
+    "species": 8
+   },
+   {
+    "t": 2120,
+    "prey": 169,
+    "predators": 26,
+    "diversity": 0.1048195127107447,
+    "species": 8
+   },
+   {
+    "t": 2130,
+    "prey": 165,
+    "predators": 29,
+    "diversity": 0.09067057468148555,
+    "species": 8
+   },
+   {
+    "t": 2140,
+    "prey": 157,
+    "predators": 26,
+    "diversity": 0.10119912027310923,
+    "species": 8
+   },
+   {
+    "t": 2150,
+    "prey": 154,
+    "predators": 29,
+    "diversity": 0.09537428764609293,
+    "species": 8
+   },
+   {
+    "t": 2160,
+    "prey": 150,
+    "predators": 31,
+    "diversity": 0.09870928000829958,
+    "species": 8
+   },
+   {
+    "t": 2170,
+    "prey": 156,
+    "predators": 31,
+    "diversity": 0.09802572881004254,
+    "species": 8
+   },
+   {
+    "t": 2180,
+    "prey": 149,
+    "predators": 29,
+    "diversity": 0.109484741264927,
+    "species": 8
+   },
+   {
+    "t": 2190,
+    "prey": 138,
+    "predators": 30,
+    "diversity": 0.10682250678048996,
+    "species": 7
+   },
+   {
+    "t": 2200,
+    "prey": 134,
+    "predators": 32,
+    "diversity": 0.1042839635854342,
+    "species": 7
+   },
+   {
+    "t": 2210,
+    "prey": 126,
+    "predators": 32,
+    "diversity": 0.0998760021249879,
+    "species": 7
+   },
+   {
+    "t": 2220,
+    "prey": 130,
+    "predators": 34,
+    "diversity": 0.10963998099239698,
+    "species": 7
+   },
+   {
+    "t": 2230,
+    "prey": 129,
+    "predators": 34,
+    "diversity": 0.09469775410164068,
+    "species": 7
+   },
+   {
+    "t": 2240,
+    "prey": 130,
+    "predators": 36,
+    "diversity": 0.11959749117038117,
+    "species": 7
+   },
+   {
+    "t": 2250,
+    "prey": 131,
+    "predators": 35,
+    "diversity": 0.10211510058568882,
+    "species": 7
+   },
+   {
+    "t": 2260,
+    "prey": 140,
+    "predators": 33,
+    "diversity": 0.10358503016591253,
+    "species": 7
+   },
+   {
+    "t": 2270,
+    "prey": 138,
+    "predators": 31,
+    "diversity": 0.10156104108309992,
+    "species": 8
+   },
+   {
+    "t": 2280,
+    "prey": 147,
+    "predators": 31,
+    "diversity": 0.10691199813258637,
+    "species": 8
+   },
+   {
+    "t": 2290,
+    "prey": 139,
+    "predators": 29,
+    "diversity": 0.11071543371446944,
+    "species": 8
+   },
+   {
+    "t": 2300,
+    "prey": 131,
+    "predators": 32,
+    "diversity": 0.09296561481735555,
+    "species": 8
+   },
+   {
+    "t": 2310,
+    "prey": 122,
+    "predators": 38,
+    "diversity": 0.10631041778413496,
+    "species": 8
+   },
+   {
+    "t": 2320,
+    "prey": 109,
+    "predators": 40,
+    "diversity": 0.1035960070302631,
+    "species": 8
+   },
+   {
+    "t": 2330,
+    "prey": 107,
+    "predators": 41,
+    "diversity": 0.10531356987239339,
+    "species": 9
+   },
+   {
+    "t": 2340,
+    "prey": 116,
+    "predators": 42,
+    "diversity": 0.10350989331902974,
+    "species": 9
+   },
+   {
+    "t": 2350,
+    "prey": 131,
+    "predators": 41,
+    "diversity": 0.09861085174810663,
+    "species": 9
+   },
+   {
+    "t": 2360,
+    "prey": 139,
+    "predators": 45,
+    "diversity": 0.1161339535814326,
+    "species": 9
+   },
+   {
+    "t": 2370,
+    "prey": 146,
+    "predators": 43,
+    "diversity": 0.10965786314525812,
+    "species": 9
+   },
+   {
+    "t": 2380,
+    "prey": 148,
+    "predators": 39,
+    "diversity": 0.10589910964385754,
+    "species": 8
+   },
+   {
+    "t": 2390,
+    "prey": 134,
+    "predators": 43,
+    "diversity": 0.09770569244647014,
+    "species": 8
+   },
+   {
+    "t": 2400,
+    "prey": 132,
+    "predators": 50,
+    "diversity": 0.09646372549019602,
+    "species": 8
+   },
+   {
+    "t": 2410,
+    "prey": 126,
+    "predators": 50,
+    "diversity": 0.10891989404457435,
+    "species": 6
+   },
+   {
+    "t": 2420,
+    "prey": 117,
+    "predators": 50,
+    "diversity": 0.10503015491911051,
+    "species": 6
+   },
+   {
+    "t": 2430,
+    "prey": 98,
+    "predators": 52,
+    "diversity": 0.10037854030501091,
+    "species": 5
+   },
+   {
+    "t": 2440,
+    "prey": 75,
+    "predators": 54,
+    "diversity": 0.10384908963585433,
+    "species": 4
+   },
+   {
+    "t": 2450,
+    "prey": 75,
+    "predators": 55,
+    "diversity": 0.11691518467852262,
+    "species": 4
+   },
+   {
+    "t": 2460,
+    "prey": 74,
+    "predators": 49,
+    "diversity": 0.10659569233098645,
+    "species": 4
+   },
+   {
+    "t": 2470,
+    "prey": 76,
+    "predators": 44,
+    "diversity": 0.11444772503596035,
+    "species": 4
+   },
+   {
+    "t": 2480,
+    "prey": 80,
+    "predators": 39,
+    "diversity": 0.10962956977662862,
+    "species": 4
+   },
+   {
+    "t": 2490,
+    "prey": 85,
+    "predators": 33,
+    "diversity": 0.11060180322128854,
+    "species": 4
+   },
+   {
+    "t": 2500,
+    "prey": 90,
+    "predators": 31,
+    "diversity": 0.10248934990662933,
+    "species": 4
+   },
+   {
+    "t": 2510,
+    "prey": 96,
+    "predators": 29,
+    "diversity": 0.1048211484593838,
+    "species": 4
+   },
+   {
+    "t": 2520,
+    "prey": 97,
+    "predators": 29,
+    "diversity": 0.10661090851434915,
+    "species": 4
+   },
+   {
+    "t": 2530,
+    "prey": 100,
+    "predators": 30,
+    "diversity": 0.1041697790227202,
+    "species": 4
+   },
+   {
+    "t": 2540,
+    "prey": 99,
+    "predators": 27,
+    "diversity": 0.09948989399681443,
+    "species": 4
+   },
+   {
+    "t": 2550,
+    "prey": 98,
+    "predators": 22,
+    "diversity": 0.10513807409756358,
+    "species": 4
+   },
+   {
+    "t": 2560,
+    "prey": 99,
+    "predators": 21,
+    "diversity": 0.09369772046749739,
+    "species": 4
+   },
+   {
+    "t": 2570,
+    "prey": 100,
+    "predators": 20,
+    "diversity": 0.09143488768056245,
+    "species": 4
+   },
+   {
+    "t": 2580,
+    "prey": 106,
+    "predators": 16,
+    "diversity": 0.09169552303680095,
+    "species": 5
+   },
+   {
+    "t": 2590,
+    "prey": 110,
+    "predators": 15,
+    "diversity": 0.09193008870214754,
+    "species": 5
+   },
+   {
+    "t": 2600,
+    "prey": 104,
+    "predators": 13,
+    "diversity": 0.09671702014138991,
+    "species": 5
+   },
+   {
+    "t": 2610,
+    "prey": 102,
+    "predators": 11,
+    "diversity": 0.09184381565126053,
+    "species": 5
+   },
+   {
+    "t": 2620,
+    "prey": 103,
+    "predators": 11,
+    "diversity": 0.09077181641887527,
+    "species": 5
+   },
+   {
+    "t": 2630,
+    "prey": 113,
+    "predators": 7,
+    "diversity": 0.09582052821128452,
+    "species": 5
+   },
+   {
+    "t": 2640,
+    "prey": 120,
+    "predators": 4,
+    "diversity": 0.09385443510737629,
+    "species": 4
+   },
+   {
+    "t": 2650,
+    "prey": 119,
+    "predators": 5,
+    "diversity": 0.10065476190476191,
+    "species": 5
+   },
+   {
+    "t": 2660,
+    "prey": 125,
+    "predators": 5,
+    "diversity": 0.0926753464543712,
+    "species": 5
+   },
+   {
+    "t": 2670,
+    "prey": 120,
+    "predators": 7,
+    "diversity": 0.09845030970134534,
+    "species": 5
+   },
+   {
+    "t": 2680,
+    "prey": 117,
+    "predators": 7,
+    "diversity": 0.09941541405294509,
+    "species": 5
+   },
+   {
+    "t": 2690,
+    "prey": 116,
+    "predators": 7,
+    "diversity": 0.09638694366635546,
+    "species": 6
+   },
+   {
+    "t": 2700,
+    "prey": 117,
+    "predators": 6,
+    "diversity": 0.09769981965388902,
+    "species": 6
+   },
+   {
+    "t": 2710,
+    "prey": 121,
+    "predators": 7,
+    "diversity": 0.09517050298380217,
+    "species": 6
+   },
+   {
+    "t": 2720,
+    "prey": 121,
+    "predators": 7,
+    "diversity": 0.10075090036014402,
+    "species": 6
+   },
+   {
+    "t": 2730,
+    "prey": 123,
+    "predators": 7,
+    "diversity": 0.09756083030227015,
+    "species": 6
+   },
+   {
+    "t": 2740,
+    "prey": 120,
+    "predators": 6,
+    "diversity": 0.09246118447378951,
+    "species": 6
+   },
+   {
+    "t": 2750,
+    "prey": 124,
+    "predators": 4,
+    "diversity": 0.09756477591036412,
+    "species": 7
+   },
+   {
+    "t": 2760,
+    "prey": 120,
+    "predators": 4,
+    "diversity": 0.09259919036107596,
+    "species": 7
+   },
+   {
+    "t": 2770,
+    "prey": 110,
+    "predators": 4,
+    "diversity": 0.09781578847755316,
+    "species": 6
+   },
+   {
+    "t": 2780,
+    "prey": 113,
+    "predators": 4,
+    "diversity": 0.0870745570955655,
+    "species": 6
+   },
+   {
+    "t": 2790,
+    "prey": 112,
+    "predators": 4,
+    "diversity": 0.09727777777777781,
+    "species": 5
+   },
+   {
+    "t": 2800,
+    "prey": 106,
+    "predators": 4,
+    "diversity": 0.0908196155174399,
+    "species": 5
+   },
+   {
+    "t": 2810,
+    "prey": 105,
+    "predators": 4,
+    "diversity": 0.09992584705114926,
+    "species": 6
+   },
+   {
+    "t": 2820,
+    "prey": 99,
+    "predators": 5,
+    "diversity": 0.09843566760037344,
+    "species": 6
+   },
+   {
+    "t": 2830,
+    "prey": 92,
+    "predators": 5,
+    "diversity": 0.09360672647437353,
+    "species": 6
+   },
+   {
+    "t": 2840,
+    "prey": 87,
+    "predators": 5,
+    "diversity": 0.09559494631185805,
+    "species": 6
+   },
+   {
+    "t": 2850,
+    "prey": 90,
+    "predators": 5,
+    "diversity": 0.09813284217796707,
+    "species": 7
+   },
+   {
+    "t": 2860,
+    "prey": 99,
+    "predators": 5,
+    "diversity": 0.09429384989289832,
+    "species": 7
+   },
+   {
+    "t": 2870,
+    "prey": 117,
+    "predators": 4,
+    "diversity": 0.09775469091746286,
+    "species": 8
+   },
+   {
+    "t": 2880,
+    "prey": 119,
+    "predators": 5,
+    "diversity": 0.0993188854489164,
+    "species": 7
+   },
+   {
+    "t": 2890,
+    "prey": 121,
+    "predators": 5,
+    "diversity": 0.09748274672187712,
+    "species": 7
+   },
+   {
+    "t": 2900,
+    "prey": 128,
+    "predators": 4,
+    "diversity": 0.10203951851010672,
+    "species": 6
+   },
+   {
+    "t": 2910,
+    "prey": 129,
+    "predators": 4,
+    "diversity": 0.10313965312152258,
+    "species": 6
+   },
+   {
+    "t": 2920,
+    "prey": 131,
+    "predators": 4,
+    "diversity": 0.10360284654402302,
+    "species": 5
+   },
+   {
+    "t": 2930,
+    "prey": 133,
+    "predators": 4,
+    "diversity": 0.10363945578231294,
+    "species": 5
+   },
+   {
+    "t": 2940,
+    "prey": 133,
+    "predators": 4,
+    "diversity": 0.10320519116737607,
+    "species": 5
+   },
+   {
+    "t": 2950,
+    "prey": 145,
+    "predators": 4,
+    "diversity": 0.09519220846233234,
+    "species": 5
+   },
+   {
+    "t": 2960,
+    "prey": 160,
+    "predators": 4,
+    "diversity": 0.10130084033613446,
+    "species": 7
+   },
+   {
+    "t": 2970,
+    "prey": 165,
+    "predators": 5,
+    "diversity": 0.10603389355742297,
+    "species": 8
+   },
+   {
+    "t": 2980,
+    "prey": 168,
+    "predators": 5,
+    "diversity": 0.10152697442613408,
+    "species": 8
+   },
+   {
+    "t": 2990,
+    "prey": 178,
+    "predators": 4,
+    "diversity": 0.0962996031746032,
+    "species": 9
+   },
+   {
+    "t": 3000,
+    "prey": 178,
+    "predators": 4,
+    "diversity": 0.10673290937996822,
+    "species": 7
+   }
+  ]
+ }
+]

@@ -273,7 +273,7 @@ export class Sim {
     }
     if (!home) {
       const id = this.nextSpecies++;
-      home = { id, parent: inherited, predator: pred, name: speciesName(m, t, id), born: this.time, count: 0, peak: 0, total: 0, extinctAt: -1, marker: m, traits: Array.from(t) };
+      home = { id, parent: inherited, predator: pred, name: this.uniqueName(speciesName(m, t)), born: this.time, count: 0, peak: 0, total: 0, extinctAt: -1, marker: m, traits: Array.from(t) };
       this.species.set(id, home);
       if (parent && parent.total > 20) this.log("species", `${home.name} splits from ${parent.name}`, 2, s);
     }
@@ -403,6 +403,16 @@ export class Sim {
       if (sp.peak >= 12) this.log("extinct", `${sp.name} dies out after ${Math.round(this.time - sp.born)} s`, 2, s);
     }
     if (this.rank[s] === 2) this.log("death", `An apex ${this.predator[s] ? "hunter" : "grazer"} dies (${cause}), ${this.offspring[s]} offspring`, 2, s);
+  }
+
+  /** Frees slots for arrivals in a full world: the organisms closest to the end of their lives go first. */
+  makeRoom(count: number) {
+    while (this.free.length < Math.min(count, this.cap)) {
+      let old = this.active[0];
+      for (let k = 1; k < this.n; k++) { const s = this.active[k]; if (this.age[s] / this.lifespan[s] > this.age[old] / this.lifespan[old]) old = s; }
+      this.die(old, "aged");
+      this.sweep();
+    }
   }
 
   private sweep() {
@@ -888,6 +898,10 @@ export class Sim {
     return n ? sum / n : 0;
   }
 
+  private uniqueName(name: string): string {
+    const taken = new Set([...this.species.values()].map((q) => q.name)), roman = ["", " ii", " iii", " iv", " v", " vi", " vii", " viii", " ix", " x"];
+    for (let k = 0; ; k++) { const n = name + (roman[k] ?? ` ${k + 1}`); if (!taken.has(n)) return n; }
+  }
   edit(e: Edit) { this.world.edit(e); }
 
   log(type: string, text: string, importance: number, s = -1) {

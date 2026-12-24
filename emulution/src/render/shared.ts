@@ -12,8 +12,8 @@ export const QUALITY = {
 type RGB = [number, number, number];
 const GROUND: Record<number, [RGB, RGB]> = {
   [B.DEEP]: [[126, 150, 132], [112, 140, 128]], [B.SHALLOW]: [[214, 200, 150], [196, 190, 146]],
-  [B.SHORE]: [[238, 216, 164], [226, 200, 146]], [B.GRASS]: [[142, 186, 88], [168, 198, 96]],
-  [B.FOREST]: [[78, 138, 74], [98, 154, 78]], [B.WETLAND]: [[104, 146, 96], [130, 154, 92]],
+  [B.SHORE]: [[238, 216, 164], [226, 200, 146]], [B.GRASS]: [[128, 170, 88], [158, 184, 100]],
+  [B.FOREST]: [[76, 128, 78], [94, 144, 80]], [B.WETLAND]: [[104, 146, 96], [130, 154, 92]],
   [B.HIGHLAND]: [[158, 146, 130], [136, 128, 120]], [B.SNOW]: [[236, 242, 246], [214, 226, 236]],
   [B.DESERT]: [[232, 190, 122], [220, 170, 104]], [B.ASH]: [[94, 82, 84], [116, 92, 88]],
 };
@@ -23,10 +23,16 @@ export function sample(field: Float32Array, u: number, v: number): number {
   return lerp(lerp(field[i], field[i + 1], fx), lerp(field[i + TILES], field[i + TILES + 1], fx), fy);
 }
 
-/** Paints the ground once into an image both renderers use as a texture: biome colours with broken edges, relief, rivers. */
-export function bakeGround(t: Terrain, res: number): ImageData {
-  const img = new ImageData(res, res), d = img.data, seed = hashText(t.spec.seed) | 0, k = t.size / 100;
-  for (let y = 0; y < res; y++) for (let x = 0; x < res; x++) {
+export interface Patch { x: number; y: number; r: number }
+/**
+ * Paints the ground once into an image both renderers use as a texture: biome colours with broken edges, relief, rivers.
+ * After a terrain edit, pass the previous image and the edited circle to repaint only that patch.
+ */
+export function bakeGround(t: Terrain, res: number, into?: ImageData, patch?: Patch): ImageData {
+  const img = into ?? new ImageData(res, res), d = img.data, seed = hashText(t.spec.seed) | 0, k = t.size / 100;
+  const px = (v: number, pad: number) => clamp(Math.round((v + pad) / t.size * res), 0, res), m = patch ? patch.r * 1.2 + t.size / 40 : 0;
+  const x0 = patch ? px(patch.x, -m) : 0, x1 = patch ? px(patch.x, m) : res, y0 = patch ? px(patch.y, -m) : 0, y1 = patch ? px(patch.y, m) : res;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const u = (x + 0.5) / res, v = (y + 0.5) / res;
     const n1 = noise(seed + 1, u * k * 2.2, v * k * 2.2), n2 = noise(seed + 2, u * k * 2.2, v * k * 2.2);
     const fine = noise(seed + 3, u * k * 9, v * k * 9), broad = noise(seed + 4, u * k * 0.7, v * k * 0.7);
@@ -40,9 +46,9 @@ export function bakeGround(t: Terrain, res: number): ImageData {
     }
     const e = 0.6 / TILES, h = sample(t.height, u, v);
     const slope = (sample(t.height, u - e, v - e) - sample(t.height, u + e, v + e)) * 9 + fine * 0.05;
-    const light = clamp(1 + slope * 0.9, 0.62, 1.34), depth = clamp((t.sea - h) * 7, 0, 1);
+    const light = clamp(1 + slope * 0.8, 0.66, 1.18), depth = clamp((t.sea - h) * 7, 0, 1);
     const wetEdge = 1 - 0.14 * smooth(0.02, 0, Math.abs(h - t.sea - 0.012));
-    const river = smooth(0.25, 0.75, sample(t.river, u, v));
+    const river = smooth(0.3, 0.6, sample(t.river, u + (n1 * 0.9 + fine * 0.5) / TILES, v + (n2 * 0.9 - fine * 0.5) / TILES));
     const f = lerp(light, 1, depth) * wetEdge, o = (y * res + x) * 4;
     d[o] = clamp(lerp(r * f, 74, river * 0.8), 0, 255); d[o + 1] = clamp(lerp(g * f, 150, river * 0.8), 0, 255); d[o + 2] = clamp(lerp(b * f, 170, river * 0.8), 0, 255);
     d[o + 3] = Math.round(255 * river); // alpha marks flowing water
@@ -56,15 +62,14 @@ export interface Decor { x: number; y: number; kind: number; size: number; turn:
 /** Scenery is decided by the seed, so the same tree stands at the same place in 2D and in 3D. */
 export function placeDecor(t: Terrain, count: number): Decor[] {
   const rng = new Rng(hashText("decor:" + t.spec.seed)), out: Decor[] = [], K = Object.fromEntries(DECOR.map((n, i) => [n, i])) as Record<(typeof DECOR)[number], number>;
-  const land: number[] = [];
-  t.biome.forEach((b, i) => { if (b >= B.SHORE || (b === B.SHALLOW && t.height[i] > t.sea - 0.03)) land.push(i); });
-  if (!land.length) return out;
-  const want = Math.round(count * Math.min(1.6, land.length / 9000) * (t.size / 2400) ** 1.2);
-  for (let tries = 0; out.length < want && tries < want * 5; tries++) {
-    const i = land[rng.int(land.length)], b = t.biome[i], tile = t.size / TILES, q = rng.next(), hot = t.heat[i] > 0.6;
-    const x = ((i % TILES) + rng.next()) * tile, y = (Math.floor(i / TILES) + rng.next()) * tile, wood = noise(77, x / 90, y / 90);
+  // Every try uses the same number of random draws, so editing the terrain never moves the trees elsewhere.
+  const tries = Math.round(count * 3.4 * (t.size / 2400) ** 1.2);
+  for (let n = 0; n < tries; n++) {
+    const i = rng.int(TILES * TILES), b = t.biome[i], tile = t.size / TILES, q = rng.next(), hot = t.heat[i] > 0.6;
+    const x = ((i % TILES) + rng.next()) * tile, y = (Math.floor(i / TILES) + rng.next()) * tile, wood = noise(77, x / 90, y / 90), grow = rng.range(0.7, 1.3), turn = rng.range(0, 6.28), shade = rng.range(0.86, 1.12);
+    if (b < B.SHORE && !(b === B.SHALLOW && t.height[i] > t.sea - 0.03)) continue;
     let kind = -1;
-    if (b === B.FOREST) kind = q < 0.62 ? (t.heat[i] < 0.38 ? K.pine : K.broadleaf) : q < 0.82 ? K.fern : K.bush;
+    if (b === B.FOREST) kind = q < 0.46 ? (t.heat[i] < 0.38 ? K.pine : K.broadleaf) : q < 0.82 ? K.fern : K.bush;
     else if (b === B.GRASS) kind = wood > 0.22 && q < 0.5 ? K.broadleaf : q < 0.2 ? K.bush : q < 0.62 ? K.flower : q < 0.68 ? K.rock : -1;
     else if (b === B.WETLAND) kind = q < 0.6 ? K.reed : q < 0.8 ? K.fern : K.bush;
     else if (b === B.SHORE) kind = hot && q < 0.22 ? K.palm : q > 0.93 ? K.rock : -1;
@@ -74,8 +79,8 @@ export function placeDecor(t: Terrain, count: number): Decor[] {
     else if (b === B.HIGHLAND) kind = q < 0.4 ? K.boulder : q < 0.6 ? K.rock : q < 0.7 ? K.pine : -1;
     else if (b === B.ASH) kind = q < 0.25 ? K.deadtree : q < 0.55 ? K.boulder : -1;
     if (kind < 0) continue;
-    const big = kind === K.broadleaf || kind === K.pine || kind === K.snowpine || kind === K.palm ? 27 : kind === K.boulder ? 19 : kind === K.flower ? 7 : kind === K.reed ? 11 : 14;
-    out.push({ x, y, kind, size: big * rng.range(0.7, 1.3), turn: rng.range(0, 6.28), shade: rng.range(0.86, 1.12) });
+    const big = kind === K.broadleaf || kind === K.pine || kind === K.snowpine || kind === K.palm ? 22 : kind === K.boulder ? 12 : kind === K.flower ? 6 : kind === K.reed ? 10 : 11;
+    out.push({ x, y, kind, size: big * grow, turn, shade });
   }
   return out.sort((a, b2) => a.y - b2.y);
 }

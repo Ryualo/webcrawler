@@ -104,7 +104,7 @@ export class World {
         const broken = fbm(seed + 301, wx * 2.6, wy * 2.6, 3);
         const dx = u * 2 - 1, dy = v * 2 - 1;
         const edge = Math.max(Math.abs(dx), Math.abs(dy)) * 0.55 + Math.sqrt(dx * dx + dy * dy) * 0.38;
-        const fall = smooth(0.66, 0.98, edge + 0.12 * noise(seed + 5, u * 5, v * 5));
+        const fall = Math.max(smooth(0.66, 0.98, edge + 0.12 * noise(seed + 5, u * 5, v * 5)), smooth(0.74, 0.985, Math.max(Math.abs(dx), Math.abs(dy)))); // always sea at the border
         let h = base + 0.26 * c.rugged * Math.max(0, ridge) * Math.max(0, ridge) * smooth(0.42, 0.62, base) + c.split * 0.34 * broken;
         h = lerp(h, c.sea - 0.22, fall);
         this.height[i] = clamp(h, 0, 1.2);

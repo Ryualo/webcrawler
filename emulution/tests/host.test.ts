@@ -57,3 +57,13 @@ test("commands: inspect, export, insert, edit, save and load", async () => {
   assert.ok(items?.type === "frame" && items.items!.data.length === items.items!.count * ITEM);
   await assert.rejects(host.handle({ type: "insert", gene: "{}", x: 0, y: 0, count: 1 }), /not a \.gene/);
 });
+test("a release always succeeds, even in a full world", async () => {
+  const { host } = await make("full");
+  const s = host.sim!;
+  while (s.n < s.cap) { const [x, y] = s.randomLand(); s.spawn(s.genomeOf(s.active[0]), x, y); }
+  const { text } = (await host.handle({ type: "gene", id: s.id[s.active[0]] })) as { text: string };
+  assert.equal(await host.handle({ type: "insert", gene: text, x: 800, y: 800, count: 3 }), 3);
+  assert.equal(s.n, s.cap);
+  assert.equal(new Set(Array.from(s.active.subarray(0, s.n))).size, s.n);
+  s.run(5);
+});

@@ -1,0 +1,50 @@
+[
+ {
+  "climate": "temperate",
+  "seed": "p1",
+  "n": 175,
+  "generation": 96
+ },
+ {
+  "climate": "temperate",
+  "seed": "p2",
+  "n": 182,
+  "generation": 95
+ },
+ {
+  "climate": "verdant",
+  "seed": "p1",
+  "n": 260,
+  "generation": 95
+ },
+ {
+  "climate": "verdant",
+  "seed": "p2",
+  "n": 260,
+  "generation": 96
+ },
+ {
+  "climate": "arid",
+  "seed": "p1",
+  "n": 118,
+  "generation": 95
+ },
+ {
+  "climate": "arid",
+  "seed": "p2",
+  "n": 103,
+  "generation": 94
+ },
+ {
+  "climate": "glacial",
+  "seed": "p1",
+  "n": 94,
+  "generation": 95
+ },
+ {
+  "climate": "glacial",
+  "seed": "p2",
+  "n": 82,
+  "generation": 94
+ }
+]

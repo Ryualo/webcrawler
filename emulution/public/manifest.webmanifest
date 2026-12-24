@@ -1,0 +1,1 @@
+{ "name": "Emulution", "short_name": "Emulution", "description": "An artificial-life ecosystem of soft creatures with evolved brains.", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#1c4d57", "theme_color": "#17302b", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

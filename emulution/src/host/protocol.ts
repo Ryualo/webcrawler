@@ -36,6 +36,7 @@ export type Command =
   | { type: "speed"; value: number }
   | { type: "pause"; value: boolean }
   | { type: "inspect"; id: number }
+  | { type: "find"; species: number }
   | { type: "gene"; id: number }
   | { type: "bankGene"; index: number }
   | { type: "insert"; gene: string; x: number; y: number; count: number }

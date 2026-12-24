@@ -7,7 +7,7 @@ test("the same seed gives the same terrain, another seed does not", () => {
   assert.equal(new World(spec("reef")).checksum(), new World(spec("reef")).checksum());
   assert.notEqual(new World(spec("reef")).checksum(), new World(spec("reeg")).checksum());
 });
-const PINNED = 3559307152;
+const PINNED = 1951870367;
 test("terrain is pinned, so an accidental generator change cannot silently break shared seeds", () => {
   assert.equal(new World(spec("tidepool", { size: "medium" })).checksum(), PINNED);
 });

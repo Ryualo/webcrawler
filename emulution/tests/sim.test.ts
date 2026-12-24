@@ -54,20 +54,23 @@ test("an organism remembers where it ate, and a mind without memory does not", (
   assert.equal(sim.watch.inputs[31], 0);
 });
 
-test("reward strengthens the action that was being tried, and only with learning enabled", () => {
-  // Operant conditioning: left turns are rewarded, right turns punished, for twelve different minds.
-  const gains = (lesion: number) => Array.from({ length: 12 }, (_, seed) => {
-    const sim = new Sim(spec("learn"), { maxOrganisms: 4, maxItems: 4, mortality: false, births: false, rescue: false });
+test("reward shapes behaviour within one life, and only with learning enabled", () => {
+  // Operant conditioning: left turns are rewarded and right turns punished. The control is the same mind,
+  // in the same world, without learning. (Comparing with the start of life instead would miss most of the
+  // effect, because much of it happens in the first seconds.) Three worlds, so no one spot decides.
+  const mean = (a: number[]) => a.reduce((n, v) => n + v, 0) / a.length;
+  const ends = (lesion: number) => ["one", "two", "three"].flatMap((w) => Array.from({ length: 10 }, (_, seed) => {
+    const sim = new Sim(spec(w), { maxOrganisms: 4, maxItems: 4, mortality: false, births: false, rescue: false });
     const g = randomGenome(new Rng(100 + seed), false);
     g.traits[T.plasticity] = 255; g.traits[T.curiosity] = 255;
     const s = sim.spawn(g, 800, 800, -1, lesion), turned: number[] = [];
-    for (let i = 0; i < 3000; i++) { sim.step(); if (i % 2) { sim.reward[s] = sim.turn[s] > 0 ? 0.25 : -0.25; turned.push(sim.turn[s]); } }
-    const mean = (a: number[]) => a.reduce((n, v) => n + v, 0) / a.length;
-    return mean(turned.slice(-300)) - mean(turned.slice(0, 100));
-  });
-  const on = gains(0), off = gains(LESION.learning), mean = (a: number[]) => a.reduce((n, v) => n + v, 0) / a.length;
-  assert.ok(mean(on) > 0.35, `with learning ${on.map((v) => v.toFixed(2))}`);
-  assert.ok(Math.abs(mean(off)) < 0.15, `without learning ${off.map((v) => v.toFixed(2))}`);
+    for (let i = 0; i < 2400; i++) { sim.step(); if (i % 2) { sim.reward[s] = sim.turn[s] > 0 ? 0.25 : -0.25; if (i > 1800) turned.push(sim.turn[s]); } }
+    return mean(turned);
+  }));
+  const on = ends(0), off = ends(LESION.learning), left = (a: number[]) => a.filter((v) => v > 0.3).length, d = on.map((v, i) => v - off[i]);
+  const t = mean(d) / (Math.sqrt(mean(d.map((v) => (v - mean(d)) ** 2))) / Math.sqrt(d.length));
+  assert.ok(mean(d) > 0.25 && t > 3, `difference ${mean(d).toFixed(2)}, t ${t.toFixed(1)}`);
+  assert.ok(left(on) >= 22 && left(on) > left(off), `turning left: ${left(on)} of 30 with learning, ${left(off)} without`);
 });
 
 test("elite and apex need the original thresholds, offspring, and a top score", () => {
