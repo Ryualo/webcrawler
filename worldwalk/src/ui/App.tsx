@@ -1,5 +1,5 @@
 import { BookOpen, FolderOpen, Globe2, Layers, Library, LoaderCircle, Settings2, WifiOff, X, type LucideIcon } from 'lucide-react';
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Component, lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import type { AppController } from '@/app/controller';
 import type { PanelId } from '@/app/store';
 import { AreaCard, AreaPanel, ItemChip, MapBuildingPanel, SceneBuildingPanel } from './BuildingPanel';
@@ -29,9 +29,29 @@ const NAV: { id: PanelId; label: string; icon: LucideIcon }[] = [
 export function App({ controller }: { controller: AppController }) {
   return (
     <AppContext value={controller}>
-      <Shell />
+      <Boundary>
+        <Shell />
+      </Boundary>
     </AppContext>
   );
+}
+
+/** A fault in one panel must not leave a blank page. */
+class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError = () => ({ failed: true });
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className="app">
+        <div className="stage-message" role="alert">
+          <h2>Something went wrong</h2>
+          <p>The view stopped working. Saved projects are kept in this browser.</p>
+          <Button tone="primary" onClick={() => location.reload()}>Reload</Button>
+        </div>
+      </div>
+    );
+  }
 }
 
 function Shell() {

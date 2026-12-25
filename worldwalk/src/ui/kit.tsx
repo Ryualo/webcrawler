@@ -70,7 +70,7 @@ export function NumberField({ label, value, min, max, step = 0.1, unit, digits =
   useEffect(() => setText(value.toFixed(digits)), [value, digits]);
   const commit = () => {
     const v = Number(text.replace(',', '.'));
-    if (!Number.isFinite(v)) return setText(value.toFixed(digits));
+    if (!text.trim() || !Number.isFinite(v)) return setText(value.toFixed(digits));
     const c = Math.max(min, Math.min(max, v));
     setText(c.toFixed(digits));
     if (Math.abs(c - value) > 10 ** -digits / 2) onCommit(c);

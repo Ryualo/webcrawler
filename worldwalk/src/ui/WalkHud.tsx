@@ -27,7 +27,10 @@ export function WalkHud() {
   }, [app]);
   const floors = useRef<HTMLElement>(null);
   const at = walk?.floor;
-  useEffect(() => floors.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' }), [at, spec?.id]);
+  useEffect(() => {
+    // Newer browsers return a promise here, which React would take for a clean-up function.
+    void floors.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'center' });
+  }, [at, spec?.id]);
   if (!walk) return null;
   const { prompt, inside } = walk;
   const verb = !prompt ? null : prompt.kind === 'elevator' ? 'Use the lift' : prompt.kind === 'enter' ? `Open ${prompt.name}` : prompt.open ? 'Close the door' : 'Open the door';

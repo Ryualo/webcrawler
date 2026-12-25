@@ -135,8 +135,11 @@ export function writeRoof(w: MeshWriter, footprint: Polygon, eave: number, roof:
     return;
   }
   const { regions, z } = roofSurface(ringBounds(footprint.outer), roof);
-  const top = (p: Pt) => eave + z(p);
-  for (const region of regions) for (const piece of intersect(footprint, region)) w.polygon(piece, top, true, roofColour);
+  const pieces = regions.flatMap((region) => intersect(footprint, region));
+  // The ridge of an L-shaped or hollow building can lie outside its outline. Scaling keeps the total height as recorded.
+  const peak = Math.max(...pieces.flatMap((q) => q.outer.map(z)), roof.height / 3);
+  const top = (p: Pt) => eave + (z(p) * roof.height) / peak;
+  for (const piece of pieces) w.polygon(piece, top, true, roofColour);
   for (const r of ringsOf(footprint)) {
     for (let i = 0; i < r.length; i++) {
       const pts = splitEdge(r[i], r[(i + 1) % r.length], regions);

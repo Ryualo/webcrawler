@@ -92,7 +92,7 @@ export function resolveDimensions(
     total = {
       value: minHeight + floorCount.value * floorHeight.value + roofHeight.value,
       basis: levels ? 'derived' : 'assumed',
-      source: levels ? `Storeys × ${defaults.floorHeight} m` : `Default for ${category} buildings`,
+      source: levels ? `Storeys × ${defaults.floorHeight} m${roofHeight.value > 0 ? `, plus a ${roofHeight.value.toFixed(1)} m roof` : ''}` : `Default for ${category} buildings`,
     };
   }
 

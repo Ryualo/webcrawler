@@ -117,7 +117,10 @@ export class SceneEngine {
     host.appendChild(canvas);
 
     this.assets = new AssetManager(profile);
-    this.chunks = new ChunkStreamer(pool, this.assets, () => this.sceneChanged());
+    this.chunks = new ChunkStreamer(pool, this.assets, () => {
+      this.lastStream = 0;
+      this.sceneChanged();
+    });
     this.camera.up.set(0, 0, 1);
     this.camera.position.set(-80, -120, 90);
     this.orbit = new OrbitControls(this.camera, canvas);
@@ -885,9 +888,9 @@ export class SceneEngine {
   }
 
   /** GPU objects alive right now; tests use this to catch leaks. */
-  get memory(): { geometries: number; textures: number; calls: number; triangles: number } {
+  get memory(): { geometries: number; textures: number; calls: number; triangles: number; frames: number } {
     const i = this.renderer.info;
-    return { geometries: i.memory.geometries, textures: i.memory.textures, calls: i.render.calls, triangles: i.render.triangles };
+    return { geometries: i.memory.geometries, textures: i.memory.textures, calls: i.render.calls, triangles: i.render.triangles, frames: i.render.frame };
   }
 
   dispose(): void {

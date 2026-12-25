@@ -151,7 +151,7 @@ export function MapBuildingPanel() {
 /** A drawn rectangle, or a clicked spot with nothing recorded on it. */
 export function AreaCard() {
   const app = useApp();
-  const { rectangle, pin, near } = useAppState((s) => ({ rectangle: s.rectangle, pin: s.pin, near: (s.map?.metresPerPixel ?? 1e9) < 12 }));
+  const { rectangle, pin, near } = useAppState((s) => ({ rectangle: s.rectangle, pin: s.pinEmpty ? s.pin : null, near: (s.map?.metresPerPixel ?? 1e9) < 12 }));
   const [radius, setRadius] = useState(app.radiusDefault);
   if (rectangle) {
     const { width, height, areaM2 } = bboxSize(rectangle);

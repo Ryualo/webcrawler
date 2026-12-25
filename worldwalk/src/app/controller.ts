@@ -18,7 +18,7 @@ import type { SceneEngine } from '@/scene/SceneEngine';
 import { LocalStorageManager, PROJECT_VERSION, type Project } from '@/storage/projects';
 import { createServices, readConfig, type Services } from './services';
 import { readSettings, writeSettings, type Settings } from './settings';
-import { createAppStore, type Area, type AppStore, type Notice } from './store';
+import { createAppStore, type Area, type AppStore, type HistoryStep, type Notice } from './store';
 
 export const DEFAULT_RADIUS = { low: 110, balanced: 170, high: 230 } as const;
 export const MAX_AREA_M2 = 3_000_000;
@@ -323,7 +323,7 @@ export class AppController {
   goTo(place: PlaceResult): void {
     this.showMap();
     const small = !place.bbox || bboxSize(place.bbox).width < 400;
-    this.set({ pin: place.position, selection: null });
+    this.set({ pin: place.position, pinEmpty: false, selection: null, rectangle: null });
     this.map?.select(null);
     this.map?.flyTo({ position: place.position, bbox: place.bbox, radius: small ? 170 : undefined });
   }
@@ -344,7 +344,7 @@ export class AppController {
     const known = id ? this.layer.find(id) : null;
     if (known) return this.selectBuilding(known);
     this.clearSelection();
-    this.set({ pin: at });
+    this.set({ pin: at, pinEmpty: false });
     const s = this.map?.status();
     if (!s || s.metresPerPixel > 6) return;
     // The layer may be off or still loading: ask for what stands here.
@@ -352,7 +352,9 @@ export class AppController {
     const abort = (this.lookup = new AbortController());
     try {
       const { building } = await this.services.data.buildingAt(at, { signal: abort.signal });
-      if (building && !abort.signal.aborted) this.selectBuilding(building);
+      if (abort.signal.aborted) return;
+      if (building) this.selectBuilding(building);
+      else this.set({ pinEmpty: true });
     } catch (error) {
       if (!abort.signal.aborted) this.fail(error);
     }
@@ -712,22 +714,34 @@ export class AppController {
 
   /** Changes assumptions about one building and rebuilds it. */
   override(id: string, change: BuildingOverrides): void {
-    const { area, overrides, interiors, openId, cut } = this.state;
-    const building = area?.buildings.find((b) => b.id === id);
-    if (!area || !building || !this.frame) return;
+    const { overrides, area, interiors, openId } = this.state;
     const merged: BuildingOverrides = { ...overrides[id], ...change };
     if ((change.height !== undefined || change.floors !== undefined) && !change.floorHeights) delete merged.floorHeights;
     for (const k of Object.keys(merged) as (keyof BuildingOverrides)[]) if (merged[k] === undefined) delete merged[k];
+    const before = area?.specs[id].floors.length;
+    const step: HistoryStep = { model: interiors[id], overrides: overrides[id] };
+    if (!this.respecify(id, merged, (spec) => (change.category !== undefined || spec.floors.length !== before ? undefined : interiors[id]))) return;
+    // Floor heights keep the rooms. A new use or storey count needs new ones.
+    if (openId === id && step.model) this.set({ undo: [...this.state.undo, step].slice(-this.undoLimit), redo: [] });
+  }
+
+  /** Rebuilds one building with these values and shows it with the given interior, or a new one. */
+  private respecify(id: string, merged: BuildingOverrides, interior: (spec: BuildingSpec) => InteriorModel | undefined): boolean {
+    const { area, overrides, interiors, openId, cut } = this.state;
+    const building = area?.buildings.find((b) => b.id === id);
+    if (!area || !building || !this.frame) return false;
     const near = area.buildings.filter((b) => b.id === id || distanceM(b.footprint.outer[0], building.footprint.outer[0]) < 150);
     const { specs } = this.reconstructList(near, area.context, this.frame, { ...overrides, [id]: merged });
     const spec = specs.find((s) => s.id === id);
-    if (!spec) return this.notify('error', 'The building could not be rebuilt with these values.');
-    const before = area.specs[id];
+    if (!spec) {
+      this.notify('error', 'The building could not be rebuilt with these values.');
+      return false;
+    }
     const models = { ...interiors };
-    const model = models[id];
-    // Floor heights keep the rooms. A new use or storey count needs new ones.
-    if (model && (change.category !== undefined || spec.floors.length !== before.floors.length)) delete models[id];
-    this.set({ area: { ...area, specs: { ...area.specs, [id]: spec } }, overrides: { ...overrides, [id]: merged }, interiors: models, undo: [], redo: [] });
+    const model = interior(spec);
+    if (model) models[id] = model;
+    else delete models[id];
+    this.set({ area: { ...area, specs: { ...area.specs, [id]: spec } }, overrides: { ...overrides, [id]: merged }, interiors: models });
     const floor = cut === null ? null : Math.min(cut, spec.floors.length - 1);
     if (openId === id) {
       this.disposeUploads();
@@ -742,6 +756,7 @@ export class AppController {
       this.scene?.highlight(id);
     }
     this.touch();
+    return true;
   }
 
   regenerateInterior(preferences: InteriorPreferences = this.interior?.preferences ?? DEFAULT_PREFERENCES): void {
@@ -758,7 +773,7 @@ export class AppController {
     const { openId } = this.state;
     const before = this.interior;
     if (!openId || !before) return;
-    this.store.setState((s) => ({ undo: [...s.undo, before].slice(-this.undoLimit), redo: [], interiors: { ...s.interiors, [openId]: model } }));
+    this.store.setState((s) => ({ undo: [...s.undo, { model: before, overrides: s.overrides[openId] }].slice(-this.undoLimit), redo: [], interiors: { ...s.interiors, [openId]: model } }));
     this.scene?.setInterior(model, floors);
     this.touch();
   }
@@ -814,14 +829,18 @@ export class AppController {
   }
 
   private step(from: 'undo' | 'redo', to: 'undo' | 'redo'): void {
-    const { openId } = this.state;
+    const { openId, overrides } = this.state;
     const stack = this.state[from];
     const current = this.interior;
-    if (!openId || !current || !stack.length) return;
-    const model = stack[stack.length - 1];
-    this.store.setState((s) => ({ [from]: stack.slice(0, -1), [to]: [...s[to], current], interiors: { ...s.interiors, [openId]: model } }));
-    this.scene?.setInterior(model);
-    this.touch();
+    const target = stack[stack.length - 1];
+    if (!openId || !current || !target) return;
+    const here: HistoryStep = { model: current, overrides: overrides[openId] };
+    if (target.overrides === here.overrides) {
+      this.store.setState((s) => ({ interiors: { ...s.interiors, [openId]: target.model! } }));
+      this.scene?.setInterior(target.model!);
+      this.touch();
+    } else if (!this.respecify(openId, target.overrides ?? {}, () => target.model)) return;
+    this.store.setState((s) => ({ [from]: stack.slice(0, -1), [to]: [...s[to], here] }));
   }
   undo(): void {
     this.step('undo', 'redo');

@@ -62,6 +62,8 @@ export interface AppState {
   tool: 'none' | 'rectangle';
   rectangle: BBox | null;
   pin: LonLat | null;
+  /** The pin was clicked, and no building is recorded there. */
+  pinEmpty: boolean;
   selection: MapSelection | null;
 
   area: Area | null;
@@ -81,8 +83,8 @@ export interface AppState {
   planFloor: number;
   interiors: Record<string, InteriorModel>;
   overrides: Record<string, BuildingOverrides>;
-  undo: InteriorModel[];
-  redo: InteriorModel[];
+  undo: HistoryStep[];
+  redo: HistoryStep[];
 
   project: { id: string; name: string; createdAt: string } | null;
   saveState: 'saved' | 'saving' | 'unsaved' | 'failed';
@@ -97,10 +99,16 @@ export interface AppState {
   settings: Settings;
 }
 
+/** What one edit can change: the rooms, and the values the building was rebuilt with. */
+export interface HistoryStep {
+  model: InteriorModel | undefined;
+  overrides: BuildingOverrides | undefined;
+}
+
 export const createAppStore = (quality: QualityState, settings: Settings) =>
   create<AppState>(() => ({
     view: 'map', mapKind: null, mapReady: false, map: null, cursor: null, basemapFailed: false, terrainOk: true, streetsOk: true,
-    layer: { loading: false, shown: 0, error: null, tooFar: true }, tool: 'none', rectangle: null, pin: null, selection: null,
+    layer: { loading: false, shown: 0, error: null, tooFar: true }, tool: 'none', rectangle: null, pin: null, pinEmpty: false, selection: null,
     area: null, scene3d: 'idle', mode: 'orbit', selectedId: null, openId: null, cut: null, walk: null, item: null, streaming: { loading: 0, shown: 0 }, liftOpen: false, planOpen: false, planFloor: 0,
     interiors: {}, overrides: {}, undo: [], redo: [],
     project: null, saveState: 'unsaved', projects: null, contributions: [],

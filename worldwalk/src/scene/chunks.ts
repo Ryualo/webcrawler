@@ -133,25 +133,28 @@ export class ChunkStreamer {
       c.detail = detail;
       this.group.add(mesh);
       if (c.ranges.some((r) => this.hidden.has(r.id))) this.applyHidden(c);
-      this.changed();
     } catch (error) {
-      if (!isCancelled(error)) console.warn('A group of buildings could not be drawn.', error);
+      if (isCancelled(error)) return;
+      console.warn('A group of buildings could not be drawn.', error);
+      c.detail = detail; // counts as done, so it is not retried forever
     } finally {
       if (c.pending === controller) {
         c.pending = null;
         c.pendingDetail = null;
+        // Only now is a slot free: the next group starts on the frame this asks for.
+        this.changed();
       }
     }
   }
 
   private drop(c: Chunk): void {
+    c.detail = null;
     if (!c.mesh) return;
     c.mesh.geometry.dispose();
     c.mesh.removeFromParent();
     c.mesh = null;
     c.index = null;
     c.ranges = [];
-    c.detail = null;
   }
 
   private unload(c: Chunk): void {

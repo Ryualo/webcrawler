@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:live": "WORLDWALK_LIVE=1 vitest run tests/live",
     "test:e2e": "playwright test",
+    "test:e2e:live": "WORLDWALK_LIVE=1 playwright test --project=desktop",
     "data:gazetteer": "node scripts/build-gazetteer.mjs",
     "data:samples": "node scripts/build-samples.mjs"
   },
