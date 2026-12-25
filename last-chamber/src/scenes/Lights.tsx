@@ -51,9 +51,9 @@ export function Lights() {
       fill.current.intensity = 1.25 * lamp;
       fill.current.color.copy(lampColor);
     }
-    if (hemi.current) hemi.current.intensity = 0.4 * lamp + 0.035;
+    if (hemi.current) hemi.current.intensity = 0.4 * lamp + 0.06;
     scene.environmentIntensity = 0.3 * lamp + 0.05;
-    candles.forEach((c, i) => c.current && (c.current.intensity = candleLight.level[i] * 0.05 * atmos.candle));
+    candles.forEach((c, i) => c.current && (c.current.intensity = 0.2 * (candleLight.level[i] / 4) ** 0.6 * atmos.candle));
   });
 
   return (

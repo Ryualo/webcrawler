@@ -107,11 +107,11 @@
   @media (min-width: 56rem), (min-width: 34rem) and (max-height: 480px) {
     .hud { grid-template: 'peer turn tools' auto 'peer turn mid2' auto 'mid mid mid' minmax(0, 1fr) 'me act comms' auto / minmax(12.5rem, 1fr) minmax(0, 36rem) minmax(12.5rem, 1fr); }
     .hud-act { align-self: end; }
+    .hud[data-phase='over'] .hud-mid, .hud .hud-mid:has([data-testid='paused']) { grid-row: 1 / -1; grid-column: 1 / -1; }
+    .hud[data-phase='over'] :is(.hud-tools, .hud-comms) { z-index: 1; }
   }
   @media (min-width: 34rem) and (max-height: 480px) {
     .hud { gap: 0.25rem 0.5rem; }
     .hud[data-chat='true'] .hud-comms { grid-row: 1 / -1; grid-column: 3; z-index: 2; }
-    .hud[data-phase='over'] .hud-mid, .hud .hud-mid:has([data-testid='paused']) { grid-row: 1 / -1; grid-column: 1 / -1; }
-    .hud[data-phase='over'] .hud-tools { z-index: 1; }
   }
 }

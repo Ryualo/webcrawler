@@ -63,18 +63,19 @@ export default (port) =>
       assert.equal(await b.evaluate(() => sessionStorage.getItem('last-chamber.session') !== null), true);
     });
     await s.check('losing the network pauses the game for both; coming back resumes it', async () => {
-      await phase(a, 'turn');
+      await until('a turn with time on it', async () => { const g = (await room(a)).game; return g.phase === 'turn' && g.deadline - Date.now() > 6_000; }, 40_000);
       await b.context().setOffline(true);
       await b.evaluate(() => window.cut());
       await b.getByText('Connection lost.').waitFor();
       await a.getByTestId('paused').waitFor({ timeout: 40_000 });
-      const left = async () => (await room(a)).game;
-      const g = await left();
+      const before = await room(a);
+      await a.waitForTimeout(3_000);
+      const away = Date.now() - before.paused.at;
       await b.context().setOffline(false);
-      await until('resumed', async () => !(await room(a)).paused, 30_000);
-      const h = await left();
-      assert.deepEqual([h.round, h.sealsLeft, h.turn], [g.round, g.sealsLeft, g.turn]);
-      assert(h.deadline - Date.now() > 3_000, 'the clock did not run while paused');
+      const { game: h } = await until('resumed', async () => { const r = await room(a); return !r.paused && r; }, 30_000);
+      const g = before.game;
+      assert.deepEqual([h.round, h.sealsLeft, h.turn, h.phase], [g.round, g.sealsLeft, g.turn, g.phase]);
+      assert(h.deadline - g.deadline >= away - 50, `the clock ran while paused: moved ${h.deadline - g.deadline} of ${away} ms`);
     });
     await s.check('the same seat in a second tab takes over cleanly', async () => {
       const session = await b.evaluate(() => sessionStorage.getItem('last-chamber.session'));

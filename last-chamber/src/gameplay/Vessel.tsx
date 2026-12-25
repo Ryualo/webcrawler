@@ -53,7 +53,7 @@ export function Vessel() {
       glass: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.12, metalness: 0.1, emissive: '#ffffff', emissiveIntensity: 1 }),
       burst: new THREE.PlaneGeometry(1, 1),
       burstMat: new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+        transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
         uniforms: { uT: { value: 1 }, uMarked: { value: 0 }, uTime: { value: 0 } },
         vertexShader: 'varying vec2 v; void main(){ v=uv; vec4 c=modelViewMatrix*vec4(0.,0.,0.,1.); float s=length(modelMatrix[0].xyz); gl_Position=projectionMatrix*(c+vec4(position.xy*s,0.,0.)); }',
         // Hollow: a breath of cold light. Marked: smoke that eats it.

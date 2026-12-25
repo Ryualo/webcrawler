@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { type Appearance, BODIES, DYES } from '../../shared/characters';
-import { type Seat, other } from '../../shared/rules';
+import type { Seat } from '../../shared/rules';
 import { L, side } from '../environments/layout';
 import { patient } from '../environments/patient';
 import { useTex } from '../environments/textures';
@@ -21,6 +21,22 @@ import { Rig } from './rig';
 
 const OUTFIT_NODES = ['knit', 'suit', 'hood'];
 export const modelUrl = (body: string, low: boolean) => `/models/${body}/${body}${low ? '-low' : ''}.glb`;
+
+/** Baked occlusion goes fully black where layers of cloth touch, which reads as a tear. Keep it a shadow. */
+function liftOcclusion(g: THREE.BufferGeometry, floor: number) {
+  const c = g.attributes.color;
+  if (!c || g.userData.lifted) return;
+  g.userData.lifted = true;
+  for (let i = 0; i < c.count; i++) {
+    const m = Math.max(c.getX(i), c.getY(i), c.getZ(i), 1e-3);
+    if (m >= floor) continue;
+    const k = floor / m;
+    // Pulled halfway to grey as well: deep shadow on skin was turning red.
+    const tone = (v: number) => (v * k + floor) / 2;
+    c.setXYZ(i, tone(c.getX(i)), tone(c.getY(i)), tone(c.getZ(i)));
+  }
+  c.needsUpdate = true;
+}
 
 export function preloadCharacters(low: boolean) {
   for (const b of BODIES) useGLTF.preload(modelUrl(b.id, low), false, true, patient);
@@ -57,7 +73,7 @@ export function Character({ seat, appearance, firstPerson }: { seat: Seat; appea
       shoe: std({ color: '#100e0c', roughness: 0.5 }),
     } as Record<string, THREE.MeshStandardMaterial>;
   }, [skin, skinN, skinR, eye, hair, knitN, weaveN, q.normals, outfit]);
-  useEffect(() => void materials.main.color.set(DYES.find((d) => d.id === dye)!.color), [materials, dye]);
+  useEffect(() => void materials.main.color.set(DYES.find((d) => d.id === dye)!.color).multiplyScalar(0.72), [materials, dye]);
   useEffect(() => () => Object.values(materials).forEach((m) => m.dispose()), [materials]);
 
   const { root, rig } = useMemo(() => {
@@ -82,6 +98,7 @@ export function Character({ seat, appearance, firstPerson }: { seat: Seat; appea
         if (!m.isMesh) return;
         const key = (m.material as THREE.Material).name || (m.userData.mat as string);
         m.userData.mat = key;
+        if (key !== 'hair' && key !== 'eye') liftOcclusion(m.geometry, key === 'skin' ? 0.4 : 0.5);
         m.material = materials[key] ?? materials.main;
         m.castShadow = m.receiveShadow = true;
         // Skinned bounds are computed from the bind pose; the figure never leaves its chair.
@@ -128,8 +145,8 @@ export function Character({ seat, appearance, firstPerson }: { seat: Seat; appea
       },
       firstPerson,
     );
-    // The loser is gone when the light comes back.
-    const gone = g?.phase === 'over' && g.winner === other(seat) && since > 1_900;
+    // When the light comes back the other chair is empty: they left, or they did not.
+    const gone = g?.phase === 'over' && !mine && since > 1_900;
     if (group.current) group.current.visible = !gone;
     if (!mine) {
       rig.bones.head.getWorldPosition(mouth);

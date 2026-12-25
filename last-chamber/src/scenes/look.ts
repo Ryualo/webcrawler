@@ -6,7 +6,7 @@ import { useView } from './view';
 
 /** How far a seated person can turn. Enough to check the door behind you, not enough to leave. */
 export const LIMIT = { yaw: 1.9, pitchUp: 0.95, pitchDown: -1.05 } as const;
-export const REST_PITCH = -0.18;
+export const REST_PITCH = -0.12;
 
 export function resetLook() {
   live.yaw = 0;

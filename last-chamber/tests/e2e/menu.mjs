@@ -64,6 +64,8 @@ export default (port) =>
     });
     await s.check('a lost WebGL context is replaced and the room comes back', async () => {
       await p.keyboard.press('Escape');
+      // Touching the canvas before the game has would hand the game a context that is already lost.
+      await p.waitForTimeout(2_500);
       const before = await p.evaluate(() => { const c = document.querySelector('canvas'); c.dataset.old = '1'; c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); return true; });
       assert(before);
       await p.waitForFunction(() => { const c = document.querySelector('canvas'); return c && !c.dataset.old; });
