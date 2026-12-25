@@ -59,11 +59,12 @@ export async function gatherFacts(engine: EngineClient, fen: string, nodes: numb
 
 const NONE = /\b(no|none|nothing|nope|not really|don'?t see)\b/i
 const squaresIn = (t: string) => [...new Set(t.toLowerCase().match(/[a-h][1-8]/g) ?? [])]
-/** Legal moves mentioned in free text, matched by SAN without decoration or by UCI. */
+/** Legal moves mentioned in free text, in the order they are mentioned; SAN without decoration or UCI. */
 export function movesIn(fen: string, text: string): { san: string; uci: string }[] {
   const plain = (s: string) => s.replace(/[+#=x!?-]/g, '').replace(/0/g, 'O')
-  const words = new Set((text.match(/[A-Za-z0-9+#=!?-]+/g) ?? []).flatMap((w) => [plain(w), w.toLowerCase()]))
-  return new Chess(fen).moves({ verbose: true }).filter((m) => words.has(plain(m.san)) || words.has(m.lan)).map((m) => ({ san: m.san, uci: m.lan }))
+  const legal = new Chess(fen).moves({ verbose: true })
+  const found = (text.match(/[A-Za-z0-9+#=!?-]+/g) ?? []).map((w) => legal.find((m) => plain(m.san) === plain(w) || m.lan === plain(w).toLowerCase()))
+  return [...new Set(found)].flatMap((m) => (m ? [{ san: m.san, uci: m.lan }] : []))
 }
 
 export async function assess(engine: EngineClient, f: PositionFacts, a: Answers, signal?: AbortSignal): Promise<Feedback[]> {
@@ -89,7 +90,9 @@ export async function assess(engine: EngineClient, f: PositionFacts, a: Answers,
   {
     const t = said('loose')
     const hanging = f.insight.hanging.filter((h) => h.color === me).map((h) => h.sq)
-    const real = [...new Set([...f.insight.loose[me], ...hanging])]
+    // Unattacked pieces at home, like unmoved rooks, are nominally loose but teach nothing.
+    const home = me === 0 ? '1' : '8'
+    const real = [...new Set([...f.insight.loose[me].filter((s) => s[1] !== home), ...hanging])]
     const named = squaresIn(t).filter((s) => c.get(s as 'a1')?.color === c.turn())
     const found = real.filter((s) => named.includes(s))
     const text = real.length ? `Undefended or insufficiently defended: ${real.map(name).join(', ')}.` : 'All your pieces are defended.'

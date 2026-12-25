@@ -22,6 +22,7 @@ const engines = [nodeEngine(), nodeEngine()]
 const rnd = random(77 + A * 100 + B)
 const res = { a: A, b: B, win: 0, draw: 0, loss: 0, loss_a: [] as number[], loss_b: [] as number[] }
 let line: string[] = []
+const played: { moves: string[]; book: number; aWhite: boolean }[] = []
 for (let g = 0; g < games && Date.now() < until; g++) {
   if (g % 2 === 0) line = book.rows[rnd(book.rows.length)][2].split(' ').slice(0, 6)
   const moves = [...line]
@@ -44,12 +45,13 @@ for (let g = 0; g < games && Date.now() < until; g++) {
   if (s === 1) res.win++
   else if (s === 0) res.loss++
   else res.draw++
-  if (g < review) {
-    const rs = (await reviewGame(engines[0], START_FEN, moves, { nodes: 60_000, multipv: 2 })).filter((m) => m.ply >= line.length && !m.forced)
-    for (const isA of [true, false]) {
-      const v = rs.filter((m) => (m.side === 'w') === (isA === aWhite)).map((m) => m.loss)
-      if (v.length >= 12) (isA ? res.loss_a : res.loss_b).push(mean(v))
-    }
+  if (played.length < review) played.push({ moves, book: line.length, aWhite })
+}
+for (const { moves, book, aWhite } of played) {
+  const rs = (await reviewGame(engines[0], START_FEN, moves, { nodes: 60_000, multipv: 2 })).filter((m) => m.ply >= book && !m.forced)
+  for (const isA of [true, false]) {
+    const v = rs.filter((m) => (m.side === 'w') === (isA === aWhite)).map((m) => m.loss)
+    if (v.length >= 12) (isA ? res.loss_a : res.loss_b).push(mean(v))
   }
 }
 const n = res.win + res.draw + res.loss

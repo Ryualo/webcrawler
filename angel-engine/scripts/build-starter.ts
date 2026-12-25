@@ -57,7 +57,7 @@ if (a.merge) {
     while (!gameEnd(c).over && moves.length < 140) {
       const d = await chooseMove(e, {
         start: START_FEN, moves, profile: null, seed, previousScore: null,
-        settings: { ...DEFAULT_OPPONENT, personality: 'balanced', level: 5 + (moves.length % 2), useBook: false, moveTimeMs: 60_000 },
+        settings: { ...DEFAULT_OPPONENT, personality: 'balanced', level: (shard % 2 ? 5 : 3) + (moves.length % 2), useBook: false, moveTimeMs: 60_000 },
       })
       moves.push(d.uci)
       play(c, d.uci)

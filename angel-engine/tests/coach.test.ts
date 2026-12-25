@@ -73,7 +73,7 @@ describe('reviewing', () => {
 describe('Socratic coaching', () => {
   const fen = fenAfter(START_FEN, ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5'])
   it('reads moves from free text', () => {
-    expect(movesIn(START_FEN, 'maybe Nf3 or e4, perhaps g1h3!?').map((m) => m.uci).sort()).toEqual(['e2e4', 'g1f3', 'g1h3'])
+    expect(movesIn(START_FEN, 'maybe Nf3 or e4, perhaps g1h3!?').map((m) => m.uci)).toEqual(['g1f3', 'e2e4', 'g1h3'])
     expect(movesIn(START_FEN, 'no idea, really')).toEqual([])
   })
   it('compares answers with its own analysis', async () => {

@@ -9,9 +9,62 @@ import { Head, Seg } from '../components/ui'
 import { epd, family, loadBook, START_FEN, type OpeningBook } from '../engine/opening/book'
 import { formatScore } from '../engine/protocol'
 import type { Analysis, Side } from '../engine/types'
+import type { RepertoireLine } from '../persistence/db'
 import { MIN } from '../player/profile'
 
 export function Openings() {
+  const [drill, setDrill] = useState<RepertoireLine | null>(null)
+  return drill ? <Drill key={drill.id} line={drill} close={() => setDrill(null)} /> : <Explorer onDrill={setDrill} />
+}
+
+/** Plays a saved line from memory: the user finds their own moves, the other side answers. */
+function Drill({ line, close }: { line: RepertoireLine; close: () => void }) {
+  const [step, setStep] = useState(0)
+  const [missed, setMissed] = useState<number[]>([])
+  const [show, setShow] = useState(false)
+  const fens = useMemo(() => positions(START_FEN, line.moves), [line])
+  const sans = useMemo(() => sanLine(START_FEN, line.moves), [line])
+  const done = step >= line.moves.length
+  const mine = !done && turnOf(fens[step]) === line.side
+  const own = line.moves.filter((_, i) => turnOf(fens[i]) === line.side).length
+  useEffect(() => {
+    if (done || mine) return
+    const t = setTimeout(() => setStep(step + 1), step ? 450 : 250)
+    return () => clearTimeout(t)
+  }, [step, done, mine])
+  const miss = () => {
+    setMissed((m) => (m.includes(step) ? m : [...m, step]))
+    setShow(true)
+  }
+  const next = line.moves[step]
+  return (
+    <>
+      <Head title="Openings" actions={<button className="btn" onClick={close}>Back to the explorer</button>}>Play your line from memory.</Head>
+      <div className="play">
+        <div className="boardbox">
+          <Board fen={fens[step]} side={line.side} movable={mine ? line.side : null} lastMove={line.moves[step - 1] ?? null}
+            onMove={(m) => { if (m === next) { setShow(false); setStep(step + 1) } else miss() }}
+            arrows={mine && show ? [{ from: next.slice(0, 2), to: next.slice(2, 4) }] : []} />
+        </div>
+        <div className="side">
+          <div className="panel stack" aria-live="polite">
+            <h2>{line.name}</h2>
+            <p className="muted num">{sans.slice(0, step).map((s, i) => (i % 2 ? s : `${i / 2 + 1}. ${s}`)).join(' ') || 'From the start position.'}</p>
+            {done ? <p><b className="t-best">Line complete.</b> {missed.length ? `You missed ${missed.length} of ${own} moves.` : `All ${own} moves from memory.`}</p>
+              : show ? <p><b className="t-mistake">Your line continues {sans[step]}.</b> Play it to go on.</p>
+              : <p>{mine ? 'Your move.' : 'The other side replies.'}</p>}
+            <div className="row">
+              {done && <button className="btn primary" onClick={() => { setStep(0); setMissed([]); setShow(false) }}>Practise again</button>}
+              {mine && !show && <button className="btn" onClick={miss}>Show the move</button>}
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function Explorer({ onDrill }: { onDrill: (l: RepertoireLine) => void }) {
   const { games, profile, repertoire, saveLine, deleteLine } = useApp()
   const [book, setBook] = useState<OpeningBook | null>(null)
   const [failed, setFailed] = useState('')
@@ -152,7 +205,10 @@ export function Openings() {
               {lines.map((l) => (
                 <li key={l.id} className="item">
                   <div><button className="link" onClick={() => setMoves(l.moves)}>{l.name}</button><p className="small muted">{sanLine(START_FEN, l.moves).join(' ')}</p></div>
-                  <button className="btn quiet" onClick={() => void deleteLine(l.id)}>Remove</button>
+                  <div className="row">
+                    <button className="btn" onClick={() => onDrill(l)}>Practise</button>
+                    <button className="btn quiet" onClick={() => void deleteLine(l.id)}>Remove</button>
+                  </div>
                 </li>
               ))}
             </ul>

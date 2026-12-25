@@ -236,6 +236,18 @@ const scenarios = {
     await wait(async () => (await store(p, 'repertoire')).length === 1, 'the saved line')
     await p.waitForTimeout(800)
     await shot(p, 'openings')
+    await p.locator('#find').fill('ruy lopez')
+    await p.getByRole('button', { name: 'Ruy Lopez', exact: true }).click()
+    await p.getByRole('heading', { name: 'Ruy Lopez', exact: true }).waitFor()
+    await button(p, 'Add to repertoire').click()
+    await p.locator('li').filter({ hasText: 'Bb5' }).getByRole('button', { name: 'Practise' }).click()
+    await click(p, 'd2d4')
+    await p.getByText('Your line continues e4.').waitFor()
+    for (const [m, n] of [['e2e4', 2], ['g1f3', 3], ['f1b5', 0]]) {
+      await click(p, m)
+      if (n) await wait(async () => { const f = (await fen(p)).split(' '); return f[1] === 'w' && Number(f[5]) === n }, `the reply to ${m}`)
+    }
+    await p.getByText('You missed 1 of 3 moves.').waitFor()
   },
   async 'settings: themes, export, reset, import'(p) {
     await at(p, 'settings')
