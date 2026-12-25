@@ -193,7 +193,10 @@ fn solves_tactics() {
 #[test]
 fn finds_a_deep_sacrifice() {
     let l = Limits { nodes: Some(25_000_000), multipv: 1, ..Default::default() };
-    assert_eq!(best("8/7p/5k2/5p2/p1p2P2/Pr1pPK2/1P1R3P/8 b - - 0 1", l).0, "Rxb2");
+    // Millions of positions need a table that can hold them; the small one used elsewhere forgets.
+    let p = pos("8/7p/5k2/5p2/p1p2P2/Pr1pPK2/1P1R3P/8 b - - 0 1");
+    let r = Searcher::new(64).search(&p, &l, &mut |_| {});
+    assert_eq!(p.san(r[0].pv[0]), "Rxb2");
 }
 
 #[test]

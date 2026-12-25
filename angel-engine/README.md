@@ -55,8 +55,8 @@ cargo build --release --manifest-path engine-native/Cargo.toml
 
 - Move grades, accuracy, tactics found and results are **measured** from your reviewed games.
 - Playing strength and style are **estimates** and marked as such. The strength scale is Angel's
-  own: gaps between levels were measured in games, the starting point is a convention. It is not a
-  FIDE or online rating.
+  own: games between the levels showed that they are evenly spaced, but the starting point and the
+  step of 200 are conventions. It is not a FIDE or online rating.
 - Conclusions wait for a minimum sample. Until then the app says so.
 - The opening reference has names and moves only, so the app shows no popularity or win rates
   except your own.

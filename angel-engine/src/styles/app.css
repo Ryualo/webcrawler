@@ -189,7 +189,7 @@ details[open] > summary { color: var(--text); margin-bottom: 10px; }
 .caps { display: inline-flex; align-items: center; color: var(--muted); font-size: 13px; }
 .caps .piece { width: 19px; height: 19px; margin-right: -6px; }
 /* Black pieces need a light edge on the dark page. */
-.caps .piece.b { filter: drop-shadow(0 0 .6px #cfd8d3) drop-shadow(0 0 .6px #cfd8d3); }
+.caps .piece.pb { filter: drop-shadow(0 0 .6px #cfd8d3) drop-shadow(0 0 .6px #cfd8d3); }
 .caps span { margin-left: 10px; }
 .pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.1s ease-in-out infinite; margin-right: 8px; }
 @keyframes pulse { 50% { opacity: .25; } }

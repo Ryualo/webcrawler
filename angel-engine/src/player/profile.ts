@@ -70,7 +70,7 @@ const ratio = (hit: number, n: number, min: number): Stat => ({ value: n ? hit /
  * fitted to calibration games between Angel's levels (docs/CALIBRATION.md), so it inherits that
  * scale's arbitrary anchor and is not a FIDE or online rating.
  */
-export const strengthFromLoss = (avgLoss: number) => Math.max(400, Math.min(2800, 2750 - 640 * Math.log(1 + Math.max(0, avgLoss) * 1.15)))
+export const strengthFromLoss = (avgLoss: number) => 400 + 2200 * Math.exp(-Math.max(0, avgLoss) / 2.5)
 
 /** Estimate for one game: play quality, blended with the result against a rated opponent. */
 export function gameEstimate(g: GameRecord, avgLoss: number): number {

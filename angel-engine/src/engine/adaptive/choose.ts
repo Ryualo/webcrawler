@@ -105,11 +105,14 @@ export async function chooseMove(engine: EngineClient, x: ChooseInput): Promise<
   const style = adapted?.style ?? PERSONALITIES[x.settings.personality].style
   const styled = TRAITS.some((k) => Math.abs(style[k]) > 0.05)
 
+  const multipv = styled || lvl.noise ? lvl.multipv : 1
   const res = await engine.analyse(fen, {
-    nodes: lvl.nodes || undefined,
+    // Levels without noise normally search one line. Style needs alternatives, and gets the extra
+    // budget for them, so that choosing a personality does not change the strength.
+    nodes: lvl.nodes * (lvl.noise ? 1 : (1 + multipv) / 2) || undefined,
     movetime: x.settings.moveTimeMs,
     depth: x.settings.maxDepth ?? undefined,
-    multipv: styled || lvl.noise ? lvl.multipv : 1,
+    multipv,
     history: { start: x.start, moves: x.moves },
     signal: x.signal,
     onUpdate: (a) => x.onThinking?.(a.depth),
