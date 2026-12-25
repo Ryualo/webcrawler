@@ -42,18 +42,18 @@ export function Lights() {
     lampColor.lerp(COLORS[atmos.stage], Math.min(1, dt * 0.6));
     const { lamp, sway } = atmos;
     if (spot.current) {
-      spot.current.intensity = 21 * lamp;
+      spot.current.intensity = 12.5 * lamp;
       spot.current.color.copy(lampColor);
       target.position.set(Math.sin(sway) * 2.2, 0, Math.sin(sway * 0.6) * 0.5);
       spot.current.position.set(Math.sin(sway) * 0.3, L.lamp.y - 0.06, 0);
     }
     if (fill.current) {
-      fill.current.intensity = 0.85 * lamp;
+      fill.current.intensity = 1.25 * lamp;
       fill.current.color.copy(lampColor);
     }
-    if (hemi.current) hemi.current.intensity = 0.16 * lamp + 0.018;
+    if (hemi.current) hemi.current.intensity = 0.4 * lamp + 0.035;
     scene.environmentIntensity = 0.3 * lamp + 0.05;
-    candles.forEach((c, i) => c.current && (c.current.intensity = candleLight.level[i] * 0.085 * atmos.candle));
+    candles.forEach((c, i) => c.current && (c.current.intensity = candleLight.level[i] * 0.05 * atmos.candle));
   });
 
   return (
@@ -78,7 +78,7 @@ export function Lights() {
       <hemisphereLight ref={hemi} args={['#c9d4cd', '#3a3126', 0.2]} />
       {([0, 1] as const).map((s) => {
         const [x, y, z] = candlePos(s);
-        return <pointLight key={s} ref={candles[s]} color="#ff8f3d" position={[x * 0.82, y + 0.17, z]} decay={1.6} distance={5} />;
+        return <pointLight key={s} ref={candles[s]} color="#ff8f3d" position={[x * 0.82, y + 0.24, z * 0.8]} decay={1.3} distance={5} />;
       })}
     </>
   );

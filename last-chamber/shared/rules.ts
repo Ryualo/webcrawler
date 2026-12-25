@@ -5,7 +5,7 @@
  * The Vessel holds a number of sealed omens. How many are marked is public; which ones is not.
  *  - FACE IT: open the next seal on yourself. Survive and you gain nerve.
  *  - TURN IT: open the next seal on your opponent. It takes one candle plus all the nerve you
- *    are holding. If the seal is hollow, that nerve is wasted.
+ *    are holding, but never the last one along with others. If the seal is hollow, the nerve is wasted.
  *  - LISTEN: once a round, learn the seal *after* the next one: the one your opponent will
  *    have to decide about. Tell them the truth, or do not.
  */
@@ -63,3 +63,6 @@ export const other = (s: Seat): Seat => (s === 0 ? 1 : 0);
 
 /** Candles taken if the omen is marked. */
 export const damageOf = (action: Action, nerve: number) => (action === 'turn' ? 1 + nerve : 1);
+
+/** The last candle only ever goes out alone, so nobody loses without having sat in the final dark. */
+export const candlesLost = (power: number, candles: number) => (candles > 1 ? Math.min(power, candles - 1) : candles);

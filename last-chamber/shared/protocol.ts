@@ -121,6 +121,8 @@ export type ClientMessage =
 export type ServerMessage =
   | { t: 'welcome'; seat: Seat; now: number; chat: ChatMessage[]; whisper: WhisperView | null }
   | { t: 'pong'; c: number; s: number }
+  /** "Are you there?" Any answer will do. */
+  | { t: 'probe' }
   | { t: 'state'; now: number; room: RoomView }
   | { t: 'whisper'; whisper: WhisperView }
   | { t: 'chat'; message: ChatMessage }

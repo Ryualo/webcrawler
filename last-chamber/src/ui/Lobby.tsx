@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { type Appearance, BODIES, DYES, OUTFITS } from '../../shared/characters';
 import type { PlayerView } from '../../shared/protocol';
 import { connection } from '../networking/connection';
@@ -35,8 +35,8 @@ function Invite({ code }: { code: string }) {
         <p data-testid="room-code" className="num font-label text-4xl leading-none font-semibold tracking-[0.16em] select-text">{code}</p>
       </div>
       <div className="ml-auto flex gap-2">
-        <Button onClick={() => void copy(code, 'Code copied')}><Icon name="copy" size={18} />Copy code</Button>
-        <Button onClick={() => void share()}><Icon name="share" size={18} />Share link</Button>
+        <Button className="px-3!" onClick={() => void copy(code, 'Code copied')}><Icon name="copy" size={18} />Copy code</Button>
+        <Button className="px-3!" onClick={() => void share()}><Icon name="share" size={18} />Share link</Button>
       </div>
     </div>
   );
@@ -71,16 +71,31 @@ export function Lobby() {
     const t = setTimeout(() => useView.getState().focus === 'peer' && useView.setState({ focus: 'self' }), 4_500);
     return () => clearTimeout(t);
   }, [!peer]);
+  const panel = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const measure = () => {
+      const r = panel.current!.getBoundingClientRect();
+      // Beside the panel if there is room, above it otherwise.
+      useView.setState({ inset: innerWidth - r.right > 300 ? { x: r.right, y: 0 } : { x: 0, y: innerHeight - r.top } });
+    };
+    const o = new ResizeObserver(measure);
+    o.observe(panel.current!);
+    o.observe(document.body);
+    return () => o.disconnect();
+  }, []);
+  const [worn, setWorn] = useState<Appearance>(() => me?.appearance ?? useProfile.getState().appearance);
   if (!me) return null;
   const wear = (a: Partial<Appearance>) => {
-    const appearance = { ...me.appearance, ...a };
+    // Built on the last choice, not the last reply, so quick changes do not undo each other.
+    const appearance = { ...worn, ...a };
+    setWorn(appearance);
     useProfile.setState({ appearance });
     connection.send({ t: 'appearance', appearance });
     useView.setState({ focus: 'self' });
   };
   return (
     <main className="safe pointer-events-none absolute inset-0 flex flex-col justify-end wide:justify-center short:justify-center">
-      <section className="rise plate pointer-events-auto max-h-[62dvh] w-full overflow-y-auto overscroll-contain p-4 sm:max-w-md sm:p-5 short:max-h-full wide:ml-[4vw] wide:max-h-[calc(100dvh-2rem)]" aria-label="Waiting room">
+      <section ref={panel} className="fade plate pointer-events-auto max-h-[62dvh] w-full overflow-y-auto overscroll-contain p-4 sm:max-w-md sm:p-5 short:max-h-full wide:ml-[4vw] wide:max-h-[calc(100dvh-2rem)]" aria-label="Waiting room">
         <Invite code={code} />
         <ul className="mt-3 divide-y divide-rust border-y border-rust" aria-live="polite">
           <Seat who={me} you />
@@ -92,9 +107,9 @@ export function Lobby() {
         </div>
         {look && (
           <div className="mt-3 grid gap-3">
-            <Choice label="Person" value={me.appearance.body} options={BODIES} onChange={(body) => wear({ body })} />
-            <Choice label="Clothing" value={me.appearance.outfit} options={OUTFITS} onChange={(outfit) => wear({ outfit })} />
-            <Choice label="Colour" value={me.appearance.dye} options={DYES.map((d) => ({ id: d.id, label: d.label, swatch: d.color }))} onChange={(dye) => wear({ dye })} />
+            <Choice label="Person" value={worn.body} options={BODIES} onChange={(body) => wear({ body })} />
+            <Choice label="Clothing" value={worn.outfit} options={OUTFITS} onChange={(outfit) => wear({ outfit })} />
+            <Choice label="Colour" value={worn.dye} options={DYES.map((d) => ({ id: d.id, label: d.label, swatch: d.color }))} onChange={(dye) => wear({ dye })} />
           </div>
         )}
         <Button kind={me.ready ? 'plain' : 'main'} sound="select" className="mt-4 min-h-13 w-full text-lg" onClick={() => connection.send({ t: 'ready', ready: !me.ready })}>

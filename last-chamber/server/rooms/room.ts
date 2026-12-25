@@ -47,6 +47,8 @@ const CLAIM_MS = 60_000;
 const CLAIM_MIN_MS = 15_000;
 const ROOM_TTL_MS = 30 * 60_000;
 const CHAT_KEEP = 100;
+/** A phone that loses signal says nothing. Ask after this much silence, and give up after twice as much. */
+const SILENCE_MS = 10_000;
 
 /**
  * One room, two seats. Uses hibernatable WebSockets and storage-backed state, so a match
@@ -56,6 +58,8 @@ export class Room extends DurableObject<Env> {
   private state: RoomState | null = null;
   private chat: ChatMessage[] = [];
   private limits = new WeakMap<WebSocket, ConnectionLimits>();
+  /** When each seat was last heard from. Starts afresh if the object was evicted. */
+  private heard: [number, number] = [Date.now(), Date.now()];
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -113,6 +117,7 @@ export class Room extends DurableObject<Env> {
     const seat = this.seatOf(ws);
     if (seat === null || !this.state) return ws.close(CLOSE.roomGone, 'gone');
     const now = Date.now();
+    this.heard[seat] = now;
     let limits = this.limits.get(ws);
     if (!limits) this.limits.set(ws, (limits = new ConnectionLimits()));
     if (limits.flooding) return ws.close(CLOSE.flooding, 'flooding');
@@ -153,17 +158,24 @@ export class Room extends DurableObject<Env> {
     const seat = this.seatOf(ws);
     if (seat === null || !this.state?.players[seat] || this.connected(seat, ws)) return;
     const now = Date.now();
-    this.state.players[seat]!.goneAt = now;
-    this.state.players[seat]!.ready = false;
-    if (engine.inMatch(this.state.game) && !this.state.paused) {
-      this.state.paused = { at: now, claimAt: now + Math.max(CLAIM_MIN_MS, CLAIM_MS - this.state.absence[seat]) };
-    }
+    this.markGone(seat, now);
     await this.commit(now);
+  }
+
+  private markGone(seat: Seat, now: number) {
+    const s = this.state!;
+    const p = s.players[seat];
+    // The close event of a socket already given up on arrives late; it changes nothing.
+    if (!p || p.goneAt !== null) return;
+    p.goneAt = now;
+    p.ready = false;
+    if (engine.inMatch(s.game) && !s.paused) s.paused = { at: now, claimAt: now + Math.max(CLAIM_MIN_MS, CLAIM_MS - s.absence[seat]) };
   }
 
   private onConnect(seat: Seat, ws: WebSocket, now: number) {
     const s = this.state!;
     s.players[seat]!.goneAt = null;
+    this.heard[seat] = now;
     // The other side starts a fresh peer connection with whoever just sat down.
     this.toPeer(seat, { t: 'signal', data: { reset: true } });
     if (s.paused && this.connected(0, null, seat === 0 ? ws : undefined) && this.connected(1, null, seat === 1 ? ws : undefined)) {
@@ -259,7 +271,8 @@ export class Room extends DurableObject<Env> {
     const s = this.state;
     if (!s) return;
     const now = Date.now();
-    if (!this.ctx.getWebSockets().length && now >= this.expiry()) {
+    this.checkSilence(now);
+    if (!this.connected(0) && !this.connected(1) && now >= this.expiry()) {
       await this.ctx.storage.deleteAll();
       this.state = null;
       this.chat = [];
@@ -278,6 +291,21 @@ export class Room extends DurableObject<Env> {
     await this.commit(now);
   }
 
+  /** Finds connections that died without a word, so the game pauses instead of waiting for them. */
+  private checkSilence(now: number) {
+    for (const seat of [0, 1] as Seat[]) {
+      const quiet = now - this.heard[seat];
+      if (quiet < SILENCE_MS || !this.connected(seat)) continue;
+      for (const ws of this.ctx.getWebSockets(String(seat))) {
+        if (quiet < SILENCE_MS * 2) this.send(ws, { t: 'probe' });
+        else {
+          ws.close(1001, 'silent');
+          this.markGone(seat, now);
+        }
+      }
+    }
+  }
+
   private expiry() {
     return Math.max(0, ...this.state!.players.map((p) => p?.goneAt ?? 0)) + ROOM_TTL_MS;
   }
@@ -289,6 +317,7 @@ export class Room extends DurableObject<Env> {
     await this.ctx.storage.put('room', s);
     const wake: number[] = [];
     if (!s.paused && s.game.deadline !== null) wake.push(s.game.deadline);
+    for (const seat of [0, 1] as Seat[]) if (s.players[seat]?.goneAt === null) wake.push(this.heard[seat] + SILENCE_MS * (now - this.heard[seat] < SILENCE_MS ? 1 : 2));
     if (s.players.some((p) => p?.goneAt)) {
       if (!engine.inMatch(s.game)) for (const p of s.players) if (p?.goneAt) wake.push(p.goneAt + SEAT_HOLD_MS);
       wake.push(this.expiry());

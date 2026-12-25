@@ -7,7 +7,7 @@ export type View = 'menu' | 'lobby' | 'seat';
 /** Who the waiting-room camera is looking at. */
 export type Focus = 'self' | 'table' | 'peer';
 
-export const useView = create<{ view: View; focus: Focus; veil: boolean; loaded: boolean }>(() => ({ view: 'menu', focus: 'self', veil: true, loaded: false }));
+export const useView = create<{ view: View; focus: Focus; veil: boolean; loaded: boolean; /** Pixels hidden by the panel at the left and at the bottom. */ inset: { x: number; y: number } }>(() => ({ view: 'menu', focus: 'self', veil: true, loaded: false, inset: { x: 0, y: 0 } }));
 
 const FADE = 420;
 

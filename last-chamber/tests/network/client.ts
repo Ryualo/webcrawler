@@ -1,5 +1,5 @@
-import { PROTOCOL, type ClientMessage, type JoinResult, type RoomView, type ServerMessage } from '../../shared/protocol';
-import { PORT } from './worker';
+import { PROTOCOL, type ClientMessage, type JoinResult, type RoomView, type ServerMessage } from '../../shared/protocol.ts';
+import { PORT } from './worker.ts';
 
 export const BASE = `http://127.0.0.1:${PORT}`;
 type Of<T extends ServerMessage['t']> = Extract<ServerMessage, { t: T }>;
@@ -15,8 +15,13 @@ export class Player {
   inbox: ServerMessage[] = [];
   binary: ArrayBuffer[] = [];
   closed: number | null = null;
+  /** Stops answering, like a phone in a tunnel. */
+  deaf = false;
   private waiters = new Set<() => void>();
-  constructor(readonly session: JoinResult) {}
+  readonly session: JoinResult;
+  constructor(session: JoinResult) {
+    this.session = session;
+  }
 
   static async create(name: string, playerKey?: string) {
     const r = await post('/api/rooms', { name, playerKey });
@@ -42,6 +47,7 @@ export class Player {
       else {
         const m = JSON.parse(e.data) as ServerMessage;
         this.inbox.push(m);
+        if (m.t === 'probe' && !this.deaf) this.send({ t: 'ping', c: 0 });
         if (m.t === 'state') this.room = m.room;
         if (m.t === 'welcome') this.seat = m.seat;
       }

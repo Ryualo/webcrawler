@@ -5,7 +5,7 @@ import { useAuto } from '../settings/quality';
 import { useSettings } from '../settings/settings';
 
 /** Latest frame statistics, for the settings screen and the tests. */
-export const perf = { fps: 0, scale: 1 };
+export const perf = { fps: 0, scale: 1, memory: () => ({ geometries: 0, textures: 0, programs: 0, calls: 0, triangles: 0 }) };
 
 /**
  * Adaptive resolution. Drops render scale when frames run long, then (in Auto) steps down a
@@ -16,6 +16,7 @@ export function Performance() {
   const q = useQuality();
   const auto = useSettings((s) => s.graphics === 'auto');
   const setDpr = useThree((s) => s.setDpr);
+  const gl = useThree((s) => s.gl);
   const st = useRef({ time: 0, frames: 0, scale: 1, before: 0, hold: 0, good: 0 });
   const apply = (scale: number) => {
     st.current.scale = perf.scale = scale;
@@ -26,6 +27,10 @@ export function Performance() {
     apply(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q.preset]);
+
+  useEffect(() => {
+    perf.memory = () => ({ geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, programs: gl.info.programs?.length ?? 0, calls: gl.info.render.calls, triangles: gl.info.render.triangles });
+  }, [gl]);
 
   useFrame((_, dt) => {
     const s = st.current;

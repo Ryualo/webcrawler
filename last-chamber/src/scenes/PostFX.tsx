@@ -36,7 +36,7 @@ export function PostFX() {
   const fx = useMemo(() => {
     const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: q.msaa });
     const composer = new EffectComposer(gl, target);
-    const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.34, 0.55, 0.86);
+    const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.26, 0.5, 1.0);
     const grade = new ShaderPass(Grade);
     composer.addPass(new RenderPass(scene, camera));
     if (q.bloom) composer.addPass(bloom);

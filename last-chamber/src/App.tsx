@@ -1,15 +1,17 @@
 import { useEffect } from 'react';
-import { normalizeCode, isCode } from '../shared/protocol';
+import { type RoomView, isCode, normalizeCode } from '../shared/protocol';
 import { audio } from './audio/engine';
 import { director } from './audio/director';
 import { connection } from './networking/connection';
 import { startPose } from './networking/pose';
 import { tabSession } from './networking/session';
+import { perf } from './scenes/Performance';
 import { Stage } from './scenes/Stage';
 import { useView, useViewDirector } from './scenes/view';
 import { probeWebGL } from './settings/quality';
 import { useSettings } from './settings/settings';
 import { useGame } from './stores/game';
+import { live } from './stores/live';
 import { useUi } from './stores/ui';
 import { Comms, Hud, Toolbar } from './ui/hud/Hud';
 import { usePushToTalk } from './ui/hud/Voice';
@@ -22,12 +24,20 @@ import { MainMenu } from './ui/menu/MainMenu';
 import { SettingsPanel } from './ui/SettingsPanel';
 import { voice } from './voice/controller';
 
+declare global {
+  interface Window {
+    /** Read-only diagnostics: call quality, frame rate, GPU memory. Also what the browser tests measure. */
+    lastChamber?: { voice: () => ReturnType<typeof voice.debug>; perf: typeof perf; view: () => { yaw: number; pitch: number; peerYaw: number }; room: () => RoomView | null };
+  }
+}
+
 let started = false;
 /** Wires the systems together once, then puts the player where they were: seat, invitation, or menu. */
 function boot() {
   if (started) return;
   started = true;
   voice.init();
+  window.lastChamber = { voice: () => voice.debug(), perf, view: () => ({ yaw: live.yaw, pitch: live.pitch, peerYaw: live.peerYaw }), room: () => useGame.getState().room };
   director.start();
   const wake = () => audio.unlock();
   window.addEventListener('pointerup', wake, { once: true });

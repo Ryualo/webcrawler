@@ -38,7 +38,7 @@ export function Candles() {
     return {
       body, flame, data,
       wick: new THREE.CylinderGeometry(0.0011, 0.0013, 0.011, 5),
-      waxMat: new THREE.MeshStandardMaterial({ color: '#cbbf9f', roughness: 0.55, emissive: '#5a2a08', emissiveIntensity: 0.25 }),
+      waxMat: new THREE.MeshStandardMaterial({ color: '#8f8264', roughness: 0.6, emissive: '#5a2a08', emissiveIntensity: 0.22 }),
       wickMat: new THREE.MeshStandardMaterial({ color: '#0c0a08', roughness: 1 }),
       flameMat: new THREE.ShaderMaterial({
         transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
@@ -57,8 +57,8 @@ export function Candles() {
             float f=smoothstep(1.,.35,d)*step(-.14,y)*smoothstep(1.1,.72,y);
             vec3 c=mix(vec3(1.,.36,.06),vec3(1.,.84,.5),smoothstep(.15,.8,f*(1.15-y*.45)));
             c=mix(vec3(.1,.16,.5),c,smoothstep(-.05,.22,y));
-            float halo=exp(-dot(p-vec2(0.,.09),p-vec2(0.,.09))*62.)*.17;
-            vec3 col=(c*f*1.9+vec3(1.,.5,.16)*halo)*vD.x*uBoost;
+            float halo=exp(-dot(p-vec2(0.,.09),p-vec2(0.,.09))*95.)*.12;
+            vec3 col=(c*f*1.7+vec3(1.,.5,.16)*halo)*vD.x*uBoost;
             // smoke after death
             float s=vD.y; float sm=0.;
             if(s>0.&&s<5.){ float rise=p.y-min(s*.16,.7); float cx=(n(vec2(p.y*5.-s*.9,vD.z*9.))-.5)*.16*(p.y+.05)*3.;

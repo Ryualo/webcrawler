@@ -12,6 +12,7 @@ import { live } from '../stores/live';
 import { useView } from './view';
 
 const UP = new THREE.Vector3(0, 1, 0);
+const NONE = { x: 0, y: 0 };
 
 /** Vertical field of view that keeps the opponent and the table in frame on any aspect ratio. */
 function fovFor(aspect: number, base: number, minHorizontal: number) {
@@ -22,7 +23,7 @@ function fovFor(aspect: number, base: number, minHorizontal: number) {
 export function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
   const v = useMemo(() => ({ pos: new THREE.Vector3(), look: new THREE.Vector3(), m: new THREE.Matrix4(), e: new THREE.Euler(0, 0, 0, 'YXZ') }), []);
-  const s = useRef({ yaw: 0, pitch: 0, view: '', fov: 50, pos: new THREE.Vector3(), look: new THREE.Vector3() });
+  const s = useRef({ yaw: 0, pitch: 0, view: '', fov: 50, ox: 0, oy: 0, pos: new THREE.Vector3(), look: new THREE.Vector3() });
 
   // Runs before everything else in the frame: all other animation reads the atmosphere it sets.
   useFrame(({ clock, size }, delta) => {
@@ -36,9 +37,17 @@ export function CameraRig() {
     const calm = reducedMotion ? 0 : 1;
     const fx = cameraEffects && !reducedMotion ? 1 : 0;
     const aspect = size.width / size.height;
-    const cut = s.current.view !== view;
-    s.current.view = view;
+    // Turning to the other person is a cut too: the pan between them would cross the lamp.
+    const shot = view === 'lobby' ? `${view}-${focus}` : view;
+    const cut = s.current.view !== shot;
+    s.current.view = shot;
     let fov = 50;
+    // The waiting-room panel covers part of the screen; the person is centred in what is left.
+    const { x: ox, y: oy } = view === 'lobby' ? useView.getState().inset : NONE;
+    s.current.ox += (ox - s.current.ox) * (cut ? 1 : Math.min(1, dt * 5));
+    s.current.oy += (oy - s.current.oy) * (cut ? 1 : Math.min(1, dt * 5));
+    if (s.current.ox || s.current.oy) camera.setViewOffset(size.width, size.height, -s.current.ox / 2, s.current.oy / 2, size.width, size.height);
+    else if (camera.view) camera.clearViewOffset();
 
     if (view === 'seat') {
       const me = room?.players[seat];
@@ -77,16 +86,14 @@ export function CameraRig() {
         // Whoever is being looked at faces the camera, which stands just past the other chair.
         const who = focus === 'peer' ? 1 - seat : seat;
         const d = side(who as 0 | 1);
-        const wide = aspect > 1.05;
         if (focus === 'table') {
-          v.pos.set(wide ? 2.02 : 2.1, 1.42, 0.1);
-          v.look.set(0, 0.95, wide ? -0.35 : 0);
+          v.pos.set(2.05, 1.42, 0.1);
+          v.look.set(0, 0.95, 0);
           fov = fovFor(aspect, 50, 62);
         } else {
-          v.pos.set(d * -0.5, 1.26, d * -0.62);
-          const shift = wide ? -0.36 : 0;
-          v.look.set(d * shift, wide ? 1.0 : 0.78, d * L.seatZ * 0.9);
-          fov = fovFor(aspect, 40, 34);
+          v.pos.set(d * -0.42, 1.24, d * -0.5);
+          v.look.set(0, 1.0, d * L.seatZ * 0.9);
+          fov = fovFor(aspect, 44, 40);
         }
         v.pos.x += Math.sin(t * 0.11) * 0.03 * calm;
         v.pos.y += Math.sin(t * 0.13) * 0.015 * calm;

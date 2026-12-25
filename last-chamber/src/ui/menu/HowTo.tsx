@@ -24,7 +24,7 @@ export function HowTo() {
           </div>
           <div>
             <dt className="label text-lg">TURN IT</dt>
-            <dd>Open the next seal on your opponent. If it is marked, it takes one candle, plus one for every nerve you hold. If it is hollow, your nerve is spent for nothing.</dd>
+            <dd>Open the next seal on your opponent. If it is marked, it takes one candle, plus one for every nerve you hold. If it is hollow, your nerve is spent for nothing. Nobody’s last candle goes out together with others: it has to be taken alone.</dd>
           </div>
           <div>
             <dt className="label text-lg">LISTEN</dt>

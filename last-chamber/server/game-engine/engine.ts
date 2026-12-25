@@ -13,6 +13,7 @@ import {
   STAGES,
   START_CANDLES,
   TURN_MS,
+  candlesLost,
   damageOf,
   other,
   roundComposition,
@@ -151,7 +152,7 @@ function resolve(g: Engine, now: number) {
     actor.nerve = 0;
   }
   if (omen === 'marked') {
-    o.lost = Math.min(p.power, target.candles);
+    o.lost = candlesLost(p.power, target.candles);
     target.candles -= o.lost;
   } else if (p.action === 'face' && actor.nerve < MAX_NERVE) {
     actor.nerve++;

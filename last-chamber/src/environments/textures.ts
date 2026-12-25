@@ -2,6 +2,7 @@ import { useLoader, useThree } from '@react-three/fiber';
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { useQuality } from '../hooks/useQuality';
+import { patient } from './patient';
 
 export interface TexOptions {
   srgb?: boolean;
@@ -13,7 +14,7 @@ export interface TexOptions {
 export function useTex(names: string[], opts: TexOptions[] = []): THREE.Texture[] {
   const { anisotropy } = useQuality();
   const max = useThree((s) => s.gl.capabilities.getMaxAnisotropy());
-  const list = useLoader(THREE.TextureLoader, names.map((n) => (n.startsWith('/') ? n : `/textures/${n}.webp`)));
+  const list = useLoader(THREE.TextureLoader, names.map((n) => (n.startsWith('/') ? n : `/textures/${n}.webp`)), patient);
   return useMemo(() => {
     list.forEach((t, i) => {
       const o = opts[i] ?? {};

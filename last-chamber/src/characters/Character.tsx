@@ -6,6 +6,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { type Appearance, BODIES, DYES } from '../../shared/characters';
 import { type Seat, other } from '../../shared/rules';
 import { L, side } from '../environments/layout';
+import { patient } from '../environments/patient';
 import { useTex } from '../environments/textures';
 import { atmos } from '../gameplay/atmosphere';
 import { useQuality } from '../hooks/useQuality';
@@ -22,7 +23,7 @@ const OUTFIT_NODES = ['knit', 'suit', 'hood'];
 export const modelUrl = (body: string, low: boolean) => `/models/${body}/${body}${low ? '-low' : ''}.glb`;
 
 export function preloadCharacters(low: boolean) {
-  for (const b of BODIES) useGLTF.preload(modelUrl(b.id, low));
+  for (const b of BODIES) useGLTF.preload(modelUrl(b.id, low), false, true, patient);
 }
 
 /**
@@ -32,7 +33,7 @@ export function preloadCharacters(low: boolean) {
 export function Character({ seat, appearance, firstPerson }: { seat: Seat; appearance: Appearance; firstPerson: boolean }) {
   const q = useQuality();
   const { body, outfit, dye } = appearance;
-  const { scene } = useGLTF(modelUrl(body, q.lod === 'low'));
+  const { scene } = useGLTF(modelUrl(body, q.lod === 'low'), false, true, patient);
   const [skin, skinN, skinR, eye, hair, knitN, weaveN] = useTex(
     [`/models/${body}/skin.webp`, `/models/${body}/skin_n.webp`, `/models/${body}/skin_r.webp`, `/models/${body}/eye.webp`, '/models/hair.webp', 'knit_n', 'weave_n'],
     [{ srgb: true, flipY: false }, { flipY: false }, { flipY: false }, { srgb: true, flipY: false }, { srgb: true }],

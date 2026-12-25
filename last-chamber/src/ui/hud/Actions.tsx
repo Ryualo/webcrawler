@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { type Action, damageOf } from '../../../shared/rules';
+import { type Action, candlesLost, damageOf } from '../../../shared/rules';
 import { synth } from '../../audio/synth';
 import { useKeys } from '../../hooks/useKeys';
 import { connection } from '../../networking/connection';
@@ -56,7 +56,7 @@ export function Actions() {
   });
 
   if (!mine || !me) return null;
-  const power = damageOf('turn', me.nerve);
+  const power = candlesLost(damageOf('turn', me.nerve), peer?.candles ?? 4);
   const them = peer?.name ?? 'them';
   return (
     <section className="rise plate pointer-events-auto w-full max-w-xl p-2 sm:p-2.5" aria-label="Your decision" data-testid="actions">

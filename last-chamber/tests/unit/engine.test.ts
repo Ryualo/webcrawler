@@ -116,6 +116,15 @@ describe('actions', () => {
     expect(g.fighters[1].candles).toBe(START_CANDLES);
   });
 
+  it('never takes the last candle together with others, so the finale is always reached', () => {
+    const g = atTurn(['marked', 'marked']);
+    g.fighters[0].nerve = 2;
+    g.fighters[1].candles = 2;
+    expect(play(g, 'turn').lost).toBe(1);
+    expect(g.fighters[1].candles).toBe(1);
+    expect(g.phase).not.toBe('over');
+  });
+
   it('never takes more candles than are lit', () => {
     const g = atTurn(['marked']);
     g.fighters[0].nerve = 2;

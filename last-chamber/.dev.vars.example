@@ -1,0 +1,19 @@
+# Copy to .dev.vars for local development. Every value is optional.
+# In production set secrets with `npx wrangler secret put NAME`.
+
+# --- TURN: pick at most one of the three ---
+# 1. Cloudflare Realtime TURN (short-lived credentials are minted per player)
+# TURN_KEY_ID=
+# TURN_KEY_API_TOKEN=
+
+# 2. Your own coturn with a shared secret (use-auth-secret)
+# TURN_URLS=turn:turn.example.com:3478?transport=udp,turns:turn.example.com:5349?transport=tcp
+# TURN_SECRET=
+
+# 3. Static credentials
+# TURN_URLS=turn:turn.example.com:3478
+# TURN_USERNAME=
+# TURN_CREDENTIAL=
+
+# Speeds up scripted phases while developing (1 = normal)
+# PACE=0.3

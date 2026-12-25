@@ -72,10 +72,11 @@ class Connection {
 
   /** Reconnect now instead of waiting out the backoff (tab shown again, network back). */
   nudge() {
+    if (this.ws?.readyState === WebSocket.CONNECTING) return;
     if (game().connection === 'reconnecting') {
       clearTimeout(this.retry);
       this.connect();
-    } else if (this.ws && performance.now() - this.lastHeard > 12_000) this.ws.close();
+    } else if (this.ws && performance.now() - this.lastHeard > 12_000) this.connect();
   }
 
   private connect() {
@@ -95,15 +96,16 @@ class Connection {
       if (typeof e.data === 'string') this.receive(JSON.parse(e.data));
       else this.handlers.audio?.(e.data);
     };
-    ws.onclose = (e) => {
+    ws.onclose = (e) => gone(e.code);
+    const gone = (code: number) => {
       if (this.ws !== ws) return;
       clearInterval(this.pinger);
       this.ws = null;
-      if (REASONS[e.code]) {
+      if (REASONS[code]) {
         // A replaced tab must not wipe the seat the newer tab is using.
-        if (e.code !== CLOSE.replaced) clearSession();
+        if (code !== CLOSE.replaced) clearSession();
         this.handlers.end?.();
-        useGame.setState({ ...EMPTY, connection: 'closed', closedReason: REASONS[e.code] });
+        useGame.setState({ ...EMPTY, connection: 'closed', closedReason: REASONS[code] });
         return;
       }
       useGame.setState({ connection: 'reconnecting' });
@@ -113,7 +115,11 @@ class Connection {
     clearInterval(this.pinger);
     let beats = 0;
     this.pinger = window.setInterval(() => {
-      if (performance.now() - this.lastHeard > 14_000) ws.close();
+      // On a dead network the browser can wait a long time for the other end to agree to close.
+      if (performance.now() - this.lastHeard > 14_000 || ws.readyState === WebSocket.CLOSING) {
+        ws.close();
+        gone(1006);
+      }
       else if (beats++ < 6 || beats % 4 === 0) this.send({ t: 'ping', c: performance.now() });
     }, 1_000);
   }
@@ -126,6 +132,10 @@ class Connection {
         this.send({ t: 'ping', c: performance.now() });
         useGame.setState({ seat: m.seat, chat: m.chat, whisper: m.whisper, connection: 'open' });
         this.handlers.open?.();
+        break;
+      case 'probe':
+        // Answered from the message handler because timers are throttled in background tabs.
+        this.send({ t: 'ping', c: performance.now() });
         break;
       case 'pong':
         addSample(m.c, m.s);

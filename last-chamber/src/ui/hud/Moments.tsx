@@ -27,7 +27,7 @@ export function RulesSequence() {
   const mine = g.skips[seat];
   return (
     <div className="flex w-full max-w-lg flex-col items-center gap-4 text-center" data-testid="rules">
-      <div key={i} className="fade shade min-h-24" aria-live="polite">
+      <div key={i} className="fade min-h-24 rounded-[3px] bg-black/70 px-5 py-3" aria-live="polite">
         {r.mark && <div className="mb-2 flex items-end justify-center gap-1.5" aria-hidden>{r.mark}</div>}
         <p className="font-title text-[clamp(1.35rem,3.6vw,1.9rem)] leading-tight text-balance">{r.text}</p>
       </div>
@@ -59,7 +59,7 @@ export function Paused() {
       <h2 className="font-title text-2xl">{peer?.name ?? 'The other player'} has gone still</h2>
       <p className="mt-1">They lost their connection. The game is paused, and their seat is being kept.</p>
       <Button className="mt-4 w-full" disabled={wait > 0} onClick={() => connection.send({ t: 'claim' })}>
-        {wait > 0 ? <>End the match in <span className="num">{wait}</span>s</> : 'End the match and win'}
+        <span className="num">{wait > 0 ? `End the match in ${wait}s` : 'End the match and win'}</span>
       </Button>
     </section>
   );

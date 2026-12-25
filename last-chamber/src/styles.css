@@ -105,7 +105,7 @@
     .hud[data-chat='true'] .hud-me { display: none; }
   }
   @media (min-width: 56rem), (min-width: 34rem) and (max-height: 480px) {
-    .hud { grid-template: 'peer turn tools' auto 'peer turn mid2' auto 'mid mid mid' minmax(0, 1fr) 'me act comms' auto / minmax(9.5rem, 1fr) minmax(0, 36rem) minmax(9.5rem, 1fr); }
+    .hud { grid-template: 'peer turn tools' auto 'peer turn mid2' auto 'mid mid mid' minmax(0, 1fr) 'me act comms' auto / minmax(12.5rem, 1fr) minmax(0, 36rem) minmax(12.5rem, 1fr); }
     .hud-act { align-self: end; }
   }
   @media (min-width: 34rem) and (max-height: 480px) {

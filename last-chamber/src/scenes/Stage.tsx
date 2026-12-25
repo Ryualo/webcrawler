@@ -1,5 +1,5 @@
 import { Canvas, useThree } from '@react-three/fiber';
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { Component, type ReactNode, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Character, preloadCharacters } from '../characters/Character';
 import { Anomalies } from '../environments/Anomalies';
@@ -56,6 +56,21 @@ function Ready() {
   return null;
 }
 
+/** Creating a renderer can fail while the graphics driver is still recovering. */
+class Guard extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError = () => ({ failed: true });
+  componentDidCatch = () => this.props.onError();
+  render = () => (this.state.failed ? null : this.props.children);
+}
+
+function canDraw() {
+  const gl = document.createElement('canvas').getContext('webgl2');
+  const ok = !!gl && !gl.isContextLost() && !!gl.getShaderPrecisionFormat(gl.VERTEX_SHADER, gl.HIGH_FLOAT);
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return ok;
+}
+
 export function Stage() {
   const q = useQuality();
   const surface = useRef<HTMLDivElement>(null);
@@ -64,36 +79,42 @@ export function Stage() {
   const losses = useRef<number[]>([]);
   useLook(surface);
 
+  const timer = useRef(0);
+  const hopeless = losses.current.length > 5;
+
   // A lost context is replaced by a new canvas: everything in the scene rebuilds itself from state.
-  const watch = useCallback(({ gl }: { gl: THREE.WebGLRenderer }) => {
-    const c = gl.domElement;
-    let dead = false;
-    const revive = () => {
-      if (dead) return;
-      dead = true;
+  const replace = useCallback(() => {
+    setLost(true);
+    const now = Date.now();
+    losses.current = [...losses.current.filter((t) => now - t < 60_000), now];
+    if (losses.current.length >= 2) useSettings.getState().set({ graphics: 'low' });
+    if (losses.current.length > 5) return;
+    const attempt = () => {
+      if (!canDraw()) return void (timer.current = window.setTimeout(attempt, 1_500));
       setGeneration((n) => n + 1);
       setLost(false);
     };
-    c.addEventListener('webglcontextlost', (e) => {
-      // R3F also drops contexts on purpose when a canvas unmounts.
-      if (!c.isConnected || dead) return;
-      e.preventDefault();
-      setLost(true);
-      const now = Date.now();
-      losses.current = [...losses.current.filter((t) => now - t < 60_000), now];
-      if (losses.current.length >= 2) useSettings.getState().set({ graphics: 'low' });
-      setTimeout(revive, 1_500);
-    });
-    c.addEventListener('webglcontextrestored', revive);
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(attempt, 1_200);
   }, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const watch = useCallback(({ gl }: { gl: THREE.WebGLRenderer }) => {
+    const c = gl.domElement;
+    c.addEventListener('webglcontextlost', (e) => {
+      // R3F also drops contexts on purpose, after a canvas has left the page.
+      if (!c.isConnected) return;
+      e.preventDefault();
+      replace();
+    });
+  }, [replace]);
 
   return (
     <div ref={surface} className="stage" data-testid="stage" data-preset={q.preset}>
+      <Guard key={`${generation}-${q.post}`} onError={replace}>
       <Canvas
-        key={`${generation}-${q.post}`}
         dpr={q.dpr}
         shadows={q.shadows ? 'percentage' : false}
-        gl={{ antialias: !q.post && q.preset !== 'low', powerPreference: 'high-performance', stencil: false, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}
+        gl={{ antialias: !q.post && q.preset !== 'low', powerPreference: 'high-performance', stencil: false, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.0 }}
         camera={{ fov: 50, near: 0.04, far: 24, position: [0.6, 1.3, 2.2] }}
         onCreated={watch}
       >
@@ -114,8 +135,9 @@ export function Stage() {
         {q.post && <PostFX />}
         <Performance />
       </Canvas>
+      </Guard>
       {!q.post && <div className="vignette" aria-hidden />}
-      {lost && <p className="lost" role="status">The picture was lost. Restoring it.</p>}
+      {lost && <p className="lost p-6 text-center" role="status">{hopeless ? 'Your graphics driver keeps failing. Close other tabs and reload this page; your seat is kept.' : 'The picture was lost. Restoring it.'}</p>}
     </div>
   );
 }
