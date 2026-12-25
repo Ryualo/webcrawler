@@ -70,9 +70,14 @@ export class WorkerPool {
       this.pumping = true;
       setTimeout(async () => {
         const { runJob } = await import('./worker');
-        const t = this.take();
         this.pumping = false;
-        if (t) { try { t.resolve(runJob(t.job) as never); } catch (e) { t.reject(e as Error); } }
+        // A slice of each frame, so that the picture keeps moving.
+        const until = performance.now() + 10;
+        do {
+          const t = this.take();
+          if (!t) break;
+          try { t.resolve(runJob(t.job) as never); } catch (e) { t.reject(e as Error); }
+        } while (performance.now() < until);
         this.pump();
       }, 4);
       return;

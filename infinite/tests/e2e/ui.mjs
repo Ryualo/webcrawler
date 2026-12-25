@@ -21,6 +21,13 @@ export async function ui(url) {
   await page.waitForFunction(() => window.__infinite.game.session.o.seedText === 'delta' && !window.__infinite.game.busy, null, { timeout: 40000 }); r.ok(true, 'a typed seed is shown behind the menu'); await page.getByRole('button', { name: 'Back' }).click();
   await enter(page, 'delta');
   r.ok(await page.evaluate(() => window.__infinite.game.audio.running), 'sound starts with the first click');
+  const heard = await page.evaluate(async () => {
+    const a = window.__infinite.game.audio, n = a.ctx.createAnalyser(); n.fftSize = 8192; a.master.connect(n);
+    const d = new Float32Array(8192); let peak = 0, sum = 0; const N = 24;
+    for (let i = 0; i < N; i++) { await new Promise((r) => setTimeout(r, 120)); n.getFloatTimeDomainData(d); let s = 0; for (const v of d) { peak = Math.max(peak, Math.abs(v)); s += v * v; } sum += Math.sqrt(s / d.length); }
+    return { rms: sum / N, peak };
+  });
+  r.ok(heard.rms > 0.0008 && heard.peak < 1, 'the mix is audible and does not clip', { rms: +heard.rms.toFixed(4), peak: +heard.peak.toFixed(3) });
   r.ok(await page.evaluate(() => document.pointerLockElement === document.querySelector('canvas')), 'the pointer is captured');
   await page.evaluate(() => document.exitPointerLock()); await screen(page, 'paused'); r.ok(true, 'losing the pointer pauses the game');
   await page.getByRole('button', { name: 'Settings' }).click();
@@ -28,11 +35,6 @@ export async function ui(url) {
   let q = await page.evaluate(() => { const g = window.__infinite.game; return { fov: g.renderer.camera.fov, sens: g.session.player.sensitivity, speed: g.session.player.speedScale, w: g.renderer.stats.width, amb: g.audio.volAmbient, mas: g.audio.volMaster, stored: JSON.parse(localStorage.getItem('infinite.settings')).fov }; });
   r.ok(q.fov === 95 && q.sens === 2 && q.speed === 1.4 && q.mas === 0.3 && q.amb === 0.4 && q.w < 260 && q.stored === 95, 'every slider takes effect and is remembered', q);
   await page.getByLabel('Resolution scale').fill('1');
-  for (const n of ['Medium', 'High', 'Ultra', 'Low']) {
-    await page.getByRole('radio', { name: n }).click();
-    await page.waitForFunction((k) => { const g = window.__infinite.game; return g.renderer.presetName === k && g.renderer.texSize === g.renderer.preset.textureSize; }, n.toLowerCase(), { timeout: 40000 });
-    p = await picture(page); const e = errors.length; r.ok(p.dev > 8 && e === 0, `${n} preset draws`, { ...p, errors: errors.slice(0, 2) });
-  }
   await page.setViewportSize({ width: 900, height: 420 }); await page.waitForTimeout(500);
   q = await page.evaluate(() => { const g = window.__infinite.game, c = g.renderer.gl.domElement; return { a: g.renderer.camera.aspect, w: c.width, h: c.height }; });
   r.ok(Math.abs(q.a - 900 / 420) < 0.01 && q.w === 900 && q.h === 420, 'resizing keeps the picture in proportion', q);
@@ -58,6 +60,22 @@ export async function fallback(url) {
   await screen(page, 'menu', 90000); await enter(page, '7'); r.ok(await page.evaluate(() => !window.__infinite.game.pool.usingWorkers), 'without workers the world is built on the main thread');
   const y0 = await page.evaluate(() => window.__infinite.game.session.player.yaw); await page.waitForTimeout(300);
   await page.mouse.move(200, 100); await page.mouse.down(); await page.mouse.move(280, 100, { steps: 8 }); await page.mouse.up(); await page.waitForTimeout(600);
-  q = await page.evaluate(() => ({ yaw: window.__infinite.game.session.player.yaw, fb: window.__infinite.game.input.fallback })); r.ok(q.fb && q.yaw < y0 - 0.05, 'without pointer lock, dragging looks around', q); await browser.close();
+  const q = await page.evaluate(() => ({ yaw: window.__infinite.game.session.player.yaw, fb: window.__infinite.game.input.fallback })); r.ok(q.fb && q.yaw < y0 - 0.05, 'without pointer lock, dragging looks around', q); await browser.close();
+  return r.end();
+}
+
+/** Every preset is switched to live and draws a picture. */
+export async function presets(url) {
+  const r = new Report('presets');
+  const { browser, page, errors } = await open(url, { w: 480, h: 270 });
+  await screen(page, 'menu');
+  await page.getByRole('button', { name: 'Graphics and controls' }).click();
+  let p;
+  for (const n of ['Medium', 'High', 'Ultra', 'Low']) {
+    await page.getByRole('radio', { name: n }).click();
+    await page.waitForFunction((k) => { const g = window.__infinite.game; return g.renderer.presetName === k && g.renderer.texSize === g.renderer.preset.textureSize; }, n.toLowerCase(), { timeout: 40000 });
+    p = await picture(page); const e = errors.length; r.ok(p.dev > 8 && e === 0, `${n} preset draws`, { ...p, errors: errors.slice(0, 2) });
+  }
+  await browser.close();
   return r.end();
 }

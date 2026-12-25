@@ -326,7 +326,7 @@ void main() {
   vec3 c = cameraPosition;
   vec3 p = c + mod(q - c + S * 0.5, S) - S * 0.5;
   float d = distance(p, c);
-  float size = leaf ? 0.055 : 0.0075 + 0.001 * d;
+  float size = leaf ? 0.036 : 0.0075 + 0.001 * d;
   float a = uTime * (1.0 + iRnd.y * 2.0) + iRnd.x * 30.0;
   vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
   vec2 k = position.xy;
@@ -335,7 +335,7 @@ void main() {
   vP = position.xy;
   vLeaf = leaf ? 1.0 : 0.0;
   vW = p;
-  vA = smoothstep(S * 0.5, S * 0.32, d) * smoothstep(0.35, 1.2, d);
+  vA = smoothstep(S * 0.5, S * 0.32, d) * smoothstep(leaf ? 0.9 : 0.35, leaf ? 2.4 : 1.2, d);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }
 `;
@@ -352,7 +352,7 @@ void main() {
   float r = length(vP * vec2(1.0, vLeaf > 0.5 ? 1.5 : 1.0));
   if (r > 1.0) discard;
   vec3 light = uSunCol * 0.45 + uAmbUp;
-  if (vLeaf > 0.5) o = vec4(vec3(0.6, 0.1, 0.045) * light * vA, vA);
+  if (vLeaf > 0.5) o = vec4(vec3(0.42, 0.055, 0.025) * light * vA, vA);
   else { float a = (1.0 - r) * vA * uAir.w; o = vec4(light * a * 0.9, 0.0); }
 }
 `;

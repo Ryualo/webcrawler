@@ -21,7 +21,7 @@ export async function serve(port) {
 
 export async function open(url, { w = 480, h = 270, settings = {}, init, context } = {}) {
   const { chromium } = playwright();
-  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...context });
   const page = await ctx.newPage();
   const errors = [];

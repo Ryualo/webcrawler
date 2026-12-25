@@ -22,7 +22,7 @@ export async function stream(url) {
         if (i % 60 === 0 && s.player.pace < 6) s.player.teleport(b.x + Math.sin(s.player.yaw) * 14, b.y + 14, b.z + Math.cos(s.player.yaw) * 14);
         if (s.travel.interior) { s.travel.interior = null; s.applySpace(); }
       }
-      T.draw();
+      T.draw(); globalThis.gc?.();
       const p = g.perf(), b = s.player.body;
       log.push({ x: Math.round(b.x), z: Math.round(b.z), chunks: p.chunks, geo: p.geometries, tex: p.textures, heap: Math.round(p.heap), ox: g.renderer.ox, near: Math.round(Math.max(Math.abs(b.x - g.renderer.ox), Math.abs(b.z - g.renderer.oz))) });
     }

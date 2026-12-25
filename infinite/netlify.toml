@@ -1,0 +1,7 @@
+# Used when this folder is the site's base directory (Site configuration > Build > Base directory: infinite).
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

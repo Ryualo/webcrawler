@@ -65,7 +65,7 @@ vec3 applyFog(vec3 col, vec3 wp) { vec4 f = fogAt(wp); return mix(col, f.rgb, f.
 export const TURF = /* glsl */ `
 vec3 turfColor(float wg, float wm, float wf, float wc, float wo, float big, float mid) {
   return wg * mix(vec3(0.17, 0.24, 0.075), vec3(0.3, 0.33, 0.12), mid)
-       + wo * mix(vec3(0.33, 0.27, 0.1), vec3(0.47, 0.37, 0.155), big * 0.6 + mid * 0.4)
+       + wo * mix(vec3(0.27, 0.215, 0.078), vec3(0.4, 0.31, 0.125), big * 0.6 + mid * 0.4)
        + wm * mix(vec3(0.21, 0.23, 0.13), vec3(0.32, 0.3, 0.185), mid)
        + wf * mix(vec3(0.17, 0.2, 0.1), vec3(0.28, 0.27, 0.15), mid)
        + wc * mix(vec3(0.2, 0.25, 0.1), vec3(0.33, 0.33, 0.16), mid);
